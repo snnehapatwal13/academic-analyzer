@@ -41,7 +41,10 @@ def test_run_student_stores_versioned_results(w):
     sci = latest(s, w["a"], w["sci"])
     assert (sci.low, sci.high) == (56, 70)
     overall = latest(s, w["a"], None)
-    assert overall.predicted == pytest.approx(67.7, abs=0.1) and overall.risk == "Medium"
+    assert (overall.predicted, overall.low, overall.high, overall.risk) == (72.6, 67, 78, "Medium")      # PRD: overall 67-78%
+    by = {s_.name: latest(s, w["a"], s_.subject_id) for s_ in s.scalars(select(Subject))}
+    assert (by["English"].low, by["English"].high, by["English"].confidence, by["English"].risk) == (76, 86, "High", "Low")
+    assert (by["Social Science"].low, by["Social Science"].high, by["Social Science"].confidence, by["Social Science"].risk) == (68, 80, "Moderate", "Medium")
     perf = {(r.level, r.level_ref): r for r in s.scalars(select(PerformanceRecord).where(PerformanceRecord.student_id == w["a"]))}
     maths = perf[("subject", w["maths"])]
     assert maths.trend == "Improving" and maths.slope == pytest.approx(5.1, abs=0.01) and maths.n_assessments == 5

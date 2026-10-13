@@ -24,10 +24,10 @@ def synced(session, erp):
 
 def test_sync_loads_everything_and_skips_unpublished_final(session, synced):
     assert synced.errors == []
-    assert synced.students_added == 6 and synced.assessments_added == 8
+    assert synced.students_added == 6 and synced.assessments_added == 19
     refs = {a.erp_exam_ref for a in session.scalars(select(Assessment))}
     assert "M-FINAL" not in refs and "M-PB" in refs
-    assert session.scalar(select(func.count()).select_from(Score)) == 6 * (5 * 8 + 3 * 6)
+    assert session.scalar(select(func.count()).select_from(Score)) == 6 * (5 * 8 + 3 * 6 + 6 * 6 + 5 * 8)
 
 
 def test_sync_is_idempotent_and_detects_changes(session, erp, synced):

@@ -77,17 +77,16 @@ class ConfigIn(BaseModel):
 
 @router.get("/config")
 def get_config(ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
-    version, settings = load_config(session, ctx.school_id)
-    history = [dict(version=c.version, saved=c.created_at.isoformat()) for c in session.scalars(
-        select(AnalyticsConfig).where(AnalyticsConfig.school_id == ctx.school_id).order_by(AnalyticsConfig.version))]
-    return dict(version=version, settings=settings.model_dump(), history=history)
+    from app.services.views import config_json
+    return config_json(session, ctx.school_id)
 
 
 @router.put("/config")
 def put_config(body: ConfigIn, ctx: Ctx = Depends(admin_only), session: Session = Depends(get_session)):
     """Saves a NEW version (old versions are never edited) and recomputes, so every result names the rules that made it."""
     try:
-        version, settings = update_config(session, ctx.school_id, body.overrides)
+        note = "Settings changed: " + ", ".join(sorted(body.overrides)) if body.overrides else "No change"
+        version, settings = update_config(session, ctx.school_id, body.overrides, note, ctx.user)
     except Exception as e:  # noqa: BLE001 - validation errors from the settings model
         raise HTTPException(422, str(e))
     if not (settings.bands.strong > settings.bands.average > settings.bands.needs_improvement):

@@ -142,11 +142,11 @@ def latest_version(session: Session, school_id: int) -> Optional[int]:
     return session.scalar(select(func.max(AnalyticsConfig.version)).where(AnalyticsConfig.school_id == school_id))
 
 
-def save_config(session: Session, school_id: int, settings: Settings) -> int:
+def save_config(session: Session, school_id: int, settings: Settings, note: Optional[str] = None, by: Optional[str] = None) -> int:
     """Append a new version (never edit in place) and return its number."""
     version = (latest_version(session, school_id) or 0) + 1
-    session.add(AnalyticsConfig(school_id=school_id, version=version, config=settings.model_dump(),
-                                created_at=datetime.utcnow()))
+    session.add(AnalyticsConfig(school_id=school_id, version=version, config=settings.model_dump(), created_at=datetime.utcnow(),
+                                note=note, created_by=by))
     session.flush()
     return version
 
@@ -163,11 +163,12 @@ def load_config(session: Session, school_id: int, version: Optional[int] = None)
     return row.version, Settings.model_validate(row.config)
 
 
-def update_config(session: Session, school_id: int, overrides: dict) -> Tuple[int, Settings]:
+def update_config(session: Session, school_id: int, overrides: dict, note: Optional[str] = None,
+                  by: Optional[str] = None) -> Tuple[int, Settings]:
     """Deep-merge overrides onto the latest config and save as a new version."""
     _, current = load_config(session, school_id)
     merged = Settings.model_validate(_deep_merge(current.model_dump(), overrides))
-    return save_config(session, school_id, merged), merged
+    return save_config(session, school_id, merged, note, by), merged
 
 
 def seed_assessment_types(session: Session, school_id: int) -> Dict[str, AssessmentType]:

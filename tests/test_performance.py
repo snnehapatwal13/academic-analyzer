@@ -108,7 +108,7 @@ def test_student_a_performance_matches_prd(seeded):
     assert pct[("topic", topic_ids["Electricity"])].pct == pytest.approx(45, abs=0.01)
     assert pct[("subject", subj_ids["Mathematics"])].pct == pytest.approx(65.375, abs=0.01)
     assert pct[("subject", subj_ids["Science"])].pct == pytest.approx(62, abs=0.01)
-    assert pct[("overall", None)].pct == pytest.approx((65.375 + 62) / 2, abs=0.01)
+    assert pct[("overall", None)].pct == pytest.approx((65.375 + 62 + 78.8 + 631 / 9) / 4, abs=0.01)   # 69%, as in the PRD
     algebra = next(r for r in recs if r.level == "domain" and r.pct == pytest.approx(84, abs=0.01))
     assert algebra.band == STRONG
     assert pct[("subject", subj_ids["Mathematics"])].n_assessments == 5

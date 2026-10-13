@@ -67,7 +67,7 @@ def test_performance_levels_and_assessments_behind_each_number(api):
     prob = next(x for x in r["records"] if x["name"] == "Probability")
     assert prob["pct"] == pytest.approx(42, abs=0.01) and prob["band"] == "Needs improvement" and prob["trend"] == "Stable" and len(prob["assessments"]) == 5
     subj = c.get("/students/%d/performance?level=subject" % i["a"], headers=STAFF).json()["records"]
-    assert {x["name"] for x in subj} == {"Mathematics", "Science"}
+    assert {x["name"] for x in subj} == {"Mathematics", "Science", "English", "Social Science"}
     assert c.get("/students/%d/performance?level=bogus" % i["a"], headers=STAFF).status_code == 422
 
 

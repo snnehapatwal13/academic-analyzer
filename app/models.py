@@ -106,6 +106,7 @@ class Assessment(TenantMixin, Base):
     date: Mapped[date] = mapped_column(Date)
     max_marks: Mapped[float] = mapped_column(Float)
     erp_exam_ref: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    plan: Mapped[Optional[List[Any]]] = mapped_column(JSON, nullable=True)   # scheduled assessment: [[topic_id, marks], ...] until marks arrive
 
 
 class Question(TenantMixin, Base):  # Phase 2; table exists, unused in Phase 1
@@ -210,6 +211,7 @@ class Intervention(TenantMixin, Base):
     due_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     reassessment_id: Mapped[Optional[int]] = _fk("assessment.assessment_id", nullable=True)
+    result: Mapped[Optional[Dict[str, Any]]] = mapped_column(JSON, nullable=True)   # topic % and prediction before/after the reassessment
     __table_args__ = (Index("ix_interv_school_student", "school_id", "student_id"),)
 
 
@@ -220,4 +222,21 @@ class AnalyticsConfig(TenantMixin, Base):
     version: Mapped[int] = mapped_column(Integer)
     config: Mapped[Dict[str, Any]] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_by: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    note: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)   # what changed in this version
     __table_args__ = (UniqueConstraint("school_id", "version", name="uq_config_version"),)
+
+
+class StudentRequest(TenantMixin, Base):
+    """A student's request for help or a short topic test. Not in the PRD's 16 tables; a proposed addition."""
+    __tablename__ = "student_request"
+    request_id: Mapped[int] = mapped_column(primary_key=True)
+    student_id: Mapped[int] = _fk("student.student_id")
+    topic_id: Mapped[int] = _fk("topic.topic_id")
+    kind: Mapped[str] = mapped_column(String(50))                 # 'Help with this topic' | 'A short topic test'
+    message: Mapped[Optional[str]] = mapped_column(String(1000), nullable=True)
+    status: Mapped[str] = mapped_column(String(20), default="pending")   # pending / approved / declined
+    reason: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    decided_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    __table_args__ = (Index("ix_req_school_student", "school_id", "student_id"),)

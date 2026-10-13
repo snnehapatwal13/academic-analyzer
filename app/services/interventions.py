@@ -101,8 +101,13 @@ def record_result(session: Session, school_id: int, intervention_id: int, marks_
     iv.status = "reassessed"
     rec.status = "done"
     session.flush()
-    run_student(session, school_id, iv.student_id, now=now)
-    return dict(before=before, after=_latest(session, school_id, iv.student_id, a.subject_id), subject_id=a.subject_id)
+    res = run_student(session, school_id, iv.student_id, now=now)
+    after = _latest(session, school_id, iv.student_id, a.subject_id)
+    ts = res.topics.get(rec.topic_id)
+    pj = lambda p: None if p is None else dict(predicted=p.predicted, low=p.low, high=p.high, risk=p.risk, confidence=p.confidence)
+    iv.result = dict(topic_before=None if ts is None else round(ts.pct_regular, 1), topic_after=None if ts is None or ts.reassessed_pct is None else round(ts.reassessed_pct, 1),
+                     before=pj(before), after=pj(after), shift=round(after.factors.get("shift", 0.0), 2) if after and after.factors else 0.0)
+    return dict(before=before, after=after, subject_id=a.subject_id)
 
 
 def _latest(session: Session, school_id: int, student_id: int, subject_id: Optional[int]) -> Optional[PredictionRecord]:

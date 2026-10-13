@@ -74,6 +74,29 @@ def overall_trend(subs: List[dict]) -> str:
     return "Gradually improving" if imp > dec else "Declining" if dec > imp else "Stable"
 
 
+def subject_history(session: Session, school_id: int, student_id: int, sid: int, ev, structure, settings: Settings, target) -> List[dict]:
+    """Prediction history: the rule replayed after each assessment, then the stored records that moved because of a reassessment."""
+    from app.engines.evidence import subject_features
+    from app.engines.prediction import predict_subject
+    out: List[dict] = []
+    full = subject_features(ev, structure, sid, settings)
+    for k in range(2, (full.n if full else 0) + 1):
+        f = subject_features(ev, structure, sid, settings, k)
+        p = predict_subject(f, settings, 0.0, target)
+        last = f.points[-1]
+        out.append(dict(kind="assessment", assessment_id=last["assessment_id"], event="After " + last["title"], date=iso(last["date"].date()), P=p.P, low=p.low,
+                        high=p.high, confidence=p.confidence, risk=p.risk, escalated=p.escalated))
+    prev = None
+    for r in session.scalars(select(PredictionRecord).where(PredictionRecord.school_id == school_id, PredictionRecord.student_id == student_id, PredictionRecord.subject_id == sid,
+                                                            PredictionRecord.scenario == "official").order_by(PredictionRecord.as_of, PredictionRecord.pred_id)):
+        shift = (r.factors or {}).get("shift", 0)
+        if shift and (prev is None or r.predicted != prev):
+            out.append(dict(kind="reassessment", assessment_id=None, event="Reassessment", date=iso(r.as_of.date()), P=r.predicted, low=r.low, high=r.high,
+                            confidence=r.confidence, risk=r.risk, escalated=bool((r.factors or {}).get("escalation")) and r.risk != (r.factors or {}).get("base_risk")))
+            prev = r.predicted
+    return out
+
+
 def student_detail(session: Session, school_id: int, student_id: int) -> dict:
     version, settings = load_config(session, school_id)
     structure = load_structure(session, school_id)
@@ -85,6 +108,10 @@ def student_detail(session: Session, school_id: int, student_id: int) -> dict:
     subjects = {s.subject_id: s for s in session.scalars(select(Subject).where(Subject.school_id == school_id))}
     enrol = session.scalar(select(Enrolment).where(Enrolment.school_id == school_id, Enrolment.student_id == student_id))
     target = settings.student_targets.get(str(student_id))
+    open_recs: Dict[int, int] = {}
+    for r in session.scalars(select(Recommendation).where(Recommendation.school_id == school_id, Recommendation.student_id == student_id, Recommendation.status == "open",
+                                                           Recommendation.priority_rank.is_not(None)).order_by(Recommendation.rec_id)):
+        open_recs[r.topic_id] = r.rec_id
 
     def points(topic_id: int) -> List[dict]:
         g = ev[ev["topic_id"] == topic_id]
@@ -124,6 +151,7 @@ def student_detail(session: Session, school_id: int, student_id: int) -> dict:
                          prediction=dict(P=p.P, base=p.base, shift=round(p.shift, 2), trend_adjustment=p.trend_adj, h=p.h, range_parts=[[n, round(v, 2)] for n, v in p.h_parts],
                                          low=p.low, high=p.high, confidence=p.confidence, confidence_reason=p.confidence_why, base_risk=p.base_risk, risk=p.risk,
                                          escalated=p.escalated, escalation=p.reasons, factors=p.factors),
+                         history=subject_history(session, school_id, student_id, sid, ev, structure, settings, target),
                          domains=dom_json))
     o = res.overall
     overall = None if o is None else dict(current=round(o.current, 2), P=o.P, low=o.low, high=o.high, confidence=o.confidence, risk=o.risk, trend=overall_trend(subs))
@@ -138,7 +166,7 @@ def student_detail(session: Session, school_id: int, student_id: int) -> dict:
         as_of=iso(latest_as_of(session, PredictionRecord, school_id, student_id)), config_version=version, overall=overall, subjects=subs, priorities=prios,
         recommendations=dict(
             topics=[dict(topic_id=r.topic_id, topic=names[r.topic_id].name, subject_id=r.subject_id, subject=subjects[r.subject_id].name, pct=round(r.pct, 2),
-                         priority_score=round(r.priority_score, 2), rank=r.rank, rule_id=r.rule.id, action=r.rule.action, load=r.rule.load) for r in recs.topics],
+                         priority_score=round(r.priority_score, 2), rank=r.rank, rec_id=open_recs.get(r.topic_id), rule_id=r.rule.id, action=r.rule.action, load=r.rule.load) for r in recs.topics],
             extras=[dict(kind=e.kind, subject_id=e.subject_id, subject=subjects[e.subject_id].name, rule_id=e.rule.id, action=e.rule.action, load=e.rule.load, why=e.why,
                          topics=[names[t].name for t in e.topic_ids]) for e in recs.extras],
             blocked_by_limit=recs.blocked_by_limit),
@@ -197,3 +225,101 @@ def class_summary(session: Session, school_id: int, class_id: int) -> dict:
     return dict(students=len(stus), high=risks.count("High"), medium=risks.count("Medium"), low=risks.count("Low"), predicted_average=round_half_up(avg, 1),
                 interventions_running=sum(1 for i in ivs if i.status in ("assigned", "in_progress")), reassessments_to_mark=sum(1 for i in ivs if i.status == "completed"),
                 last_recompute=iso(last))
+
+
+# ------------------------------------------------------------------ bundles for the web UI
+ERP_TERMS = {"Pre-board": "Pre-board", "Half Yearly": "Half Yearly", "PT1": "PT1", "PT2": "PT2", "Yearly": "Yearly"}
+DEFAULT_TYPES = {"Pre-board", "Half Yearly", "PT1", "PT2", "Unit test", "Class test", "Reassessment", "Quiz", "Assignment", "Practice test", "Yearly"}
+
+
+def structure_json(session: Session, school_id: int, class_id: int) -> List[dict]:
+    out = []
+    for s in session.scalars(select(Subject).where(Subject.school_id == school_id, Subject.class_id == class_id).order_by(Subject.subject_id)):
+        doms = []
+        for d in session.scalars(select(Domain).where(Domain.subject_id == s.subject_id).order_by(Domain.display_order, Domain.domain_id)):
+            topics = session.scalars(select(Topic).where(Topic.domain_id == d.domain_id).order_by(Topic.topic_id)).all()
+            doms.append(dict(id=d.domain_id, name=d.name, topics=[dict(id=t.topic_id, name=t.name, exam_weight=t.exam_weight) for t in topics]))
+        out.append(dict(id=s.subject_id, name=s.name, final_max_marks=s.final_max_marks, domains=doms))
+    return out
+
+
+def types_json(session: Session, school_id: int) -> List[dict]:
+    from app.models import AssessmentType
+    used = {t for t in session.scalars(select(Assessment.type_id).where(Assessment.school_id == school_id).distinct())}
+    return [dict(id=t.type_id, name=t.name, weight=t.weight, is_final=t.is_final, used=t.type_id in used or t.is_final or t.name == "Reassessment",
+                 erp=ERP_TERMS.get(t.name, "—"), custom=t.name not in DEFAULT_TYPES)
+            for t in session.scalars(select(AssessmentType).where(AssessmentType.school_id == school_id).order_by(AssessmentType.type_id))]
+
+
+def assessments_json(session: Session, school_id: int, class_id: int) -> List[dict]:
+    from app.models import AssessmentType, Score
+    from app.engines.evidence import REASSESSMENT
+    tags: Dict[int, set] = {}
+    for aid, tid in session.execute(select(Score.assessment_id, Score.topic_id).join(Assessment, Assessment.assessment_id == Score.assessment_id)
+                                    .where(Score.school_id == school_id, Assessment.class_id == class_id, Score.topic_id.is_not(None)).distinct()):
+        tags.setdefault(aid, set()).add(tid)
+    out = []
+    for a, t in session.execute(select(Assessment, AssessmentType).join(AssessmentType, AssessmentType.type_id == Assessment.type_id)
+                                .where(Assessment.school_id == school_id, Assessment.class_id == class_id).order_by(Assessment.date, Assessment.assessment_id)):
+        scored = a.assessment_id in tags
+        kind = "reassessment" if t.name == REASSESSMENT else ("planned" if a.erp_exam_ref is None and not scored else "synced")
+        topics = sorted(tags.get(a.assessment_id, [])) if kind != "planned" else [p[0] for p in (a.plan or [])]
+        out.append(dict(id=a.assessment_id, subject_id=a.subject_id, title=a.title, type_id=t.type_id, type=t.name, weight=t.weight, date=iso(a.date),
+                        max_marks=a.max_marks, kind=kind, topics=topics, plan=a.plan, erp_exam_ref=a.erp_exam_ref))
+    return out
+
+
+def interventions_json(session: Session, school_id: int, student_ids: Optional[List[int]] = None) -> List[dict]:
+    q = (select(Intervention, Recommendation, Student, Topic, Domain)
+         .join(Recommendation, Recommendation.rec_id == Intervention.rec_id).join(Student, Student.student_id == Intervention.student_id)
+         .outerjoin(Topic, Topic.topic_id == Recommendation.topic_id).outerjoin(Domain, Domain.domain_id == Topic.domain_id)
+         .where(Intervention.school_id == school_id))
+    if student_ids is not None:
+        q = q.where(Intervention.student_id.in_(student_ids))
+    return [dict(id=i.intervention_id, rec_id=i.rec_id, student_id=i.student_id, student=s.name, subject_id=d.subject_id if d else None,
+                 topic_id=r.topic_id, topic=t.name if t else None, rule_id=r.action_type, status=i.status, assigned_by=i.assigned_by,
+                 start=iso(i.start_date), due=iso(i.due_date), completed=iso(i.completed_at.date()) if i.completed_at else None,
+                 reassessment_id=i.reassessment_id, result=i.result)
+            for i, r, s, t, d in session.execute(q.order_by(Intervention.intervention_id))]
+
+
+def requests_json(session: Session, school_id: int, student_id: Optional[int] = None) -> List[dict]:
+    from app.models import StudentRequest
+    q = (select(StudentRequest, Student, Topic, Domain).join(Student, Student.student_id == StudentRequest.student_id)
+         .join(Topic, Topic.topic_id == StudentRequest.topic_id).join(Domain, Domain.domain_id == Topic.domain_id)
+         .where(StudentRequest.school_id == school_id))
+    if student_id is not None:
+        q = q.where(StudentRequest.student_id == student_id)
+    return [dict(id=r.request_id, student_id=r.student_id, student=s.name, topic_id=r.topic_id, topic=t.name, subject_id=d.subject_id, kind=r.kind,
+                 message=r.message, status=r.status, reason=r.reason, created=iso(r.created_at.date()), decided=iso(r.decided_at))
+            for r, s, t, d in session.execute(q.order_by(StudentRequest.request_id))]
+
+
+def config_json(session: Session, school_id: int) -> dict:
+    from app.models import AnalyticsConfig
+    version, settings = load_config(session, school_id)
+    hist = [dict(version=c.version, saved=iso(c.created_at), by=c.created_by, note=c.note)
+            for c in session.scalars(select(AnalyticsConfig).where(AnalyticsConfig.school_id == school_id).order_by(AnalyticsConfig.version))]
+    return dict(version=version, settings=settings.model_dump(), history=hist)
+
+
+def class_bundle(session: Session, school_id: int, class_id: int) -> dict:
+    stus = class_students(session, school_id, class_id)
+    c = session.get(Class, class_id)
+    from app.services.jobs import get_runner
+    return dict(**{"class": dict(id=c.class_id, grade=c.grade, academic_year=c.academic_year)}, config=config_json(session, school_id),
+                types=types_json(session, school_id), structure=structure_json(session, school_id, class_id),
+                assessments=assessments_json(session, school_id, class_id), students=[student_detail(session, school_id, s.student_id) for s in stus],
+                interventions=interventions_json(session, school_id, [s.student_id for s in stus]), requests=requests_json(session, school_id),
+                jobs=get_runner().recent(school_id), last_recompute=iso(session.scalar(select(func.max(PredictionRecord.as_of)).where(PredictionRecord.school_id == school_id))))
+
+
+def student_bundle(session: Session, school_id: int, student_id: int) -> dict:
+    enrol = session.scalar(select(Enrolment).where(Enrolment.school_id == school_id, Enrolment.student_id == student_id))
+    cid = enrol.class_id
+    c = session.get(Class, cid)
+    return dict(**{"class": dict(id=c.class_id, grade=c.grade, academic_year=c.academic_year)}, config=config_json(session, school_id),
+                types=types_json(session, school_id), structure=structure_json(session, school_id, cid), assessments=assessments_json(session, school_id, cid),
+                students=[student_detail(session, school_id, student_id)], interventions=interventions_json(session, school_id, [student_id]),
+                requests=requests_json(session, school_id, student_id), jobs=[],
+                last_recompute=iso(latest_as_of(session, PredictionRecord, school_id, student_id)))

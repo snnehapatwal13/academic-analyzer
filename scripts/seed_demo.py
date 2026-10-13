@@ -18,7 +18,7 @@ SCHOOL_ID = 1
 ERP_DIR = Path("data/erp")
 
 
-def main(reset: bool = False, n_students: int = 30) -> None:
+def main(reset: bool = False, n_students: int = 11) -> None:
     engine = get_engine()
     if reset:
         Base.metadata.drop_all(engine)
@@ -41,6 +41,6 @@ def main(reset: bool = False, n_students: int = 30) -> None:
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--reset", action="store_true", help="drop and recreate all tables first")
-    p.add_argument("--students", type=int, default=30)
+    p.add_argument("--students", type=int, default=11)
     a = p.parse_args()
     main(a.reset, a.students)

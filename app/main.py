@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api import admin, classes, interventions, students
+from app.api import admin, classes, interventions, setup, students
 from app.db import get_engine, init_db
 from app.deps import Ctx, get_ctx
 
@@ -35,7 +35,7 @@ def me(ctx: Ctx = Depends(get_ctx)):
     return dict(school_id=ctx.school_id, role=ctx.role, user=ctx.user, student_id=ctx.student_id)
 
 
-for r in (students.router, classes.router, interventions.router, admin.router):
+for r in (students.router, classes.router, interventions.router, admin.router, setup.router):
     app.include_router(r)
 
 WEB = Path(__file__).resolve().parent.parent / "web"

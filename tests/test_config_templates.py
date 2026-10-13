@@ -46,7 +46,7 @@ def test_clone_creates_school_owned_rows_and_types(session):
     session.commit()
     assert session.get(Class, cls.class_id).school_id == 1
     names = {t.name for t in session.scalars(select(Subject).where(Subject.school_id == 1))}
-    assert names == {"Mathematics", "Science"}
+    assert names == {"Mathematics", "Science", "English", "Social Science"}
     probability = session.scalar(select(Topic).where(Topic.name == "Probability"))
     assert probability.exam_weight == 0.10 and probability.school_id == 1
     types = {t.name: t for t in session.scalars(select(AssessmentType).where(AssessmentType.school_id == 1))}

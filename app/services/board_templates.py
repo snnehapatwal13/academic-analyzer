@@ -32,6 +32,19 @@ _CBSE_10: Template = {
     },
 }
 
+_CBSE_10["English"] = {
+    "English Reading": [("Comprehension", 0.15), ("Unseen Passage", 0.12)],
+    "English Writing": [("Letter Writing", 0.14), ("Essay", 0.14)],
+    "Literature": [("Prose", 0.15), ("Poetry", 0.14)],
+    "Grammar": [("Integrated Grammar", 0.16)],
+}
+_CBSE_10["Social Science"] = {
+    "History": [("Nationalism in India", 0.12), ("Rise of Nationalism in Europe", 0.10), ("Print Culture", 0.05)],
+    "Geography": [("Resources & Development", 0.10), ("Water Resources", 0.08), ("Agriculture", 0.10)],
+    "Civics": [("Power Sharing", 0.10), ("Federalism", 0.10)],
+    "Economics": [("Development", 0.10), ("Money & Credit", 0.05), ("Globalisation", 0.10)],
+}
+
 _ICSE_10: Template = {  # ICSE splits Science into three subjects
     "Mathematics": copy.deepcopy(_CBSE_10["Mathematics"]),
     "Physics": {"Electricity & Magnetism": [("Current Electricity", 0.40), ("Electromagnetism", 0.30)],
@@ -48,7 +61,7 @@ TEMPLATES: Dict[str, Dict[int, Template]] = {
     "STATE": {10: copy.deepcopy(_CBSE_10)},
 }
 
-SUBJECT_FINAL_MAX = {"Mathematics": 100, "Science": 100, "Physics": 50, "Chemistry": 50, "Biology": 50}
+SUBJECT_FINAL_MAX = {"Mathematics": 100, "Science": 100, "English": 100, "Social Science": 100, "Physics": 50, "Chemistry": 50, "Biology": 50}
 
 
 def list_boards() -> List[str]:
