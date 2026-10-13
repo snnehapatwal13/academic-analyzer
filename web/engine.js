@@ -56,6 +56,7 @@ let CFG = { version: 1 };
 let CFG_HISTORY = [];
 let TYPES = [], STRUCT = [], ASM = {}, TAGS = {}, PLANNED = [], REC_RULES = [], STUDENTS = [];
 let STUDENT_A = null, ME = null, ME_ID = null, CLASS_ID = null, BUNDLE = null;
+let CLASSES = [], CLASS_SUMMARIES = {}, CLASS_NAME = 'Class';
 const TNAME = {};                                  /* topic id -> name */
 const STATE = { asOf: '', today: new Date(), interventions: [], requests: [], syncLog: [] };
 const key = (...a) => a.join('|');
@@ -95,7 +96,7 @@ function fmtDT(iso) {
 }
 
 function applyBundle(b) {
-  BUNDLE = b; CLASS_ID = b.class.id;
+  BUNDLE = b; CLASS_NAME = 'Class ' + b.class.grade;
   CFG = {};
   CFG_MAP.forEach(m => setPath(CFG, m[0], getPath(b.config.settings, m[1])));
   CFG.version = b.config.version;
@@ -118,8 +119,10 @@ function applyBundle(b) {
     topics: (a.plan || []).map(p => [TNAME[p[0]], p[1]]) }));
 
   STUDENTS = b.students.map(makeStu);
-  STUDENT_A = STUDENTS.find(s => s.name === 'Student A') || STUDENTS[0];
-  if (role !== 'student' || ME_ID === null) { ME = STUDENT_A.id; ME_ID = STUDENT_A.sid; }
+  const sa = STUDENTS.find(s => s.name === 'Student A');
+  STUDENT_A = sa || STUDENTS[0];                      /* a representative student for class-level views */
+  if (sa && role !== 'student') { ME = sa.id; ME_ID = sa.sid; }       /* the student side is always Student A, whichever class is open */
+  else if (ME_ID === null) { ME = STUDENT_A.id; ME_ID = STUDENT_A.sid; }
 
   const t = b.today.split('-');
   STATE.today = new Date(+t[0], +t[1] - 1, +t[2]);
@@ -127,14 +130,14 @@ function applyBundle(b) {
   STATE.interventions = b.interventions.map(mapIntervention);
   STATE.requests = b.requests.map(r => ({ id: 'RQ-' + r.id, rid: r.id, stu: String(r.student_id), sid: String(r.subject_id), topic: r.topic, kind: r.kind, msg: r.message || '', status: STATUS[r.status] || r.status, at: isoToD(r.created), reason: r.reason }));
   STATE.syncLog = b.jobs.map(j => ({ at: fmtDT(j.queued_at), kind: j.name, what: j.result ? JSON.stringify(j.result).slice(0, 90) : j.error || '', rows: j.result ? (j.result.students || j.result.scores_added || 0) : 0, recompute: j.seconds != null ? j.seconds + ' s' : '—', ok: j.status === 'done' }))
-    .concat([{ at: STATE.asOf, kind: 'Seed run (make seed)', what: 'Students, enrolments, assessments and marks · Class 10-A', rows: b.students.length, recompute: '—', ok: true }]);
+    .concat([{ at: STATE.asOf, kind: 'Seed run (make seed)', what: 'Students, enrolments, assessments and marks · ' + CLASS_NAME, rows: b.students.length, recompute: '—', ok: true }]);
   UI.wi = {};                                      /* what-if answers belong to the previous numbers */
   initUiDefaults();
   rebuildActivity();
 }
 
 function makeStu(d) {
-  const s = { id: String(d.student.id), sid: d.student.id, name: d.student.name, adm: d.student.admission_no, section: '10-' + (d.student.section || 'A'), target: d.student.target, rep: d, scores: {} };
+  const s = { id: String(d.student.id), sid: d.student.id, name: d.student.name, adm: d.student.admission_no, section: (BUNDLE ? BUNDLE.class.grade : '') + '-' + (d.student.section || 'A'), target: d.student.target, rep: d, scores: {} };
   STRUCT.forEach(sub => {
     const rs = d.subjects.find(x => x.id === sub.sid);
     s.scores[sub.id] = ASM[sub.id].map(a => { const p = rs && rs.points.find(x => x.assessment_id === a.aid); return p ? p.pct : null; });
@@ -213,8 +216,11 @@ async function loadBundle() {
     b = await api('GET', '/students/' + ME_ID + '/bundle');
   } else {
     AUTH = { role: 'admin', studentId: null, user: TEACHER.name };
-    if (CLASS_ID === null) CLASS_ID = (await api('GET', '/classes'))[0].class_id;
-    b = await api('GET', '/classes/' + CLASS_ID + '/bundle');
+    CLASSES = await api('GET', '/classes');
+    const saved = Number(store.get('class', '0'));
+    if (!CLASSES.some(c => c.class_id === CLASS_ID)) CLASS_ID = (CLASSES.find(c => c.class_id === saved) || CLASSES[CLASSES.length - 1]).class_id;   /* default: the highest grade */
+    const res = await Promise.all([api('GET', '/classes/' + CLASS_ID + '/bundle')].concat(CLASSES.map(c => api('GET', '/classes/' + c.class_id + '/summary'))));
+    b = res[0]; CLASS_SUMMARIES = {}; CLASSES.forEach((c, i) => { CLASS_SUMMARIES[c.class_id] = res[i + 1]; });
   }
   applyBundle(b);
 }

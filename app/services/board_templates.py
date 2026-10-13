@@ -55,7 +55,7 @@ _ICSE_10: Template = {  # ICSE splits Science into three subjects
 }
 
 TEMPLATES: Dict[str, Dict[int, Template]] = {
-    "CBSE": {10: _CBSE_10},
+    "CBSE": {10: _CBSE_10, 9: copy.deepcopy(_CBSE_10)},      # Class 9 starts as a copy of the Class 10 structure; the school edits it
     "ICSE": {10: _ICSE_10},
     "IGCSE": {10: copy.deepcopy(_CBSE_10)},
     "STATE": {10: copy.deepcopy(_CBSE_10)},

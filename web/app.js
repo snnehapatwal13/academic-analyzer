@@ -115,14 +115,14 @@ function applyTables() {
 /* ========== UI state ========== */
 const UI = { tab: {}, stu: null, subj: null, open: {}, openDom: {}, whatif: {}, wi: {}, wiStu: null, wiSubj: null, hmSubj: null, hmBand: 'all', rqSubj: null, tbl: {},
   help: { sid: null, topic: '', kind: 'Help with this topic', msg: '' } };
-const TEACHER = { name: 'Kavita Rao', role: 'Mathematics teacher · Class teacher, 10-A' };
+const TEACHER = { name: 'Kavita Rao', role: 'Class teacher' };
 let ACTIVITY = [];
 const SESSION_ACT = [];
 const nowHM = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 function addActivity(title, sub, icon, color, status) { SESSION_ACT.unshift([esc(title), esc(sub) + ' · ' + nowHM(), icon, color, pill(status)]); rebuildActivity(); }
 /* the feed shows what you did in this session first, then what the stored records say happened */
 function rebuildActivity() {
-  const d = [['Recompute finished', 'Class 10-A · config v' + CFG.version + ' · as_of ' + STATE.asOf, 'sync', '#16a34a', pill('Done')]];
+  const d = [['Recompute finished', CLASS_NAME + ' · config v' + CFG.version + ' · as_of ' + STATE.asOf, 'sync', '#16a34a', pill('Done')]];
   STATE.interventions.slice().sort((a, b) => b.iid - a.iid).slice(0, 5).forEach(i => {
     const who = stuById(i.stu) ? stuById(i.stu).name : '';
     if (i.status === 'Reassessed') d.push(['Reassessment saved', esc(who) + ' · ' + esc(i.topic) + ' · ' + Math.round(i.before) + '% → ' + Math.round(i.after) + '% · ' + (i.completed || ''), 'file', '#16a34a', pill('Reassessed')]);
@@ -135,11 +135,11 @@ function rebuildActivity() {
 /* first load: pick sensible defaults that exist in the loaded class */
 function initUiDefaults() {
   const first = STRUCT.length ? STRUCT[0].id : null;
-  if (!UI.stu || !stuById(UI.stu)) UI.stu = ME;
-  if (!UI.wiStu || !stuById(UI.wiStu)) UI.wiStu = ME;
+  if (!UI.stu || !stuById(UI.stu)) UI.stu = STUDENT_A.id;
+  if (!UI.wiStu || !stuById(UI.wiStu)) UI.wiStu = STUDENT_A.id;
   ['subj', 'wiSubj', 'hmSubj', 'rqSubj'].forEach(k => { if (!UI[k] || (UI[k] !== 'ALL' && !SUBJ(UI[k]))) UI[k] = first; });
   if (!UI.help.sid || !SUBJ(UI.help.sid)) UI.help.sid = first;
-  if (first && !Object.keys(UI.open).length) UI.open[key(ME, first)] = true;
+  if (first && !Object.keys(UI.open).length) UI.open[key(STUDENT_A.id, first)] = true;
 }
 
 /* ========== pages ========== */
@@ -164,10 +164,10 @@ function pDashboard() {
   const act = STATE.interventions.filter(i => /Assigned|In progress/.test(i.status));
   const pend = STATE.interventions.filter(i => i.status === 'Completed');
   const nreq = pendingReqs().length;
-  const hero = '<section class="hero"><div><div class="hl">' + fmtDate(STATE.today) + ' · Class 10-A</div><h2>Good morning, Kavita</h2><p>' + cnt('High') + ' of ' + STUDENTS.length + ' students are at High risk, ' + nreq + ' student request' + (nreq === 1 ? ' is' : 's are') + ' waiting and ' + pend.length + ' reassessment' + (pend.length === 1 ? '' : 's') + ' need marks. Figures update within 5 minutes of marks being published.</p></div>' +
+  const hero = '<section class="hero"><div><div class="hl">' + fmtDate(STATE.today) + ' · ' + CLASS_NAME + '</div><h2>Good morning, Kavita</h2><p>' + cnt('High') + ' of ' + STUDENTS.length + ' students are at High risk, ' + nreq + ' student request' + (nreq === 1 ? ' is' : 's are') + ' waiting and ' + pend.length + ' reassessment' + (pend.length === 1 ? '' : 's') + ' need marks. Figures update within 5 minutes of marks being published.</p></div>' +
     '<div class="hbtns"><button class="btn light" type="button" data-go="overview/risk-queue">Open risk queue</button><button class="btn lightg" type="button" data-go="overview/interventions">Interventions</button></div></section>';
   const cards = [
-    [String(STUDENTS.length), 'Students in 10-A', 'Active enrolments, 2026–27', 'users', '#2563eb', 'setup/students'],
+    [String(STUDENTS.length), 'Students in ' + CLASS_NAME, 'Active enrolments, 2026–27', 'users', '#2563eb', 'setup/students'],
     [String(cnt('High')), 'High risk', 'Overall predicted below ' + CFG.risk.medium + '%', 'alert', '#e02424', 'overview/risk-queue'],
     [String(cnt('Medium')), 'Medium risk', CFG.risk.medium + '–' + (CFG.risk.low - 1) + '% predicted', 'alert', '#f67000', 'overview/risk-queue'],
     [String(cnt('Low')), 'Low risk', CFG.risk.low + '%+ predicted', 'check', '#16a34a', 'overview/risk-queue'],
@@ -183,7 +183,7 @@ function pDashboard() {
     const n = rs.length, h = rs.filter(r => r === 'High').length, m = rs.filter(r => r === 'Medium').length, l = n - h - m;
     return '<div class="stackrow"><span>' + esc(s.name) + '</span><span class="bar"><i style="width:' + (l / n * 100) + '%;background:var(--band-strong)"></i><i style="width:' + (m / n * 100) + '%;background:var(--band-ni)"></i><i style="width:' + (h / n * 100) + '%;background:var(--band-weak)"></i></span><b class="num">' + h + ' H · ' + m + ' M · ' + l + ' L</b></div>';
   }).join('');
-  const riskPanel = panel('Risk by subject · Class 10-A', '<div class="panel-body grid" style="gap:11px">' + bySubj +
+  const riskPanel = panel('Risk by subject · ' + CLASS_NAME, '<div class="panel-body grid" style="gap:11px">' + bySubj +
     '<div class="legend"><span><i style="background:var(--band-strong)"></i>Low</span><span><i style="background:var(--band-ni)"></i>Medium</span><span><i style="background:var(--band-weak)"></i>High</span></div>' +
     note('Risk starts from the predicted midpoint and is raised one level, never lowered, when the trend is Declining, confidence is Low or the low end is below the pass mark (' + CFG.risk.passMark + '%).') + '</div>',
     '<button class="btn ghost sm" type="button" data-go="overview/risk-queue">Open risk queue</button>');
@@ -463,10 +463,8 @@ function pWhatIf(studentSide) {
 }
 
 function pSchool() {
-  const C = classSummary();
-  const cnt = r => C.filter(x => x.o.risk === r).length;
-  const rows = [tr(['<b>10-A</b>', STUDENTS.length, cnt('High'), cnt('Medium'), cnt('Low'), fmt1(C.reduce((a, x) => a + x.o.P, 0) / C.length) + '%', pill('Live')])];
-  [['10-B', 38, 6, 19, 13, '68.9%'], ['10-C', 36, 4, 17, 15, '70.4%'], ['9-A', 40, 3, 16, 21, '72.1%']].forEach(r => rows.push(tr(['<b>' + r[0] + '</b>', r[1], r[2], r[3], r[4], r[5], pill('Sample', 'p-mute')])));
+  const rows = CLASSES.map(c => { const m = CLASS_SUMMARIES[c.class_id] || {}; return tr(['<b>Class ' + c.grade + '</b> <small style="color:var(--muted)">' + esc(c.academic_year) + '</small>' + (c.class_id === CLASS_ID ? ' ' + pill('Open', 'p-info') : ''),
+    m.students, m.high, m.medium, m.low, fmt1(m.predicted_average || 0) + '%', pill('Live', 'p-ok')]); });
   return panel('Risk distribution by class', table(['Class', 'Students', 'High', 'Medium', 'Low', 'Average predicted', 'Source'], rows, { minw: 620 })) +
     panel('Prediction accuracy after finals', '<div class="panel-body grid" style="gap:10px">' + table(['Metric', 'Target', 'This year'], [
       tr(['Mean absolute error vs actual final', '≤ 6 percentage points', '<small style="color:var(--muted)">After the Yearly exam</small>']),
@@ -500,7 +498,7 @@ const REPORTS = [
 ];
 function toCsv(b) { const q = v => '"' + String(v).replace(/"/g, '""') + '"'; return [b.cols.map(q).join(',')].concat(b.rows.map(r => r.map(q).join(','))).join('\n'); }
 function pReports() {
-  return '<div class="cards">' + [[String(REPORTS.length), 'Reports', 'All computed from stored results'], ['CSV', 'Export', 'Copy to the clipboard'], ['Class 10-A', 'Scope', 'Your classes only']].map(c => '<div class="card"><div><div class="v">' + c[0] + '</div><div class="l">' + c[1] + '</div><div class="sub">' + c[2] + '</div></div></div>').join('') + '</div>' +
+  return '<div class="cards">' + [[String(REPORTS.length), 'Reports', 'All computed from stored results'], ['CSV', 'Export', 'Copy to the clipboard'], [CLASS_NAME, 'Scope', 'The class chosen at the top']].map(c => '<div class="card"><div><div class="v">' + c[0] + '</div><div class="l">' + c[1] + '</div><div class="sub">' + c[2] + '</div></div></div>').join('') + '</div>' +
     panel('Reports', '<div class="panel-body"><div class="setup">' + REPORTS.map(r => '<button class="scard reportcard" type="button" data-act="report" data-ctx="' + r.id + '"><div class="si">' + svg('chart') + '</div><div><b>' + esc(r.name) + '</b><small>' + esc(r.desc) + '</small><br><small class="cnt">' + r.build().rows.length + ' rows</small></div></button>').join('') + '</div></div>') +
     bullets('Rules', ['Filters are intersected with your classes on the server.', 'A downloaded file cannot be started from inside this prototype, so every report opens as a table with a Copy CSV button.', 'The prediction-accuracy report appears after the Yearly exam, once actual results exist to compare with.']);
 }
@@ -550,7 +548,7 @@ function pAssessments() {
     fa({ subject: SUBJ(i.sid).name, type: 'Reassessment' }, i.reassess + ' ' + SUBJ(i.sid).name + ' ' + i.topic + ' reassessment'))));
   rows.push(tr(['<span class="mono">YR</span>', 'All subjects', 'Yearly exam', 'Yearly (final)', '—', 'Mar 2027', '100', 'Every topic', pill('Prediction target', 'p-mute'), ''], fa({ subject: 'All', type: 'Yearly' }, 'yearly exam final')));
   const typeNames = Array.from(new Set(TYPES.filter(t => !t.final).map(t => t.short).concat(['Reassessment'])));
-  return dpanel('asm', { size: 8, title: 'Assessments · Class 10-A', search: 'Search ID, subject, title or topic', filters: [{ k: 'subject', label: 'Subject', opts: STRUCT.map(s => s.name) }, { k: 'type', label: 'Type', opts: typeNames }],
+  return dpanel('asm', { size: 8, title: 'Assessments · ' + CLASS_NAME, search: 'Search ID, subject, title or topic', filters: [{ k: 'subject', label: 'Subject', opts: STRUCT.map(s => s.name) }, { k: 'type', label: 'Type', opts: typeNames }],
     right: '<button class="btn sm" type="button" data-act="asm-new" data-ctx="">+ Create assessment</button>' },
     ['ID', 'Subject', 'Title', 'Type', 'Weight', 'Date', 'Max marks', 'Topics tagged', 'Source', 'Action'], rows, { minw: 1120, right: [9] }) +
     fieldList('Create assessment form fields', [['Subject', 'One of the class’s subjects', 1], ['Type', 'Sets the weight from Assessment Types', 1], ['Title', 'Shown in reports and tooltips', 1], ['Date', 'When it will be held', 1], ['Max marks', 'Must equal the sum of marks per topic', 1], ['Topics and marks', 'Up to three topics, each with its marks', 1]]) +
@@ -597,7 +595,7 @@ function pStudents() {
 }
 function pSync() {
   return '<div class="cards">' + [['< 5 min', 'Recompute target', 'From marks published to new results'], [STATE.syncLog[0].recompute, 'Last recompute', STATE.syncLog[0].at], ['02:00', 'Nightly full sync', 'Students, classes, marks, backfill'], ['Read-only', 'ERP access', 'myMschool MySQL stays the system of record']].map(c => '<div class="card"><div><div class="v">' + c[0] + '</div><div class="l">' + c[1] + '</div><div class="sub">' + c[2] + '</div></div></div>').join('') + '</div>' +
-    dpanel('sync', { size: 6, title: 'Sync and recompute log', search: 'Search trigger or scope', right: '<button class="btn ghost sm" type="button" data-recompute="1">Recompute 10-A now</button><button class="btn sm" type="button" data-fullsync="1">Run full sync</button>' },
+    dpanel('sync', { size: 6, title: 'Sync and recompute log', search: 'Search trigger or scope', right: '<button class="btn ghost sm" type="button" data-recompute="1">Recompute now</button><button class="btn sm" type="button" data-fullsync="1">Run full sync</button>' },
       ['When', 'Trigger', 'What was read', 'Rows', 'Recompute', 'Status'], STATE.syncLog.map(l => tr([l.at, esc(l.kind), '<span style="white-space:normal">' + esc(l.what) + '</span>', '<span class="num">' + l.rows + '</span>', l.recompute, pill(l.ok ? 'Done within 5 min' : 'Late', l.ok ? 'p-ok' : 'p-bad')], fa({}, l.kind + ' ' + l.what))), { minw: 820 }) +
     panel('Pipeline', '<div class="panel-body">' + table(['Stage', 'Reads', 'Writes', 'Trigger'], [
       ['ERP sync', 'myMschool students, classes, exam marks', 'student, enrolment, assessment, score', 'Marks published; nightly full sync'],
@@ -651,7 +649,7 @@ const API = {
 };
 const PROPOSED = ' ‹proposed›';
 const PAGES = {
-  'overview/dashboard': { name: 'Class Dashboard', icon: 'grid', key: 'academic_intelligence.overview.class_dashboard', desc: 'Class 10-A at a glance: risk counts, what needs you today, schedule, recent activity and the weakest topics.', render: pDashboard,
+  'overview/dashboard': { name: 'Class Dashboard', icon: 'grid', key: 'academic_intelligence.overview.class_dashboard', desc: 'The chosen class at a glance: risk counts, what needs you today, schedule, recent activity and the weakest topics.', render: pDashboard,
     api: [API.queue, API.heat, 'GET /classes/{id}/summary' + PROPOSED], db: ['Reads performance_record, prediction_record, recommendation, intervention', 'Filtered by school_id and the teacher’s classes'],
     rules: ['Nothing is computed in the browser in production. Every number comes from the analytics API and carries as_of and config_version.', 'Counts use the latest record per student; older records stay for replay.'], fr: ['FR-16'], tasks: ['T10', 'T11'] },
   'overview/risk-queue': { name: 'Risk Queue', icon: 'alert', key: 'academic_intelligence.overview.risk_queue', desc: 'Students sorted High risk first, then by the gap between their predicted score and the target.', render: pRiskQueue,
@@ -706,8 +704,8 @@ const STAFF_TREE = { id: 'ai', name: 'Academic Intelligence', icon: 'brain', chi
 const STUDENT_TREE = { id: 'ai', name: 'My Academics', icon: 'brain', children: [
   { id: 'student', name: 'Student A', page: 'student/report', children: ['report', 'plan', 'progress', 'what-if', 'help'].map(x => 'student/' + x) }] };
 const ROLES = {
-  staff: { home: 'overview/dashboard', avatar: 'KR', who: 'Signed in as Kavita Rao, Mathematics teacher, class teacher 10-A', badge: '<b>Teacher / Admin side</b>Kavita Rao · class teacher, 10-A', foot: 'Academic Intelligence · analytics service' },
-  student: { home: 'student/report', avatar: 'SA', who: 'Signed in as Student A (parent view is the same)', badge: '<b>Student / Parent side</b>Student A · Class 10-A', foot: 'Student and parent app' }
+  staff: { home: 'overview/dashboard', avatar: 'KR', who: 'Signed in as Kavita Rao, teacher and admin', badge: '<b>Teacher / Admin side</b>Kavita Rao · {CLASS}', foot: 'Academic Intelligence · analytics service' },
+  student: { home: 'student/report', avatar: 'SA', who: 'Signed in as Student A (parent view is the same)', badge: '<b>Student / Parent side</b>Student A · {CLASS}', foot: 'Student and parent app' }
 };
 
 /* ========== shell state ========== */
@@ -723,7 +721,8 @@ function applyRole() {
   const r = ROLES[role];
   shell.dataset.role = role;
   const av = document.getElementById('avatar'); av.textContent = r.avatar; av.title = r.who;
-  document.getElementById('sideBadge').innerHTML = r.badge;
+  document.getElementById('sideBadge').innerHTML = r.badge.replace('{CLASS}', CLASS_NAME);
+  paintClassSelect();
   document.getElementById('sideFoot').textContent = r.foot;
   document.querySelectorAll('#roleSwitch button').forEach(b => b.setAttribute('aria-pressed', b.dataset.role === role ? 'true' : 'false'));
 }
@@ -761,7 +760,7 @@ function renderPage() {
   const crumb = '<nav class="bc"><span>' + (role === 'student' ? 'Academics' : 'Academic Intelligence') + '</span><span class="sep">/</span><span>' + section + '</span><span class="sep">/</span><span class="here">' + esc(p.name) + '</span></nav>';
   const head = '<div class="pagehead"><div><h1>' + esc(p.name) + '</h1><p>' + esc(p.desc) + '</p></div><div class="right">' +
     (p.chip ? '<span class="chip phase">' + esc(p.chip) + '</span>' : '') +
-    (seg === 'overview' ? '<span class="lbl">Class <b style="color:var(--fg)">10-A</b> · 2026–27</span>' : '') +
+    (seg === 'overview' ? '<span class="lbl"><b style="color:var(--fg)">' + CLASS_NAME + '</b> · ' + (BUNDLE ? BUNDLE.class.academic_year : '') + '</span>' : '') +
     '<span class="chip">as_of ' + STATE.asOf + ' · config v' + CFG.version + '</span>' +
     '<span class="chip sample" title="Seeded demo data. Student A reproduces the PRD worked example; classmates are generated">Demo data</span></div></div>';
   const foot = '<p class="footnote">' + (p.key ? 'Permission key <span class="mono">' + esc(p.key) + '</span> (proposed) · ' : '') + p.fr.map(esc).join(' · ') + ' · route <span class="mono">' + esc(PATHS[current]) + '</span> · open <b>Spec</b> for the endpoints, tables and rules behind this page · press <span class="kbd">/</span> to search a table</p>';
@@ -1118,7 +1117,7 @@ page.addEventListener('click', e => {
   }
   if (b.dataset.wireset) { const k = key(role === 'student' ? ME : UI.wiStu, UI.wiSubj); delete UI.whatif[k]; if (UI.wi[k]) UI.wi[k].custom = null; renderPage(); return; }
   if (b.dataset.recompute) {
-    api('POST', '/recompute', { reason: 'manual recompute' }).then(async r => { await waitJob(r.job_id); addActivity('Recompute finished', 'Class 10-A · config v' + CFG.version, 'sync', '#16a34a', 'Done'); await refresh(); toast('Recompute finished. Results are stamped with the new as_of and config v' + CFG.version + '.'); }).catch(e => toast(e.message, 1));
+    api('POST', '/recompute', { reason: 'manual recompute' }).then(async r => { await waitJob(r.job_id); addActivity('Recompute finished', 'Whole school · config v' + CFG.version, 'sync', '#16a34a', 'Done'); await refresh(); toast('Recompute finished. Results are stamped with the new as_of and config v' + CFG.version + '.'); }).catch(e => toast(e.message, 1));
     toast('Recomputing…'); return;
   }
   if (b.dataset.fullsync) {
@@ -1160,6 +1159,21 @@ page.addEventListener('change', e => {
 });
 
 /* ========== chrome ========== */
+function paintClassSelect() {
+  const sel = document.getElementById('classSel');
+  if (!sel) return;
+  sel.innerHTML = CLASSES.map(c => '<option value="' + c.class_id + '"' + (c.class_id === CLASS_ID ? ' selected' : '') + '>Class ' + c.grade + ' · ' + esc(c.academic_year) + '</option>').join('');
+}
+/* choosing another class loads that class's bundle; everything on screen belongs to the chosen class */
+async function switchClass(id) {
+  const prev = CLASS_ID;
+  CLASS_ID = id; store.set('class', String(id));
+  UI.stu = null; UI.wiStu = null; UI.open = {}; UI.openDom = {}; UI.tbl = {}; UI.whatif = {}; UI.wi = {};
+  try { await loadBundle(); } catch (e) { CLASS_ID = prev; toast(e.message, 1); paintClassSelect(); return; }
+  renderNav(); go(current);
+  toast('Showing ' + CLASS_NAME + ' · ' + STUDENTS.length + ' students.');
+}
+document.getElementById('classSel').addEventListener('change', e => switchClass(Number(e.target.value)));
 async function switchRole(next) {
   const last = store.get('page.' + next, ROLES[next].home);
   role = next;

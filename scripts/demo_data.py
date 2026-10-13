@@ -138,23 +138,37 @@ def _random_pcts(rng: random.Random, ability: float, slope_per: float, noise: fl
     return out
 
 
-def build_rows(n_random: int = 11, seed: int = 42) -> Dict[str, List[dict]]:
-    rng = random.Random(seed)
-    students = [{"erp_student_ref": "STU-A", "name": "Student A", "admission_no": "MMS/2026/1001"}]
-    pcts = {"STU-A": student_a_pcts()}
+OTHER_NAMES = ["Aditi Sen", "Yash Malhotra", "Tara Nambiar", "Nikhil Bose", "Zoya Ansari", "Dev Chawla", "Pooja Reddy", "Samir Das",
+               "Ira Kulkarni", "Rahul Menon", "Naina Shah", "Kunal Bhatt"]
+
+
+def build_rows(n_random: int = 11, seed: int = 42, grade: int = GRADE) -> Dict[str, List[dict]]:
+    """Class 10 has Student A and the artifact's named classmates. Other grades get generated students; their ERP references
+    carry a G<grade>- prefix so exam and student references never clash across classes."""
+    rng = random.Random(seed if grade == GRADE else seed + grade)
+    pre = "" if grade == GRADE else "G%d-" % grade
+    students: List[dict] = []
+    pcts: Dict[str, dict] = {}
+    if grade == GRADE:
+        students.append({"erp_student_ref": "STU-A", "name": "Student A", "admission_no": "MMS/2026/1001"})
+        pcts["STU-A"] = student_a_pcts()
     for i in range(1, n_random + 1):
-        ref = "STU-%03d" % i
-        if i <= len(PROFILES):
+        ref = "%sSTU-%03d" % (pre, i)
+        if grade == GRADE and i <= len(PROFILES):
             name, ability, slope_per, noise = PROFILES[i - 1]
-        else:
+        elif grade == GRADE:
             name, ability, slope_per, noise = "Student %03d" % i, rng.gauss(66, 14), rng.uniform(-3, 4), 2.0
-        students.append({"erp_student_ref": ref, "name": name, "admission_no": "MMS/2026/%d" % (1001 + i)})
+        else:
+            name, ability, slope_per, noise = OTHER_NAMES[(i - 1) % len(OTHER_NAMES)], rng.gauss(66, 14), rng.uniform(-3, 4), 2.0
+        adm = "MMS/2026/%d" % (1001 + i) if grade == GRADE else "MMS/2026/%d" % (grade * 1000 + i)
+        students.append({"erp_student_ref": ref, "name": name, "admission_no": adm})
         pcts[ref] = _random_pcts(rng, ability, slope_per, noise)
-    enrolments = [{"erp_student_ref": s_["erp_student_ref"], "grade": GRADE, "section": "A", "academic_year": YEAR, "status": "active"} for s_ in students]
+    enrolments = [{"erp_student_ref": s_["erp_student_ref"], "grade": grade, "section": "A", "academic_year": YEAR, "status": "active"} for s_ in students]
     exams, marks = [], []
     for subject, (exam_list, maxes) in SUBJECTS.items():
-        for i, (ref, typ, title, d) in enumerate(exam_list):
-            exams.append({"erp_exam_ref": ref, "grade": GRADE, "academic_year": YEAR, "subject": subject, "type": typ, "title": title,
+        for i, (ref0, typ, title, d) in enumerate(exam_list):
+            ref = pre + ref0
+            exams.append({"erp_exam_ref": ref, "grade": grade, "academic_year": YEAR, "subject": subject, "type": typ, "title": title,
                           "date": d.isoformat(), "max_marks": sum(maxes.values()), "published": "true"})
             for s_ in students:
                 ref_s = s_["erp_student_ref"]
@@ -164,10 +178,14 @@ def build_rows(n_random: int = 11, seed: int = 42) -> Dict[str, List[dict]]:
                     got = round(got, 6) if ref_s == "STU-A" else round(round(got * 2) / 2, 1)
                     marks.append({"erp_exam_ref": ref, "erp_student_ref": ref_s, "topic": topic, "marks_obtained": 0 if absent else min(got, mx),
                                   "max_marks": mx, "absent": "true" if absent else "false"})
-    for ref, typ, subject, title, d in FINAL_EXAMS:
-        exams.append({"erp_exam_ref": ref, "grade": GRADE, "academic_year": YEAR, "subject": subject, "type": typ,
+    for ref0, typ, subject, title, d in FINAL_EXAMS:
+        exams.append({"erp_exam_ref": pre + ref0, "grade": grade, "academic_year": YEAR, "subject": subject, "type": typ,
                       "title": title, "date": d.isoformat(), "max_marks": 100, "published": "false"})
     return {"students": students, "enrolments": enrolments, "exams": exams, "marks": marks}
+
+
+def merge_rows(*parts: Dict[str, List[dict]]) -> Dict[str, List[dict]]:
+    return {k: [r for p in parts for r in p[k]] for k in ("students", "enrolments", "exams", "marks")}
 
 
 def write_csvs(directory: Path | str, rows: Dict[str, List[dict]]) -> None:

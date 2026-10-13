@@ -86,6 +86,7 @@
   .spec-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
   .avatar { width: 32px; height: 32px; min-width: 32px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 11px; font-weight: 700; }
   .shell[data-role="student"] .avatar { background: #f67000; }
+  .shell[data-role="student"] #classWrap { display: none; }
   .role { display: flex; gap: 2px; background: #efeff1; padding: 3px; border-radius: 20px; }
   .role button { font-size: 11px; font-weight: 600; padding: 4px 11px; border-radius: 20px; color: var(--muted); white-space: nowrap; }
   .role button[aria-pressed="true"] { background: #fff; color: var(--fg); box-shadow: 0 1px 4px #00000014; }
@@ -358,6 +359,7 @@
       <button class="hamburger" id="burger" aria-label="Toggle sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
       <div class="crumbs"><b id="tbTitle">Class Dashboard</b><small id="tbPath"></small></div>
       <div class="topbar-right">
+        <label class="lbl" id="classWrap">Class <select class="selectf" id="classSel" aria-label="Class"></select></label>
         <div class="role" id="roleSwitch" role="group" aria-label="View as">
           <button data-role="staff" aria-pressed="true">Teacher / Admin</button>
           <button data-role="student" aria-pressed="false">Student / Parent</button>
