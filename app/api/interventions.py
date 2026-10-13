@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -25,6 +25,7 @@ class PatchIn(BaseModel):
     action: str = Field(pattern="^(start|complete|result)$")
     marks_obtained: Optional[float] = None
     max_marks: Optional[float] = None
+    on: Optional[date] = Field(None, description="the day the practice was completed; defaults to today")
 
 
 def _row(session: Session, i: Intervention, rec: Recommendation, stu: Student, topic: Optional[Topic], subj: Optional[Subject]) -> dict:
@@ -65,11 +66,12 @@ def patch(intervention_id: int, body: PatchIn, ctx: Ctx = Depends(staff_only), s
             i = svc.start(session, ctx.school_id, intervention_id)
             return dict(id=i.intervention_id, status=i.status)
         if body.action == "complete":
-            i = svc.complete(session, ctx.school_id, intervention_id)
+            i = svc.complete(session, ctx.school_id, intervention_id, today=body.on)
             return dict(id=i.intervention_id, status=i.status, reassessment_id=i.reassessment_id)
         if body.marks_obtained is None or body.max_marks is None:
             raise HTTPException(422, "marks_obtained and max_marks are required for a result")
-        out = svc.record_result(session, ctx.school_id, intervention_id, body.marks_obtained, body.max_marks)
+        out = svc.record_result(session, ctx.school_id, intervention_id, body.marks_obtained, body.max_marks,
+                                now=datetime.combine(body.on, datetime.min.time()).replace(hour=10) if body.on else None)
         pj = lambda p: None if p is None else dict(predicted=p.predicted, low=p.low, high=p.high, risk=p.risk, confidence=p.confidence)
         return dict(id=intervention_id, status="reassessed", subject_id=out["subject_id"], before=pj(out["before"]), after=pj(out["after"]))
     except svc.InterventionError as e:

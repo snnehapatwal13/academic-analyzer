@@ -7,7 +7,7 @@ It answers five questions for every student at topic, domain, subject and overal
 what they are good at, where they struggle, what needs improvement, what to work on next, and the
 estimated final-exam score as a **range with confidence and risk**.
 
-> Status: backend complete (data layer, ERP sync, all engines, pipeline, API; 89 tests). Web UI in progress. Tracked in [PLAN.md](PLAN.md).
+> Status: backend and web UI built (98 tests). Open http://localhost:8000 after `make seed` and `make api`. Tracked in [PLAN.md](PLAN.md).
 > UI design reference: the clickable artifact https://claude.ai/artifact/4WTyAsu7gVcK1PbrDqPZgj. It replaces the Streamlit prototype from the first plan.
 > Source spec: `Student Academic Intelligence & Final Exam Prediction — System Architecture.pdf`
 
@@ -50,7 +50,7 @@ make seed      # create analytics.db and load demo school, Class 10, Student A +
 make test      # run unit, golden and end-to-end tests
 make api       # FastAPI on http://localhost:8000  (interactive docs at http://localhost:8000/docs)
 ```
-The web UI (`web/`, served at http://localhost:8000) is task T11. Until then use `/docs`, or:
+The web UI lives in `web/` and is served by the same server: **http://localhost:8000** (interactive API docs at http://localhost:8000/docs). It has two sides, switched at the top: Teacher / Admin and Student / Parent (Student A). Every figure comes from the API. To call the API directly:
 ```bash
 curl localhost:8000/students/1/predictions
 curl "localhost:8000/classes/1/risk-queue?subject_id=1"

@@ -108,6 +108,7 @@ def student_detail(session: Session, school_id: int, student_id: int) -> dict:
     subjects = {s.subject_id: s for s in session.scalars(select(Subject).where(Subject.school_id == school_id))}
     enrol = session.scalar(select(Enrolment).where(Enrolment.school_id == school_id, Enrolment.student_id == student_id))
     target = settings.student_targets.get(str(student_id))
+    atype = {} if ev.empty else ev.drop_duplicates("assessment_id").set_index("assessment_id")["type_name"].to_dict()
     open_recs: Dict[int, int] = {}
     for r in session.scalars(select(Recommendation).where(Recommendation.school_id == school_id, Recommendation.student_id == student_id, Recommendation.status == "open",
                                                            Recommendation.priority_rank.is_not(None)).order_by(Recommendation.rec_id)):
@@ -146,7 +147,7 @@ def student_detail(session: Session, school_id: int, student_id: int) -> dict:
         subs.append(dict(id=sid, name=subjects[sid].name, final_max_marks=structure.subject_final_max[sid], current=round(f.H_raw, 2), H=f.H, R=f.R,
                          slope=f.slope, residual_sd=round(f.residual_sd, 2), n=f.n, coverage=round(f.coverage, 1), trend=f.trend,
                          series=[round(v, 2) for v in f.series],
-                         points=[dict(assessment_id=x["assessment_id"], title=x["title"], date=iso(x["date"].date()), weight=x["weight"],
+                         points=[dict(assessment_id=x["assessment_id"], title=x["title"], type=atype.get(x["assessment_id"]), date=iso(x["date"].date()), weight=x["weight"],
                                       m=round(x["m"], 2), M=x["M"], pct=round(x["pct"], 2), in_recent=x["assessment_id"] in recent_ids) for x in f.points],
                          prediction=dict(P=p.P, base=p.base, shift=round(p.shift, 2), trend_adjustment=p.trend_adj, h=p.h, range_parts=[[n, round(v, 2)] for n, v in p.h_parts],
                                          low=p.low, high=p.high, confidence=p.confidence, confidence_reason=p.confidence_why, base_risk=p.base_risk, risk=p.risk,
@@ -303,12 +304,23 @@ def config_json(session: Session, school_id: int) -> dict:
     return dict(version=version, settings=settings.model_dump(), history=hist)
 
 
+def demo_today(session: Session, school_id: int, class_id: int) -> str:
+    """The day the demo happens: two days after the last assessment that has marks. Real deployments use the real date."""
+    from datetime import timedelta
+    from app.models import AssessmentType, Score
+    from app.engines.evidence import REASSESSMENT
+    last = session.scalar(select(func.max(Assessment.date)).join(Score, Score.assessment_id == Assessment.assessment_id)
+                          .join(AssessmentType, AssessmentType.type_id == Assessment.type_id)
+                          .where(Assessment.school_id == school_id, Assessment.class_id == class_id, AssessmentType.name != REASSESSMENT))
+    return iso((last or datetime.utcnow().date()) + timedelta(days=2))
+
+
 def class_bundle(session: Session, school_id: int, class_id: int) -> dict:
     stus = class_students(session, school_id, class_id)
     c = session.get(Class, class_id)
     from app.services.jobs import get_runner
-    return dict(**{"class": dict(id=c.class_id, grade=c.grade, academic_year=c.academic_year)}, config=config_json(session, school_id),
-                types=types_json(session, school_id), structure=structure_json(session, school_id, class_id),
+    return dict(**{"class": dict(id=c.class_id, grade=c.grade, academic_year=c.academic_year)}, today=demo_today(session, school_id, class_id),
+                config=config_json(session, school_id), types=types_json(session, school_id), structure=structure_json(session, school_id, class_id),
                 assessments=assessments_json(session, school_id, class_id), students=[student_detail(session, school_id, s.student_id) for s in stus],
                 interventions=interventions_json(session, school_id, [s.student_id for s in stus]), requests=requests_json(session, school_id),
                 jobs=get_runner().recent(school_id), last_recompute=iso(session.scalar(select(func.max(PredictionRecord.as_of)).where(PredictionRecord.school_id == school_id))))
@@ -318,8 +330,9 @@ def student_bundle(session: Session, school_id: int, student_id: int) -> dict:
     enrol = session.scalar(select(Enrolment).where(Enrolment.school_id == school_id, Enrolment.student_id == student_id))
     cid = enrol.class_id
     c = session.get(Class, cid)
-    return dict(**{"class": dict(id=c.class_id, grade=c.grade, academic_year=c.academic_year)}, config=config_json(session, school_id),
-                types=types_json(session, school_id), structure=structure_json(session, school_id, cid), assessments=assessments_json(session, school_id, cid),
+    return dict(**{"class": dict(id=c.class_id, grade=c.grade, academic_year=c.academic_year)}, today=demo_today(session, school_id, cid),
+                config=config_json(session, school_id), types=types_json(session, school_id), structure=structure_json(session, school_id, cid),
+                assessments=assessments_json(session, school_id, cid),
                 students=[student_detail(session, school_id, student_id)], interventions=interventions_json(session, school_id, [student_id]),
                 requests=requests_json(session, school_id, student_id), jobs=[],
                 last_recompute=iso(latest_as_of(session, PredictionRecord, school_id, student_id)))

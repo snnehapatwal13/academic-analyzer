@@ -100,5 +100,5 @@ def what_if_estimate(student_id: int, body: WhatIfIn, ctx: Ctx = Depends(get_ctx
     h = base.h
     return dict(student_id=student_id, subject_id=body.subject_id, stored=False, current=dict(P=base.P, low=base.low, high=base.high),
                 estimate=dict(P=P, low=max(0, int(round_half_up(P - h))), high=min(100, int(round_half_up(P + h))), risk=risk_band(P, settings.risk)),
-                rho=settings.what_if.rho, targets={str(k): round(min(100.0, v), 1) for k, v in targets.items()}, config_version=version,
+                rho=settings.what_if.rho, weighted_sum=round(sum((min(100.0, v) - pcts[k]) * weights[k] for k, v in targets.items()), 3), targets={str(k): round(min(100.0, v), 1) for k, v in targets.items()}, config_version=version,
                 note="An estimate. Never stored as the official prediction; each topic is capped at 100%.")

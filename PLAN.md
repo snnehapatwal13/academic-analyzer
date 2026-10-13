@@ -73,16 +73,16 @@ Tick boxes as each subtask lands. Every task ends with a runnable check.
 - [x] 10.1 Header auth stub (`X-School-Id`, `X-Role`, `X-Student-Id`); students and parents see only their own record
 - [x] 10.2 `GET /students/{id}/performance?level=`, `/predictions`, `/report`, `POST /students/{id}/what-if`, `GET /classes/{id}/risk-queue`, `/topic-heatmap`, `/summary`, `POST /interventions`, `PATCH /interventions/{id}`, `POST /recompute`, `POST /sync`, `GET/PUT /config`
 - [x] 10.3 Responses carry `as_of` and `config_version`; drill-down lists the assessments behind each number
-- [ ] 10.4 Setup endpoints for the artifact's Setup pages: structure, assessments, types, rules, students/targets, student requests
+- [x] 10.4 Setup endpoints for the artifact's Setup pages: structure, assessments, types, rules, students/targets, student requests
 - [x] Check: 12 API tests (PRD numbers, role scoping, school isolation, loop over HTTP, config versions)
 
 ## T11 — Web UI (replaces Streamlit): the clickable artifact, served by FastAPI at http://localhost:8000
 Design source: https://claude.ai/artifact/4WTyAsu7gVcK1PbrDqPZgj (myMschool shell, Teacher/Admin and Student/Parent sides).
-- [ ] 11.1 Four-subject demo data (English, Social Science) so Student A matches the PRD table; 11 named classmates
-- [ ] 11.2 `web/index.html` shell (sidebar, role switch, Spec drawer, palette, bell) with an API adapter in place of the in-browser engine
-- [ ] 11.3 Read pages on real data: dashboard, risk queue, heatmap, student report with source modals, what-if, reports
-- [ ] 11.4 Write flows through the API: assign, start, complete, reassessment result, thresholds, student target
-- [ ] 11.5 Setup pages and student requests (needs 10.4)
+- [x] 11.1 Four-subject demo data (English, Social Science) so Student A matches the PRD table; 11 named classmates
+- [x] 11.2 `web/index.html` shell (sidebar, role switch, Spec drawer, palette, bell) with an API adapter in place of the in-browser engine
+- [x] 11.3 Read pages on real data: dashboard, risk queue, heatmap, student report with source modals, what-if, reports
+- [x] 11.4 Write flows through the API: assign, start, complete, reassessment result, thresholds, student target
+- [x] 11.5 Setup pages and student requests (needs 10.4)
 
 ## T12 — Testing, acceptance, polish
 - [ ] 12.1 Golden tests, tenancy test, idempotent-sync test

@@ -50,14 +50,23 @@ def prepare_evidence(raw: pd.DataFrame, structure: Structure) -> pd.DataFrame:
 
 
 def _per_assessment(df: pd.DataFrame) -> pd.DataFrame:
-    """Collapse rows to one line per assessment: m, M, weight, pct, in date order."""
+    """Collapse rows to one line per assessment: m, M, weight, pct, in date order (plain loops: this runs per topic)."""
+    cols = ["assessment_id", "title", "date", "weight", "m", "M", "pct"]
     if df.empty:
-        return pd.DataFrame(columns=["assessment_id", "title", "date", "weight", "m", "M", "pct"])
-    g = (df.groupby("assessment_id", sort=False)
-         .agg(title=("title", "first"), date=("date", "first"), weight=("weight", "first"), m=("marks", "sum"), M=("max_marks", "sum"))
-         .reset_index())
-    g["pct"] = 100.0 * g["m"] / g["M"]
-    return g.sort_values(["date", "assessment_id"], kind="stable").reset_index(drop=True)
+        return pd.DataFrame(columns=cols)
+    agg: dict = {}
+    for aid, title, d, w, m, M in zip(df["assessment_id"].tolist(), df["title"].tolist(), df["date"].tolist(), df["weight"].tolist(),
+                                      df["marks"].tolist(), df["max_marks"].tolist()):
+        a = agg.get(aid)
+        if a is None:
+            agg[aid] = [aid, title, d, w, m, M]
+        else:
+            a[4] += m
+            a[5] += M
+    rows = sorted(agg.values(), key=lambda r: (r[2], r[0]))
+    out = pd.DataFrame(rows, columns=cols[:-1])
+    out["pct"] = 100.0 * out["m"] / out["M"]
+    return out
 
 
 @dataclass

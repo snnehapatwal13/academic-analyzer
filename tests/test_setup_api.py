@@ -27,6 +27,7 @@ def test_bundle_has_everything_the_ui_needs(api):
     kinds = {x["kind"] for x in b["assessments"]}
     assert kinds == {"synced"} and len(b["assessments"]) == 19
     assert b["config"]["version"] == 1 and len(b["config"]["settings"]["rules"]) == 6
+    assert b["today"] == "2027-01-12"                                                                                     # two days after the last published exam
 
 
 def test_student_bundle_is_scoped(api):
@@ -175,7 +176,7 @@ def test_intervention_result_is_stored_for_the_tracker(api):
     c.patch("/student-requests/%d" % rid, json={"action": "approve"}, headers=ADMIN)
     iid = c.get("/interventions", headers=ADMIN).json()[0]["id"]
     for a in ("start", "complete"):
-        assert c.patch("/interventions/%d" % iid, json={"action": a}, headers=ADMIN).status_code == 200
+        assert c.patch("/interventions/%d" % iid, json={"action": a, "on": "2027-01-12"}, headers=ADMIN).status_code == 200
     c.patch("/interventions/%d" % iid, json={"action": "result", "marks_obtained": 9.6, "max_marks": 15}, headers=ADMIN)
     b = c.get("/classes/%d/bundle" % i["cls"], headers=ADMIN).json()
     iv = b["interventions"][0]
@@ -185,3 +186,4 @@ def test_intervention_result_is_stored_for_the_tracker(api):
     maths = next(s for s in a["subjects"] if s["name"] == "Mathematics")
     assert maths["history"][-1]["kind"] == "reassessment" and maths["history"][-1]["P"] == pytest.approx(74.6, abs=0.05)
     assert any(x["kind"] == "reassessment" for x in b["assessments"])
+    assert b["today"] == "2027-01-12"                                                                                     # a reassessment never moves the demo date
