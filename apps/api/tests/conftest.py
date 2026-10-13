@@ -9,3 +9,17 @@ def session():
     engine = init_db(make_engine("sqlite://"))
     with Session(engine) as s:
         yield s
+
+
+def pytest_configure(config):
+    config.addinivalue_line("markers", "real_auth: run with real token authentication (the header stub is off)")
+
+
+@pytest.fixture(autouse=True)
+def _header_stub(request, monkeypatch):
+    """The v1 tests authenticate with X-Role headers; tests marked real_auth (or living in test_auth*.py) use real tokens."""
+    if request.node.get_closest_marker("real_auth") or "test_auth" in request.node.nodeid:
+        monkeypatch.delenv("AUTH_ALLOW_HEADER_STUB", raising=False)
+    else:
+        monkeypatch.setenv("AUTH_ALLOW_HEADER_STUB", "1")
+    monkeypatch.setenv("JWT_SECRET", "test-secret-" + "x" * 40)

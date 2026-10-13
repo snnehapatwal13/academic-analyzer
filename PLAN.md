@@ -156,17 +156,18 @@ Shared shell: sidebar by role, class + section selector (teacher/admin), school 
 - Check: `docker compose up` → API health at :8000, web at :3000. **Verified without Docker so far:** API + web start together and `GET :3000/api/health` returns `{"status":"ok"}` through the Next.js proxy; 105 API tests + 3 web tests pass.
 
 ### M1 — Identity, sessions, tenancy (the missing core)
-- [ ] 1.1 Tables: user, membership, refresh_token, invitation, password_reset, audit_log (+ migration)
-- [ ] 1.2 Password hashing (argon2id), login with lockout after repeated failures, generic error messages
-- [ ] 1.3 Access JWT (15 min, claims: user_id, school_id, role, teacher scope) + refresh rotation in httpOnly, Secure, SameSite cookies; logout and logout-everywhere
-- [ ] 1.4 Invitation flow: admin invites by email → token link → set password → membership active
-- [ ] 1.5 Forgot/reset password by email (Mailpit locally)
-- [ ] 1.6 `CurrentUser` dependency replaces header stub; role dependencies (`require_role`), scope helpers (teacher classes, student self, parent children)
-- [ ] 1.7 School switcher for multi-membership users (`POST /auth/switch-school` issues a new access token)
-- [ ] 1.8 Audit log middleware for every write (who, what, before/after)
-- [ ] 1.9 PostgreSQL RLS on `performance_record`, `prediction_record`, `recommendation`, `intervention` (session sets `app.school_id`)
-- [ ] 1.10 Next.js: login, invite, reset pages; middleware guards routes by role; silent refresh; `useMe()`
-- Check: login as each role; a teacher URL-hacking another class gets 403; token expiry refreshes silently; audit rows written
+- [x] 1.1 Tables: user, membership, guardian, refresh_token, invitation, password_reset, audit_log (+ migration `0002`)
+- [x] 1.2 Password hashing (argon2id), 10-character minimum, lockout after 5 failures for 15 minutes, identical error for unknown email and wrong password
+- [x] 1.3 Access JWT (15 min) + rotating refresh token (14 days) in httpOnly cookies; reuse of a rotated token revokes the whole session family; logout and logout-everywhere
+- [x] 1.4 Invitation flow: admin invites by email → single-use link (7 days) → set password → signed in; an existing account just gains the new school
+- [x] 1.5 Forgot/reset password by email (1 hour, single use, signs out every device); change-password
+- [x] 1.6 `get_ctx` reads the token and re-checks the membership on every request (removing someone takes effect at once); roles teacher / admin / student / parent; parent sees linked children only; CSRF header required for cookie writes. The old header stub survives only behind `AUTH_ALLOW_HEADER_STUB=1` for the v1 prototype page
+- [x] 1.7 School switcher: `POST /auth/switch-school` + selector in the app header (shown when a user belongs to several schools)
+- [x] 1.8 Audit log: every state-changing request (who, what, status) plus every sign-in event; request bodies are never stored
+- [ ] 1.9 PostgreSQL row-level security on result tables. **Blocked on a Postgres instance** (needs Docker Desktop or a Homebrew Postgres); the school_id filters and tests already enforce isolation
+- [x] 1.10 Next.js: `/login`, `/forgot-password`, `/reset-password/[token]`, `/invite/[token]`, role home pages with a guard, cookie middleware, silent refresh with retry in the API client, admin "Invite someone" form
+- Check (done): all four demo roles sign in through the Next.js proxy; teacher gets 403 on admin routes; student and parent are limited to their own records; signed-out visitors are redirected to /login. 129 API tests, 14 web tests.
+- Not yet done in M1: super-admin "choose a school" (arrives with school creation in M2), TOTP for admins (later), rate limiting by IP (M10)
 
 ### M2 — School onboarding and academic structure (FR-01, FR-03)
 - [ ] 2.1 super_admin: create school, choose board, clone template (reuse `board_templates.py`), first admin invitation

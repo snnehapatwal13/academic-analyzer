@@ -1,0 +1,80 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
+import { Me, ROLE_HOME, ROLE_LABEL, Role, useMe, useSession } from '@/lib/auth';
+
+/**
+ * Wraps every signed-in area. Sends signed-out visitors to /login and people who wandered into another role's area back
+ * to their own home. The server enforces access too; this only keeps the screens tidy.
+ */
+export default function RoleShell({ allow, title, children }: { allow: Role[]; title: string; children: (me: Me) => React.ReactNode }) {
+  const router = useRouter();
+  const me = useMe();
+  const session = useSession();
+  const data = me.data;
+
+  useEffect(() => {
+    if (me.isLoading) return;
+    if (!data) router.replace('/login');
+    else if (!allow.includes(data.role)) router.replace(ROLE_HOME[data.role]);
+  }, [me.isLoading, data, allow, router]);
+
+  if (me.isLoading || !data || !allow.includes(data.role)) {
+    return <p className="p-8 text-sm text-neutral-500">Loading…</p>;
+  }
+
+  async function signOut() {
+    await session.logout();
+    router.replace('/login');
+  }
+
+  return (
+    <div className="min-h-screen bg-neutral-50">
+      <header className="flex items-center gap-3 border-b border-neutral-200 bg-white px-5 py-3">
+        <span className="grid h-8 w-8 place-items-center rounded-lg bg-neutral-900 text-sm font-bold text-white">m</span>
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold">{title}</p>
+          <p className="truncate text-xs text-neutral-500">{data.school ?? 'All schools'}</p>
+        </div>
+        <div className="ml-auto flex items-center gap-3">
+          {data.memberships.length > 1 && (
+            <select
+              aria-label="School"
+              value={data.school_id ?? ''}
+              onChange={(e) => session.switchSchool(Number(e.target.value)).then((m) => router.replace(ROLE_HOME[m.role]))}
+              className="rounded-lg border border-neutral-300 px-2 py-1 text-xs"
+            >
+              {data.memberships.map((m) => (
+                <option key={`${m.school_id}-${m.role}`} value={m.school_id}>
+                  {m.school} · {ROLE_LABEL[m.role]}
+                </option>
+              ))}
+            </select>
+          )}
+          <div className="text-right">
+            <p className="text-sm font-medium">{data.user.name}</p>
+            <p className="text-xs text-neutral-500">{ROLE_LABEL[data.role]}</p>
+          </div>
+          <button onClick={signOut} className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold hover:bg-neutral-100">
+            Sign out
+          </button>
+        </div>
+      </header>
+      <main className="mx-auto max-w-4xl p-6">{children(data)}</main>
+    </div>
+  );
+}
+
+export function ComingSoon({ items }: { items: string[] }) {
+  return (
+    <section className="rounded-2xl border border-dashed border-neutral-300 bg-white p-6">
+      <h2 className="text-sm font-semibold">Coming next</h2>
+      <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-neutral-600">
+        {items.map((i) => (
+          <li key={i}>{i}</li>
+        ))}
+      </ul>
+    </section>
+  );
+}

@@ -240,3 +240,94 @@ class StudentRequest(TenantMixin, Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     decided_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     __table_args__ = (Index("ix_req_school_student", "school_id", "student_id"),)
+
+
+# ---------------------------------------------------------------- identity (M1)
+class User(Base):
+    """A person who can sign in. Cross-school on purpose: one email can hold memberships in several schools."""
+    __tablename__ = "user"
+    user_id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(254), unique=True, index=True)       # stored lower-case
+    password_hash: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)   # null until an invitation is accepted
+    name: Mapped[str] = mapped_column(String(200))
+    status: Mapped[str] = mapped_column(String(20), default="active")              # active / disabled
+    is_super_admin: Mapped[bool] = mapped_column(Boolean, default=False)
+    failed_logins: Mapped[int] = mapped_column(Integer, default=0)
+    locked_until: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    last_login_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class Membership(TenantMixin, Base):
+    """A user's role in one school. role: school_admin / teacher / student / parent."""
+    __tablename__ = "membership"
+    membership_id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = _fk("user.user_id")
+    role: Mapped[str] = mapped_column(String(20))
+    student_id: Mapped[Optional[int]] = _fk("student.student_id", nullable=True)   # role=student: the student record this login is
+    status: Mapped[str] = mapped_column(String(20), default="active")              # active / disabled
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    __table_args__ = (UniqueConstraint("user_id", "school_id", "role", name="uq_membership"),)
+
+
+class Guardian(TenantMixin, Base):
+    """Links a parent's user account to the student(s) they may see."""
+    __tablename__ = "guardian"
+    guardian_id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = _fk("user.user_id")
+    student_id: Mapped[int] = _fk("student.student_id")
+    relationship: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)
+    __table_args__ = (UniqueConstraint("user_id", "student_id", name="uq_guardian"),)
+
+
+class RefreshToken(Base):
+    """Rotating refresh tokens. Only a hash is stored. Reusing a rotated token revokes its whole family (stolen-token defence)."""
+    __tablename__ = "refresh_token"
+    token_id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = _fk("user.user_id")
+    family: Mapped[str] = mapped_column(String(40), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    school_id: Mapped[int] = mapped_column(Integer)                                # the school the session is working in
+    device: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    expires_at: Mapped[datetime] = mapped_column(DateTime)
+    revoked_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    replaced: Mapped[bool] = mapped_column(Boolean, default=False)                 # revoked because it was rotated (not a logout)
+
+
+class Invitation(TenantMixin, Base):
+    __tablename__ = "invitation"
+    invitation_id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(254), index=True)
+    name: Mapped[str] = mapped_column(String(200))
+    role: Mapped[str] = mapped_column(String(20))
+    student_id: Mapped[Optional[int]] = _fk("student.student_id", nullable=True)   # student login, or the child a parent is invited for
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    invited_by: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime)
+    accepted_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    revoked_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class PasswordReset(Base):
+    __tablename__ = "password_reset"
+    reset_id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = _fk("user.user_id")
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime)
+    used_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class AuditLog(Base):
+    """Who did what, when. Written for every state-changing request and for sign-in events."""
+    __tablename__ = "audit_log"
+    audit_id: Mapped[int] = mapped_column(primary_key=True)
+    at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, index=True)
+    school_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True, index=True)
+    user_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    actor: Mapped[Optional[str]] = mapped_column(String(254), nullable=True)
+    action: Mapped[str] = mapped_column(String(100))                               # e.g. 'POST /interventions' or 'auth.login'
+    status: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    detail: Mapped[Optional[Dict[str, Any]]] = mapped_column(JSON, nullable=True)

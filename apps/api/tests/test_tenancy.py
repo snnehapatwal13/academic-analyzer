@@ -16,7 +16,7 @@ def test_all_prd_tables_exist(session):
 
 def test_every_table_except_school_has_school_id():
     for name, table in Base.metadata.tables.items():
-        if name != "school":
+        if name not in ("school", "user", "refresh_token", "password_reset", "audit_log"):    # identity tables are cross-school by design
             assert "school_id" in table.c, name
 
 

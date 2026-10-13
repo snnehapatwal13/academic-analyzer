@@ -1,20 +1,15 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
-import { api } from '@/lib/api';
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
+import { ROLE_HOME, useMe } from '@/lib/auth';
 
+/** The front door: send each visitor to their own home, or to the sign-in page. */
 export default function Home() {
-  const health = useQuery({ queryKey: ['health'], queryFn: () => api<{ status: string }>('GET', '/health') });
-  return (
-    <main className="mx-auto max-w-xl p-8">
-      <h1 className="text-2xl font-semibold">Academic Intelligence</h1>
-      <p className="mt-2 text-sm text-neutral-600">
-        The product app is being built milestone by milestone (see PLAN.md). Login arrives in M1.
-      </p>
-      <p className="mt-6 text-sm" data-testid="api-status">
-        API:{' '}
-        {health.isLoading ? 'checking…' : health.isError ? `unreachable (${(health.error as Error).message})` : health.data?.status}
-      </p>
-    </main>
-  );
+  const router = useRouter();
+  const me = useMe();
+  useEffect(() => {
+    if (!me.isLoading) router.replace(me.data ? ROLE_HOME[me.data.role] : '/login');
+  }, [me.isLoading, me.data, router]);
+  return <p className="p-8 text-sm text-neutral-500">Loading…</p>;
 }

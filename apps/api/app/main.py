@@ -11,8 +11,9 @@ from fastapi import APIRouter, Depends, FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api import admin, classes, interventions, setup, students
+from app.api import admin, auth, classes, interventions, setup, students
 from app.db import get_engine, init_db
+from app.audit_middleware import AuditMiddleware
 from app.deps import Ctx, get_ctx
 
 @asynccontextmanager
@@ -23,6 +24,9 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="Academic Intelligence", version="0.1.0", lifespan=lifespan,
               description="Explainable student analytics: performance, trend, priority areas, final-exam prediction ranges, recommendations and the reassessment loop.")
+
+
+app.add_middleware(AuditMiddleware)
 
 
 @app.get("/health", tags=["admin"])
@@ -36,7 +40,8 @@ def me(ctx: Ctx = Depends(get_ctx)):
 
 
 ROUTERS = (students.router, classes.router, interventions.router, admin.router, setup.router)
-v1 = APIRouter(prefix="/api/v1")           # the product API: the Next.js app reaches it as /api/* (see apps/web/next.config.ts)
+v1 = APIRouter(prefix="/api/v1")
+v1.include_router(auth.router)            # accounts exist only under the versioned API           # the product API: the Next.js app reaches it as /api/* (see apps/web/next.config.ts)
 for r in ROUTERS:
     v1.include_router(r)
     app.include_router(r)                  # legacy root paths, used by the v1 prototype UI until it is retired

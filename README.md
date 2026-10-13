@@ -106,3 +106,17 @@ infra/       docker-compose.yml, .env.example                     make up  (need
 ```
 Quick start without Docker: `make setup && make seed && make api` (API + the v1 prototype UI on :8000), then in a second terminal
 `make web-install && make web` (the new Next.js app on :3000, which forwards `/api/*` to the API).
+
+## Signing in (product v2)
+`make seed` creates demo logins, all with the password `Demo-Password-2026` (set `DEMO_PASSWORD` to change it; they are skipped when `APP_ENV=production`):
+
+| Email | Role | Lands on |
+|---|---|---|
+| admin@demo.school | School admin | /admin (invite people) |
+| teacher@demo.school | Teacher | /teacher |
+| student.a@demo.school | Student (Student A) | /student |
+| parent.a@demo.school | Parent of Student A | /parent |
+
+Run the API **without** `AUTH_ALLOW_HEADER_STUB` to use real logins: `cd apps/api && JWT_SECRET=$(openssl rand -hex 32) ../../.venv/bin/python -m uvicorn app.main:app --port 8000`, then `make web` and open http://localhost:3000.
+Invitation and reset emails are printed to the API log until SMTP is configured (`SMTP_HOST`, `SMTP_PORT`; Mailpit in Docker).
+`make api` turns the old header login on so the v1 prototype page at :8000 keeps working; never do that in production.

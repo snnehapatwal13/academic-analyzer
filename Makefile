@@ -20,7 +20,7 @@ test:                       ## API tests
 	cd apps/api && $(PY) -m pytest -q
 
 api:                        ## API with reload on :8000 (legacy UI also served at /)
-	cd apps/api && $(PY) -m uvicorn app.main:app --reload --port $(API_PORT)
+	cd apps/api && AUTH_ALLOW_HEADER_STUB=1 $(PY) -m uvicorn app.main:app --reload --port $(API_PORT)   # the stub only keeps the v1 prototype page working; the new app uses real logins
 
 web-install:
 	cd apps/web && npm install
