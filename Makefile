@@ -1,28 +1,53 @@
+# Monorepo helpers. API lives in apps/api, web in apps/web, containers in infra/.
 PYTHON ?= python3
-VENV   := .venv
+VENV   := $(CURDIR)/.venv
 PY     := $(VENV)/bin/python
-PORT   ?= 8000
-UI_PORT ?= 8501
+API_PORT ?= 8000
+WEB_PORT ?= 3000
+COMPOSE := docker compose -f infra/docker-compose.yml --env-file infra/.env
 
-.PHONY: setup seed test api ui run-all clean
+.PHONY: setup seed test api web web-install web-test lint up down logs migrate revision clean
 
-setup:
+setup:                      ## python venv + API dependencies
 	$(PYTHON) -m venv $(VENV)
 	$(PY) -m pip install --upgrade pip
-	$(PY) -m pip install -r requirements.txt
+	$(PY) -m pip install -r apps/api/requirements-dev.txt
 
-seed:
-	$(PY) -m scripts.seed_demo --reset
+seed:                       ## demo data (SQLite unless DB_URL is set)
+	cd apps/api && $(PY) -m scripts.seed_demo --reset
 
-test:
-	$(PY) -m pytest -q
+test:                       ## API tests
+	cd apps/api && $(PY) -m pytest -q
 
-api:
-	$(PY) -m uvicorn app.main:app --reload --port $(PORT)
+api:                        ## API with reload on :8000 (legacy UI also served at /)
+	cd apps/api && $(PY) -m uvicorn app.main:app --reload --port $(API_PORT)
 
-ui: api   # the web UI is served by the same server: open http://localhost:$(PORT)
+web-install:
+	cd apps/web && npm install
 
-run-all: api
+web:                        ## Next.js dev server on :3000
+	cd apps/web && npm run dev -- --port $(WEB_PORT)
+
+web-test:
+	cd apps/web && npm test
+
+lint:
+	cd apps/web && npm run lint
+
+up:                         ## whole stack in Docker (needs Docker Desktop)
+	$(COMPOSE) up --build -d
+
+down:
+	$(COMPOSE) down
+
+logs:
+	$(COMPOSE) logs -f --tail=100
+
+migrate:                    ## apply database migrations
+	cd apps/api && $(PY) -m alembic upgrade head
+
+revision:                   ## new migration from model changes: make revision m="add users"
+	cd apps/api && $(PY) -m alembic revision --autogenerate -m "$(m)"
 
 clean:
-	rm -f analytics.db
+	rm -f apps/api/analytics.db

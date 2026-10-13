@@ -197,3 +197,11 @@ def test_recompute_job_and_sync_endpoints(api):
     sj = c.get("/jobs/%d" % s.json()["job_id"], headers=ADMIN).json()
     assert sj["status"] == "done" and sj["result"]["scores_added"] == 0 and sj["result"]["errors"] == []     # nothing new: idempotent
     assert c.post("/sync", json={}, headers=STAFF).status_code == 403
+
+
+def test_versioned_api_prefix_serves_the_same_routes(api):
+    c, i = api
+    assert c.get("/api/v1/health").json() == {"status": "ok"}
+    a = c.get("/api/v1/students/%d/predictions" % i["a"], headers=STAFF).json()
+    b = c.get("/students/%d/predictions" % i["a"], headers=STAFF).json()
+    assert a == b

@@ -7,7 +7,7 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import Depends, FastAPI
+from fastapi import APIRouter, Depends, FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -35,10 +35,21 @@ def me(ctx: Ctx = Depends(get_ctx)):
     return dict(school_id=ctx.school_id, role=ctx.role, user=ctx.user, student_id=ctx.student_id)
 
 
-for r in (students.router, classes.router, interventions.router, admin.router, setup.router):
-    app.include_router(r)
+ROUTERS = (students.router, classes.router, interventions.router, admin.router, setup.router)
+v1 = APIRouter(prefix="/api/v1")           # the product API: the Next.js app reaches it as /api/* (see apps/web/next.config.ts)
+for r in ROUTERS:
+    v1.include_router(r)
+    app.include_router(r)                  # legacy root paths, used by the v1 prototype UI until it is retired
 
-WEB = Path(__file__).resolve().parent.parent / "web"
+
+@v1.get("/health", tags=["admin"])
+def health_v1():
+    return {"status": "ok"}
+
+
+app.include_router(v1)
+
+WEB = Path(__file__).resolve().parent.parent / "legacy_web"   # the v1 prototype UI, served until the Next.js app replaces it
 if WEB.is_dir():
     app.mount("/static", StaticFiles(directory=WEB), name="static")
 

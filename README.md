@@ -95,3 +95,14 @@ tests/      golden + tenancy + e2e
 - `python3 --version` must be ≥ 3.9. For 3.12: `brew install python@3.12` and `PYTHON=python3.12 make setup`.
 - Port in use: `make api PORT=8001`, then open http://localhost:8001.
 - Reset data: delete `analytics.db` then `make seed`.
+
+
+---
+## Monorepo layout (product v2, in progress: see PLAN.md)
+```
+apps/api/    FastAPI service (engines, API, migrations, tests)   make api  ·  make test  ·  make migrate
+apps/web/    Next.js app                                          make web-install  ·  make web  (http://localhost:3000)
+infra/       docker-compose.yml, .env.example                     make up  (needs Docker Desktop)
+```
+Quick start without Docker: `make setup && make seed && make api` (API + the v1 prototype UI on :8000), then in a second terminal
+`make web-install && make web` (the new Next.js app on :3000, which forwards `/api/*` to the API).

@@ -147,13 +147,13 @@ Shared shell: sidebar by role, class + section selector (teacher/admin), school 
 ## 7. Milestones, tasks, subtasks
 
 ### M0 — Monorepo, tooling, environments
-- [ ] 0.1 Move `app/`, `scripts/`, `tests/` to `apps/api/`; keep tests green
-- [ ] 0.2 Scaffold `apps/web` (Next.js 15, TS, Tailwind, shadcn/ui, ESLint, Prettier, Vitest, Playwright)
-- [ ] 0.3 `infra/docker-compose.yml`: postgres, redis, mailpit, api, worker, web; `.env.example` per app
-- [ ] 0.4 Alembic set up; initial migration generated from the models
-- [ ] 0.5 `Makefile` / `pnpm` scripts: `make up`, `make migrate`, `make seed`, `make test`, `make e2e`
-- [ ] 0.6 GitHub Actions: lint + pytest + vitest + Playwright on every push
-- Check: `docker compose up` → API health at :8000, web at :3000, worker connected to Redis
+- [x] 0.1 Move `app/`, `scripts/`, `tests/` to `apps/api/`; keep tests green (the v1 UI moved to `apps/api/legacy_web`, still served at :8000 until the Next.js app replaces it)
+- [x] 0.2 Scaffold `apps/web` (Next.js 15, TS, Tailwind, TanStack Query, Recharts, ESLint, Prettier, Vitest). shadcn/ui is added with the first real screens (M1); Playwright with the first e2e (M6)
+- [x] 0.3 `infra/docker-compose.yml`: postgres, redis, mailpit, api, web; `infra/.env.example`. Files written; **not yet run: Docker Desktop is not installed on this Mac**. The RQ worker service arrives with M5
+- [x] 0.4 Alembic set up; initial migration `0001` generated from the models; a test fails if models and migrations drift
+- [x] 0.5 `Makefile` targets: `setup`, `seed`, `test`, `api`, `web`, `web-test`, `lint`, `up`, `down`, `migrate`, `revision` (`make e2e` arrives with Playwright)
+- [x] 0.6 GitHub Actions `.github/workflows/ci.yml`: pytest on Python 3.12; lint, typecheck, vitest and build for the web app, on `main`, `dev`, `uat` and pull requests
+- Check: `docker compose up` → API health at :8000, web at :3000. **Verified without Docker so far:** API + web start together and `GET :3000/api/health` returns `{"status":"ok"}` through the Next.js proxy; 105 API tests + 3 web tests pass.
 
 ### M1 — Identity, sessions, tenancy (the missing core)
 - [ ] 1.1 Tables: user, membership, refresh_token, invitation, password_reset, audit_log (+ migration)
