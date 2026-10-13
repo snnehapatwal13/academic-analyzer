@@ -20,7 +20,7 @@ test:
 api:
 	$(PY) -m uvicorn app.main:app --reload --port $(PORT)
 
-ui: api   # the web UI is served by the API at http://localhost:$(PORT)/ once web/ exists (T11)
+ui: api   # the web UI is served by the same server: open http://localhost:$(PORT)
 
 run-all: api
 

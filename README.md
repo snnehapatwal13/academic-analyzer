@@ -93,5 +93,5 @@ tests/      golden + tenancy + e2e
 
 ## Troubleshooting
 - `python3 --version` must be ≥ 3.9. For 3.12: `brew install python@3.12` and `PYTHON=python3.12 make setup`.
-- Port in use: `make api PORT=8001` / `make ui UI_PORT=8502`.
+- Port in use: `make api PORT=8001`, then open http://localhost:8001.
 - Reset data: delete `analytics.db` then `make seed`.
