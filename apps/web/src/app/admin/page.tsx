@@ -102,10 +102,15 @@ export default function AdminHome() {
                   Subjects, domains, topics and exam weights
                 </Link>
               </li>
+              <li>
+                <Link href="/admin/settings" className="font-medium text-neutral-900 underline">
+                  Rules and settings (thresholds, assessment types, targets, history)
+                </Link>
+              </li>
             </ul>
           </section>
           <InviteForm />
-          <ComingSoon items={['Assessment types, thresholds and targets (M2 step 4)', 'People lists, CSV import, teacher assignments (M3)', 'Thresholds, rules, audit log (M8)']} />
+          <ComingSoon items={['People lists, CSV import, teacher assignments (M3)', 'Thresholds, rules, audit log (M8)']} />
         </div>
       )}
     </RoleShell>

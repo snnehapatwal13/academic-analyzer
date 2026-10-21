@@ -83,21 +83,16 @@ def get_config(ctx: Ctx = Depends(staff_only), session: Session = Depends(get_se
 
 @router.put("/config")
 def put_config(body: ConfigIn, ctx: Ctx = Depends(admin_only), session: Session = Depends(get_session)):
-    """Saves a NEW version (old versions are never edited) and recomputes, so every result names the rules that made it."""
+    """Saves a NEW version (old versions are never edited) and recomputes, so every result names the rules that made it.
+    The version note lists each old -> new value; nothing is saved when nothing changed."""
+    from app.services import settings_admin
     try:
-        note = "Settings changed: " + ", ".join(sorted(body.overrides)) if body.overrides else "No change"
-        version, settings = update_config(session, ctx.school_id, body.overrides, note, ctx.user)
-    except Exception as e:  # noqa: BLE001 - validation errors from the settings model
-        raise HTTPException(422, str(e))
-    if not (settings.bands.strong > settings.bands.average > settings.bands.needs_improvement):
-        raise HTTPException(422, "Bands must go Strong > Average > Needs improvement")
-    if not settings.risk.low_min > settings.risk.medium_min:
-        raise HTTPException(422, "Low risk must start above Medium risk")
-    if abs(settings.prediction.w_h + settings.prediction.w_r - 1) > 1e-9:
-        raise HTTPException(422, "w_H and w_R must add up to 1")
+        version, _, saved = settings_admin.apply_overrides(session, ctx.school_id, body.overrides, ctx.user)
+    except settings_admin.SettingsError as e:
+        raise HTTPException(e.status, e.message)
     session.commit()
     jid = None
-    if body.recompute:
+    if body.recompute and saved:
         sid = ctx.school_id
         jid = get_runner().enqueue("recompute after config v%d" % version, lambda: recompute_job(sid), sid)
     return dict(version=version, job_id=jid)

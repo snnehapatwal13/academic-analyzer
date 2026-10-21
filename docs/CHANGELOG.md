@@ -28,7 +28,14 @@ Test counts are the totals reported at the time of each commit.
 - **Rules:** saving a subject's weights is refused unless every active topic is named and the total is exactly 100% (0.05 point tolerance). Single edits (adding a topic) may leave a subject incomplete; it is flagged until rebalanced. A topic with marks cannot be deleted, only archived. A subject with assessments or marks cannot be deleted. Names are unique within their class or subject. Weight changes and archiving save a new settings version naming who and what; every board template is tested to total 100%.
 - **Web:** `/admin/curriculum`: class picker, a card per subject with editable percentages, a live total, Save enabled only at 100%, archive/restore, and "show archived".
 - Not yet: nothing blocks mark entry for a subject whose weights are not 100% (M4 should). The v1 prototype's structure view still lists archived topics.
-- Next: M2 step 4, assessment types, thresholds, rules and student targets.
+
+### M2 step 4: rules and settings
+- **API** (`/api/v1/settings`, staff read, school admin write): `GET/PUT thresholds`, `GET history`, `GET targets` (by class, with search and paging). Assessment types, recommendation rules and per-student targets reuse the existing endpoints.
+- **Versioning:** every change is a new settings version. The note now lists each old -> new value (for example "Weak below: 40 -> 45"), and the history is rebuilt by comparing each version with the one before, so nothing extra is stored. Saving identical values creates no version. Rule additions, edits and deletions and student targets appear in the same history.
+- **Validation:** percentages 0 to 100; Strong > Average > Needs improvement; Low risk above Medium risk; 1 to 20 topics at a time; cycles of 1 to 90 days. The old `PUT /config` now uses the same checks, note and no-change rule.
+- **Web:** `/admin/settings` with tabs: Thresholds, Assessment types, Recommendation rules, Student targets, History.
+- **Tests:** recompute jobs now run inline in every test (an autouse fixture), because a background job sharing the in-memory test database could crash the interpreter intermittently.
+- M2 is now complete in code. Still to do: the "new school set up in under 10 minutes" check in a real browser, and the known gaps above.
 
 ### Known gaps carried forward
 - **Row-level security (task 1.9)** is not done. It needs a running PostgreSQL instance. Tenant isolation currently relies on `school_id` filters and tests.

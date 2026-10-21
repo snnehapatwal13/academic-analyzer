@@ -23,3 +23,12 @@ def _header_stub(request, monkeypatch):
     else:
         monkeypatch.setenv("AUTH_ALLOW_HEADER_STUB", "1")
     monkeypatch.setenv("JWT_SECRET", "test-secret-" + "x" * 40)
+
+
+@pytest.fixture(autouse=True)
+def _inline_jobs():
+    """Recompute jobs run inline in tests. A background thread sharing the in-memory SQLite test database can crash the interpreter."""
+    from app.services.jobs import JobRunner, set_runner
+    set_runner(JobRunner(synchronous=True))
+    yield
+    set_runner(None)
