@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import RoleShell, { ComingSoon } from '@/components/RoleShell';
 import { api } from '@/lib/api';
 
@@ -88,8 +89,18 @@ export default function AdminHome() {
       {(me) => (
         <div className="space-y-5">
           <h1 className="text-xl font-semibold">Welcome, {me.user.name}</h1>
+          <section className="rounded-2xl border border-neutral-200 bg-white p-6">
+            <h2 className="text-sm font-semibold">Set up your school</h2>
+            <ul className="mt-2 space-y-1 text-sm">
+              <li>
+                <Link href="/admin/academics" className="font-medium text-neutral-900 underline">
+                  Academic years, classes and sections
+                </Link>
+              </li>
+            </ul>
+          </section>
           <InviteForm />
-          <ComingSoon items={['Academic years, classes and sections (M2)', 'People lists, CSV import, teacher assignments (M3)', 'Thresholds, rules, audit log (M8)']} />
+          <ComingSoon items={['Subjects, domains, topics and weights (M2 step 3)', 'Assessment types, thresholds and targets (M2 step 4)', 'People lists, CSV import, teacher assignments (M3)', 'Thresholds, rules, audit log (M8)']} />
         </div>
       )}
     </RoleShell>

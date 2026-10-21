@@ -31,6 +31,26 @@ class School(Base):
     academic_year_start: Mapped[date] = mapped_column(Date)
 
 
+class AcademicYear(TenantMixin, Base):
+    """A school year such as 2026-27. Classes name their year by this label (Class.academic_year); exactly one year per school is current."""
+    __tablename__ = "academic_year"
+    year_id: Mapped[int] = mapped_column(primary_key=True)
+    label: Mapped[str] = mapped_column(String(20))
+    start_date: Mapped[date] = mapped_column(Date)
+    end_date: Mapped[date] = mapped_column(Date)
+    is_current: Mapped[bool] = mapped_column(Boolean, default=False)
+    __table_args__ = (UniqueConstraint("school_id", "label", name="uq_academic_year_label"),)
+
+
+class Section(TenantMixin, Base):
+    """A division of a class (A, B, ...). Enrolment.section holds the section's name until M3 links students to it."""
+    __tablename__ = "section"
+    section_id: Mapped[int] = mapped_column(primary_key=True)
+    class_id: Mapped[int] = _fk("class.class_id")
+    name: Mapped[str] = mapped_column(String(20))
+    __table_args__ = (UniqueConstraint("class_id", "name", name="uq_section_name"),)
+
+
 class Class(TenantMixin, Base):
     __tablename__ = "class"
     class_id: Mapped[int] = mapped_column(primary_key=True)

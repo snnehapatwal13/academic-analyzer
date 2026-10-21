@@ -79,6 +79,8 @@ def clone_template_to_school(session: Session, school_id: int, board: str, grade
         session.add(School(school_id=school_id, name=school_name, board=board,
                            academic_year_start=date(2026, 4, 1)))
         session.flush()
+    from app.services.academics import ensure_academic_year
+    ensure_academic_year(session, school_id, academic_year)
     cls = Class(school_id=school_id, grade=grade, academic_year=academic_year)
     session.add(cls)
     session.flush()

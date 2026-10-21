@@ -15,6 +15,7 @@ from app.main import app
 from app.models import AnalyticsConfig, AssessmentType, AuditLog, Class, Invitation, Membership, School, Subject, Topic, User
 from app.services import mailer
 
+pytestmark = pytest.mark.real_auth
 PW = "correct-horse-battery"
 H = {"X-Requested-With": "fetch"}
 BODY = dict(name="Riverdale Public School", board="CBSE", academic_year_start="2026-04-01", admin_name="Meera Nair", admin_email="Meera@Riverdale.test")

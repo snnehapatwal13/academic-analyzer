@@ -13,7 +13,15 @@ Test counts are the totals reported at the time of each commit.
 - **Create school** is one transaction: school row, a copy of every grade in the board template, default assessment types, config v1, an audit row and an invitation email to the first school admin. A bad board, bad email or duplicate name leaves nothing behind.
 - **Web:** `/platform` has a create-school form and a searchable, paged school list.
 - **Seed:** `owner@demo.platform` is the demo platform owner.
-- Next: M2 step 2, academic years, classes and sections.
+
+### M2 step 2: academic years, classes, sections
+- **Schema:** new tables `academic_year` (one current per school) and `section` (Alembic `0003`, which also fills them in for existing schools from their classes and enrolments).
+- **API** (`/api/v1/academics`, staff read, school admin write): years (add, rename while unused, make current, delete), classes (add empty or copied from the board template, search, filter by year, paging, delete) and sections (add, delete).
+- **Rules:** one current year at all times; a year with classes cannot be deleted or renamed; a class with students or assessments cannot be deleted; a section with students cannot be deleted; duplicates are refused; all data is scoped to the caller's school.
+- **Web:** `/admin/academics`, linked from the admin home.
+- Classes created from a board template now register their academic year automatically.
+- Not yet: the enrolment `section` is still free text. M3 will link students to a section record.
+- Next: M2 step 3, subjects, domains, topics and weights.
 
 ### Known gaps carried forward
 - **Row-level security (task 1.9)** is not done. It needs a running PostgreSQL instance. Tenant isolation currently relies on `school_id` filters and tests.
