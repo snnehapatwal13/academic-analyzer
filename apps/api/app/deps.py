@@ -140,6 +140,22 @@ def _stub_ctx(x_school_id, x_role, x_user, x_student_id) -> Ctx:
     return Ctx(school, role, x_user or "Kavita Rao", x_student_id, child_ids=frozenset([x_student_id] if role == "parent" and x_student_id else []))
 
 
+def platform_only(request: Request, session: Session = Depends(get_session)) -> User:
+    """Platform-level calls (creating schools). Only a super admin may call these, and they are not tied to any one school."""
+    token, from_cookie = _token_from(request)
+    claims = sec.read_access_token(token) if token else None
+    if claims is None:
+        raise HTTPException(401, "Sign in to continue.")
+    if from_cookie:
+        require_csrf_header(request)
+    user = session.get(User, int(claims["sub"]))
+    if user is None or user.status != "active":
+        raise HTTPException(401, "Your account is not active.")
+    if claims["role"] != "super_admin" or not user.is_super_admin:
+        raise HTTPException(403, "Platform owners only")
+    return user
+
+
 def staff_only(ctx: Ctx = Depends(get_ctx)) -> Ctx:
     if not ctx.is_staff:
         raise HTTPException(403, "Teachers and admins only")

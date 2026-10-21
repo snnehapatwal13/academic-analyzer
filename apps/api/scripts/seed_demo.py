@@ -34,6 +34,8 @@ def seed_users(session) -> None:
     if os.environ.get("APP_ENV") == "production":
         print("APP_ENV=production: demo users were not created")
         return
+    if session.scalar(select(User).where(User.email == "owner@demo.platform")) is None:      # the platform owner: no school, creates schools
+        session.add(User(email="owner@demo.platform", name="Platform Owner", password_hash=sec.hash_password(DEMO_PASSWORD), is_super_admin=True))
     for email, name, role, ref in DEMO_USERS:
         user = session.scalar(select(User).where(User.email == email))
         if user is None:
@@ -64,7 +66,7 @@ def main(reset: bool = False, n_students: int = 11) -> None:
     print(f"students +{res.students_added}, assessments +{res.assessments_added}, "
           f"scores +{res.scores_added} (updated {res.scores_updated}), errors {len(res.errors)}")
     print("recomputed %d students in %.1fs (config v%d), errors %d" % (rep.students, rep.seconds, rep.config_version, len(rep.errors)))
-    print("demo logins (password: %s): %s" % (DEMO_PASSWORD, ", ".join(u[0] for u in DEMO_USERS)))
+    print("demo logins (password: %s): %s" % (DEMO_PASSWORD, ", ".join(["owner@demo.platform"] + [u[0] for u in DEMO_USERS])))
     for e in res.errors[:10]:
         print("  !", e)
 

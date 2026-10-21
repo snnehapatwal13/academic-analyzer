@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api import admin, auth, classes, interventions, setup, students
+from app.api import admin, auth, classes, interventions, platform, setup, students
 from app.db import get_engine, init_db
 from app.audit_middleware import AuditMiddleware
 from app.deps import Ctx, get_ctx
@@ -41,7 +41,9 @@ def me(ctx: Ctx = Depends(get_ctx)):
 
 ROUTERS = (students.router, classes.router, interventions.router, admin.router, setup.router)
 v1 = APIRouter(prefix="/api/v1")
-v1.include_router(auth.router)            # accounts exist only under the versioned API           # the product API: the Next.js app reaches it as /api/* (see apps/web/next.config.ts)
+v1.include_router(auth.router)
+v1.include_router(platform.router)        # platform owner only; not mounted at the legacy root
+# accounts exist only under the versioned API           # the product API: the Next.js app reaches it as /api/* (see apps/web/next.config.ts)
 for r in ROUTERS:
     v1.include_router(r)
     app.include_router(r)                  # legacy root paths, used by the v1 prototype UI until it is retired

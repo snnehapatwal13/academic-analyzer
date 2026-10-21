@@ -1,0 +1,100 @@
+# Changelog
+
+A running record of what has changed in Academic Analyzer, newest first. It is built from the git history and the milestone tracker in [PLAN.md](../PLAN.md). Update it with every commit or milestone: add an entry under **Unreleased**, then move it under a dated heading when it lands.
+
+Test counts are the totals reported at the time of each commit.
+
+---
+
+## Unreleased
+
+### M2 step 1: create a school
+- **API:** `GET /api/v1/platform/boards`, `GET /api/v1/platform/schools` (search + paging), `POST /api/v1/platform/schools`. Platform owner only (`platform_only` in `deps.py`); a school admin gets 403.
+- **Create school** is one transaction: school row, a copy of every grade in the board template, default assessment types, config v1, an audit row and an invitation email to the first school admin. A bad board, bad email or duplicate name leaves nothing behind.
+- **Web:** `/platform` has a create-school form and a searchable, paged school list.
+- **Seed:** `owner@demo.platform` is the demo platform owner.
+- Next: M2 step 2, academic years, classes and sections.
+
+### Known gaps carried forward
+- **Row-level security (task 1.9)** is not done. It needs a running PostgreSQL instance. Tenant isolation currently relies on `school_id` filters and tests.
+- **Docker Compose stack** (postgres, redis, mailpit, api, web) is written but has never been run, because Docker Desktop is not installed on this Mac.
+- **Not yet built:** super-admin "choose a school" (M2), TOTP for admins (later), IP rate limiting (M10), Playwright e2e tests (M6), the RQ worker service (M5).
+
+---
+
+## 2026-10-13 — M1: Identity, sessions, tenancy (`4c2ee59`)
+
+Real accounts replace the `X-Role` header stub. 129 API tests, 14 web tests.
+
+### API
+- **Schema:** new tables `user`, `membership`, `guardian`, `refresh_token`, `invitation`, `password_reset`, `audit_log` (Alembic migration `0002`).
+- **Passwords:** argon2id, 10-character minimum, lockout after 5 failures for 15 minutes. Unknown email and wrong password return the same error.
+- **Sessions:** 15-minute access JWT plus a 14-day rotating refresh token, both in httpOnly cookies. Reusing an already-rotated refresh token revokes the whole session family. Logout and logout-everywhere are supported.
+- **CSRF:** cookie-authenticated writes require a CSRF header.
+- **Invitations:** an admin invites by email, the invitee follows a single-use link (valid 7 days) and sets a password. An existing account just gains the new school.
+- **Password reset:** by email, valid 1 hour, single use, signs out every device. Change-password endpoint added.
+- **Authorization:** `get_ctx` reads the token and re-checks the membership on every request, so removing someone takes effect immediately. Roles are admin, teacher, student and parent. A parent sees linked children only.
+- **School switcher:** `POST /auth/switch-school`.
+- **Audit log:** every state-changing request (who, what, status) and every sign-in event is recorded. Request bodies are never stored.
+- **Email:** new mailer service. Invitation and reset emails are logged unless SMTP is configured.
+- **Seed data:** `make seed` creates demo logins for every role (password `Demo-Password-2026`, override with `DEMO_PASSWORD`). Not created when `APP_ENV=production`.
+- **Header stub:** the old `X-Role` login now works only with `AUTH_ALLOW_HEADER_STUB=1` (set by `make api` for the legacy v1 UI). Never enable it in a deployed environment.
+
+### Web (Next.js)
+- Pages: `/login`, `/forgot-password`, `/reset-password/[token]`, `/invite/[token]`.
+- Role home pages (`/admin`, `/teacher`, `/student`, `/parent`, `/platform`) with route guards and cookie middleware.
+- API client does silent token refresh with a retry.
+- Admin "Invite someone" form; shared `AuthCard` and `RoleShell` components; light theme.
+
+### Verified
+All four demo roles sign in through the Next.js proxy. A teacher gets 403 on admin routes. Students and parents are limited to their own records. Signed-out visitors are redirected to `/login`.
+
+---
+
+## 2026-10-13 — M0: Monorepo and tooling (`c6ef24d`)
+
+Restructured into a monorepo with no change to analytics behaviour. 105 API tests.
+
+- **Layout:** `app/`, `scripts/`, `tests/` moved to `apps/api/`. The v1 prototype UI moved to `apps/api/legacy_web`.
+- **Web app:** new `apps/web` with Next.js 15, TypeScript, Tailwind, TanStack Query, Recharts, ESLint, Prettier and Vitest. `/api/*` is proxied to FastAPI so cookies stay same-origin.
+- **API versioning:** the API is also served under `/api/v1`.
+- **Migrations:** Alembic set up with initial migration `0001`. A test fails if the models and migrations drift apart.
+- **Infra:** `infra/docker-compose.yml` (postgres, redis, mailpit, api, web), Dockerfiles for api and web, and `infra/.env.example`. Not yet run.
+- **CI:** GitHub Actions workflow runs pytest on Python 3.12 and lint, typecheck, vitest and build for the web app, on `main`, `dev`, `uat` and pull requests.
+- **Makefile:** `setup`, `seed`, `test`, `api`, `web`, `web-test`, `lint`, `up`, `down`, `migrate`, `revision`.
+
+---
+
+## 2026-10-13 — Product plan v2 (`2d0fa56`)
+
+Added [PLAN.md](../PLAN.md): the move from prototype to a real product (Next.js, Python, PostgreSQL, real authentication, multi-school tenancy). The earlier plan is archived as [PLAN-v1-prototype.md](./PLAN-v1-prototype.md).
+
+---
+
+## Prototype (v1), 2026-10-12 to 2026-10-13
+
+### Class dropdown and second class (`4d81f94`) — 102 tests
+- Teacher/admin side gains a class selector; each class loads its own bundle (students, structure, assessments, interventions).
+- Demo data seeds Class 9 and Class 10 through the same ERP sync.
+- School Analytics shows real numbers for every class instead of sample rows.
+
+### Docs (`308aa23`)
+- README notes that the UI is served by the API on the same port.
+
+### Web UI served by FastAPI (`9c69b3d`)
+- `web/index.html`, `engine.js` (API data layer) and `app.js` (screens), built from the artifact design.
+- Teacher/Admin and Student/Parent sides: dashboard, risk queue, heatmap, student report with source modals, interventions and the reassessment loop, what-if, reports, setup pages, student requests and a command palette.
+- Bundle endpoints are 2.5x faster.
+
+### Setup, student-request and bundle APIs (`60c7cf1`) — 98 tests
+- English and Social Science added to the CBSE template and demo data, so Student A matches the PRD table (overall 67-78%).
+- New endpoints: class and student bundles, structure, assessment types, scheduled assessments, recommendation rules, student targets and student requests.
+- Config versions now record who changed what.
+
+### Analytics service (`1082fd0`) — 89 tests
+- Data layer with 17 tables scoped by `school_id`, versioned configuration and board templates, ERP sync.
+- Engines: performance, trend, priority, prediction, risk, recommendation and reassessment.
+- Event-driven pipeline, job runner and FastAPI endpoints.
+
+### Initial commits (`0498ea0`, `f937f34`)
+- Repository created on GitHub and merged.

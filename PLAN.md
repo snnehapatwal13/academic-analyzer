@@ -24,7 +24,7 @@ Tick boxes as subtasks land. Every task ends with a runnable check. "Golden" = a
 
 ## 1. Decisions and assumptions (confirm or change before M1)
 
-- **Stack:** Next.js 15 + TypeScript + Tailwind + shadcn/ui + TanStack Query + Recharts (PRD names Recharts) · Python 3.12 + FastAPI + SQLAlchemy 2 + Alembic + Pydantic · PostgreSQL 16 · Redis 7 + RQ · Docker Compose for local and single-server deploys.
+- **Stack:** Next.js 15 + TypeScript + Tailwind + TanStack Query + Recharts (PRD names Recharts) · Python 3.12 + FastAPI + SQLAlchemy 2 + Alembic + Pydantic · PostgreSQL 16 · Redis 7 + RQ · Docker Compose for local and single-server deploys. shadcn/ui remains optional and has not been added; the current authentication screens use app components.
 - **Database:** PostgreSQL. MySQL stays possible through SQLAlchemy if the school's IT prefers it (we avoid Postgres-only SQL except in the optional RLS layer).
 - **Roles:** `super_admin` (platform), `school_admin`, `teacher`, `student`, `parent`. A user can hold several memberships (one per school); a parent is linked to one or more students.
 - **Auth:** email + password (argon2id), short-lived access JWT (15 min) + rotating refresh token in an httpOnly cookie, invitation flow for first login, password reset by email, optional TOTP for admins later. SSO (Google/Microsoft) is a later milestone, not the MVP.
@@ -148,12 +148,12 @@ Shared shell: sidebar by role, class + section selector (teacher/admin), school 
 
 ### M0 — Monorepo, tooling, environments
 - [x] 0.1 Move `app/`, `scripts/`, `tests/` to `apps/api/`; keep tests green (the v1 UI moved to `apps/api/legacy_web`, still served at :8000 until the Next.js app replaces it)
-- [x] 0.2 Scaffold `apps/web` (Next.js 15, TS, Tailwind, TanStack Query, Recharts, ESLint, Prettier, Vitest). shadcn/ui is added with the first real screens (M1); Playwright with the first e2e (M6)
+- [x] 0.2 Scaffold `apps/web` (Next.js 15, TS, Tailwind, TanStack Query, Recharts, ESLint, Prettier, Vitest). shadcn/ui remains optional; Playwright is planned with the first e2e (M6)
 - [x] 0.3 `infra/docker-compose.yml`: postgres, redis, mailpit, api, web; `infra/.env.example`. Files written; **not yet run: Docker Desktop is not installed on this Mac**. The RQ worker service arrives with M5
 - [x] 0.4 Alembic set up; initial migration `0001` generated from the models; a test fails if models and migrations drift
 - [x] 0.5 `Makefile` targets: `setup`, `seed`, `test`, `api`, `web`, `web-test`, `lint`, `up`, `down`, `migrate`, `revision` (`make e2e` arrives with Playwright)
 - [x] 0.6 GitHub Actions `.github/workflows/ci.yml`: pytest on Python 3.12; lint, typecheck, vitest and build for the web app, on `main`, `dev`, `uat` and pull requests
-- Check: `docker compose up` → API health at :8000, web at :3000. **Verified without Docker so far:** API + web start together and `GET :3000/api/health` returns `{"status":"ok"}` through the Next.js proxy; 105 API tests + 3 web tests pass.
+- Check: `docker compose up` → API health at :8000, web at :3000. **Verified without Docker so far:** API + web start together and `GET :3000/api/health` returns `{"status":"ok"}` through the Next.js proxy; 129 API tests + 14 web tests pass (latest M1 check).
 
 ### M1 — Identity, sessions, tenancy (the missing core)
 - [x] 1.1 Tables: user, membership, guardian, refresh_token, invitation, password_reset, audit_log (+ migration `0002`)
@@ -170,7 +170,7 @@ Shared shell: sidebar by role, class + section selector (teacher/admin), school 
 - Not yet done in M1: super-admin "choose a school" (arrives with school creation in M2), TOTP for admins (later), rate limiting by IP (M10)
 
 ### M2 — School onboarding and academic structure (FR-01, FR-03)
-- [ ] 2.1 super_admin: create school, choose board, clone template (reuse `board_templates.py`), first admin invitation
+- [x] 2.1 super_admin: create school, choose board, clone template (reuse `board_templates.py`), first admin invitation
 - [ ] 2.2 Academic years (current year flag), classes per year, sections per class
 - [ ] 2.3 Subjects → domains → topics with exam weights (reuse `setup.py` services and guards: weights sum to 1, no delete with marks)
 - [ ] 2.4 Assessment types & weights; thresholds; recommendation rules; student targets — all saved as config versions (reuse `config.py`)
