@@ -97,10 +97,15 @@ export default function AdminHome() {
                   Academic years, classes and sections
                 </Link>
               </li>
+              <li>
+                <Link href="/admin/curriculum" className="font-medium text-neutral-900 underline">
+                  Subjects, domains, topics and exam weights
+                </Link>
+              </li>
             </ul>
           </section>
           <InviteForm />
-          <ComingSoon items={['Subjects, domains, topics and weights (M2 step 3)', 'Assessment types, thresholds and targets (M2 step 4)', 'People lists, CSV import, teacher assignments (M3)', 'Thresholds, rules, audit log (M8)']} />
+          <ComingSoon items={['Assessment types, thresholds and targets (M2 step 4)', 'People lists, CSV import, teacher assignments (M3)', 'Thresholds, rules, audit log (M8)']} />
         </div>
       )}
     </RoleShell>

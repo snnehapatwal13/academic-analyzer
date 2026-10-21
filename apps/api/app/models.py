@@ -8,7 +8,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Any, Dict, List, Optional
 
-from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, Index, Integer, String, UniqueConstraint
+from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, Index, Integer, String, UniqueConstraint, true
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -82,6 +82,7 @@ class Topic(TenantMixin, Base):
     name: Mapped[str] = mapped_column(String(100))
     exam_weight: Mapped[float] = mapped_column(Float, default=0.0)  # share of final paper, 0-1
     is_core: Mapped[bool] = mapped_column(Boolean, default=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())   # archived topics keep their marks but leave the weights and future entry
 
 
 class Student(TenantMixin, Base):

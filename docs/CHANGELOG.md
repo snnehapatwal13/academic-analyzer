@@ -21,7 +21,14 @@ Test counts are the totals reported at the time of each commit.
 - **Web:** `/admin/academics`, linked from the admin home.
 - Classes created from a board template now register their academic year automatically.
 - Not yet: the enrolment `section` is still free text. M3 will link students to a section record.
-- Next: M2 step 3, subjects, domains, topics and weights.
+
+### M2 step 3: subjects, domains, topics and exam weights
+- **Schema:** `topic.is_active` (Alembic `0004`). An archived topic keeps its marks and history but leaves the weights total and future mark entry.
+- **API** (`/api/v1/curriculum`, staff read, school admin write): a class tree with a per-subject status (`weight_total`, `weights_ok`, `problem`); add, rename, delete subjects; rename domains and topics; archive and restore topics; save all weights of a subject at once. Adding and deleting domains and topics reuses the existing `/domains` and `/topics` endpoints.
+- **Rules:** saving a subject's weights is refused unless every active topic is named and the total is exactly 100% (0.05 point tolerance). Single edits (adding a topic) may leave a subject incomplete; it is flagged until rebalanced. A topic with marks cannot be deleted, only archived. A subject with assessments or marks cannot be deleted. Names are unique within their class or subject. Weight changes and archiving save a new settings version naming who and what; every board template is tested to total 100%.
+- **Web:** `/admin/curriculum`: class picker, a card per subject with editable percentages, a live total, Save enabled only at 100%, archive/restore, and "show archived".
+- Not yet: nothing blocks mark entry for a subject whose weights are not 100% (M4 should). The v1 prototype's structure view still lists archived topics.
+- Next: M2 step 4, assessment types, thresholds, rules and student targets.
 
 ### Known gaps carried forward
 - **Row-level security (task 1.9)** is not done. It needs a running PostgreSQL instance. Tenant isolation currently relies on `school_id` filters and tests.

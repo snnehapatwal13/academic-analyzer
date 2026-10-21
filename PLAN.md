@@ -172,7 +172,7 @@ Shared shell: sidebar by role, class + section selector (teacher/admin), school 
 ### M2 — School onboarding and academic structure (FR-01, FR-03)
 - [x] 2.1 super_admin: create school, choose board, clone template (reuse `board_templates.py`), first admin invitation
 - [x] 2.2 Academic years (current year flag), classes per year, sections per class
-- [ ] 2.3 Subjects → domains → topics with exam weights (reuse `setup.py` services and guards: weights sum to 1, no delete with marks)
+- [x] 2.3 Subjects → domains → topics with exam weights (reuse `setup.py` services and guards: weights sum to 1, no delete with marks)
 - [ ] 2.4 Assessment types & weights; thresholds; recommendation rules; student targets — all saved as config versions (reuse `config.py`)
 - [ ] 2.5 Admin UI for all of the above (tables with search/filter/paging, add/edit/delete modals as in the artifact)
 - Check: new school set up end to end in the UI in under 10 minutes; config history shows versions with who/what
