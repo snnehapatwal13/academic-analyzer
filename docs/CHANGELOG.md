@@ -8,6 +8,9 @@ Test counts are the totals reported at the time of each commit.
 
 ## Unreleased
 
+### Fix found by running the real app: write requests took 5 seconds
+- With a file-based SQLite database, the audit middleware's write waited for the request's own commit, which could only happen after the middleware returned. Every write request stalled until SQLite's 5 s lock timeout and lost its audit row. The audit row is now written as a background task after the response is sent (6 ms per write). `tests/test_audit_file_db.py` reproduces it on a file database; the other tests write the row inline (`audit_middleware.INLINE`) because their in-memory database is a single shared connection.
+
 ### M2 step 1: create a school
 - **API:** `GET /api/v1/platform/boards`, `GET /api/v1/platform/schools` (search + paging), `POST /api/v1/platform/schools`. Platform owner only (`platform_only` in `deps.py`); a school admin gets 403.
 - **Create school** is one transaction: school row, a copy of every grade in the board template, default assessment types, config v1, an audit row and an invitation email to the first school admin. A bad board, bad email or duplicate name leaves nothing behind.

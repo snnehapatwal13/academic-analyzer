@@ -32,3 +32,10 @@ def _inline_jobs():
     set_runner(JobRunner(synchronous=True))
     yield
     set_runner(None)
+
+
+@pytest.fixture(autouse=True)
+def _inline_audit(monkeypatch):
+    """Audit rows are written inline in tests (see audit_middleware.INLINE)."""
+    from app import audit_middleware
+    monkeypatch.setattr(audit_middleware, "INLINE", True)
