@@ -7,6 +7,7 @@ from datetime import date as Date
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -120,3 +121,29 @@ def publish(assessment_id: int, ctx: Ctx = Depends(staff_only), session: Session
     sid, ids = ctx.school_id, out.pop("student_ids")
     job_id = get_runner().enqueue("recompute: marks published (assessment %d)" % assessment_id, lambda: recompute_job(sid, ids), sid)
     return dict(out, job_id=job_id)
+
+
+# ------------------------------------------------------------- CSV import of marks
+class ImportIn(BaseModel):
+    csv: str = Field(description="the text of the CSV file: admission_no, one column per topic (header = the topic name), optional absent")
+
+
+@router.get("/assessments/{assessment_id}/import/template", response_class=PlainTextResponse)
+def import_template(assessment_id: int, ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
+    """Your students and the topic columns, with the marks entered so far: edit it and import it back."""
+    text = _guard(lambda: sheets.template_csv(session, ctx, assessment_id))
+    return PlainTextResponse(text, media_type="text/csv", headers={"Content-Disposition": 'attachment; filename="marks-template.csv"'})
+
+
+@router.post("/assessments/{assessment_id}/import/preview")
+def import_preview(assessment_id: int, b: ImportIn, ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
+    """Checks every row and saves nothing."""
+    out = _guard(lambda: sheets.import_marks(session, ctx, assessment_id, b.csv, commit=False))
+    session.rollback()
+    return out
+
+
+@router.post("/assessments/{assessment_id}/import/commit")
+def import_commit(assessment_id: int, b: ImportIn, ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
+    """Saves every valid row as draft marks; invalid rows are skipped and reported. Nothing is published."""
+    return _guard(lambda: sheets.import_marks(session, ctx, assessment_id, b.csv, commit=True))

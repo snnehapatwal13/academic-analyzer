@@ -6,6 +6,8 @@ assessment accepts marks; a teacher can enter marks only for students in the sec
 """
 from __future__ import annotations
 
+import csv
+import io
 import math
 from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
@@ -216,3 +218,146 @@ def publish(session: Session, ctx: Ctx, assessment_id: int) -> dict:
     auth_svc.audit(session, "assessment.published", None, a.school_id, 200, dict(assessment_id=assessment_id, title=a.title, students=len(roster), scores=written, by=ctx.user),
                    actor=ctx.email or ctx.user)
     return dict(published_at=now.isoformat(), students=len(roster), absent=len(absent_ids), scores=written, student_ids=[st.student_id for st in roster])
+
+
+# ------------------------------------------------------------ CSV import
+MAX_IMPORT_ROWS = 5000
+MAX_IMPORT_BYTES = 2_000_000
+ADMISSION_HEADERS = {"admission_no", "admission_number", "admission no", "admission no.", "adm_no", "admission"}
+IGNORE_HEADERS = {"name", "student", "student_name", "section"}
+ABSENT_YES = {"yes", "y", "true", "1", "abs", "absent", "a"}
+ABSENT_NO = {"no", "n", "false", "0", "present", "p"}
+
+
+def _delimiter(text: str) -> str:
+    first = text.splitlines()[0] if text.splitlines() else ""
+    return ";" if first.count(";") > first.count(",") else ("\t" if first.count("\t") > first.count(",") else ",")
+
+
+def template_csv(session: Session, ctx: Ctx, assessment_id: int) -> str:
+    """The caller's students with the topic columns and their current marks, ready to edit and import back."""
+    sh = get_sheet(session, ctx, assessment_id)
+    out = io.StringIO()
+    w = csv.writer(out)
+    w.writerow(["admission_no", "name"] + [t["name"] for t in sh["topics"]] + ["absent"])
+    for r in sh["students"]:
+        w.writerow([r["admission_no"] or "", r["name"]] + ["" if r["marks"][str(t["topic_id"])] is None else r["marks"][str(t["topic_id"])] for t in sh["topics"]] + ["yes" if r["absent"] else ""])
+    return out.getvalue()
+
+
+def import_marks(session: Session, ctx: Ctx, assessment_id: int, text: str, commit: bool) -> dict:
+    """Checks every row of a wide CSV (admission_no, one column per topic, optional absent). With commit=True the valid rows are saved; the rest are skipped and reported."""
+    a, _, _, _ = _load(session, ctx, assessment_id)
+    if a.erp_exam_ref:
+        _fail(409, "This assessment comes from the ERP and is read-only here.")
+    if a.status != "draft":
+        _fail(409, "This assessment is published, so its marks are locked.")
+    if len(text.encode("utf-8")) > MAX_IMPORT_BYTES:
+        _fail(413, "That file is too large (2 MB at most).")
+    text = text.lstrip("﻿")
+    if not text.strip():
+        _fail(422, "The file is empty.")
+    reader = csv.DictReader(io.StringIO(text), delimiter=_delimiter(text))
+    headers = [h for h in (reader.fieldnames or []) if h is not None]
+    low = {h: h.strip().lower() for h in headers}
+    adm_h = next((h for h in headers if low[h] in ADMISSION_HEADERS), None)
+    if adm_h is None:
+        _fail(422, "The file needs an admission_no column. Found: %s." % (", ".join(headers) or "none"))
+    plan = {int(t): float(m) for t, m in (a.plan or [])}
+    names = {t.topic_id: t.name for t in session.scalars(select(Topic).where(Topic.school_id == a.school_id, Topic.topic_id.in_(list(plan))))}
+    by_name = {names[t].lower(): t for t in plan if t in names}
+    absent_h = next((h for h in headers if low[h] == "absent"), None)
+    matched = {h: by_name[low[h]] for h in headers if low[h] in by_name}
+    if not matched:
+        _fail(422, "No column matches a topic of this assessment. Expected columns: %s." % ", ".join(names[t] for t in plan if t in names))
+    ignored = [h for h in headers if h not in matched and h != adm_h and h != absent_h and low[h] not in IGNORE_HEADERS]
+    unmatched_topics = [names[t] for t in plan if t in names and t not in matched.values()]
+    students = {(s.admission_no or "").lower(): s for s, _ in sheet_students(session, ctx, a) if s.admission_no}
+    drafts = _drafts(session, assessment_id)
+    absent_now = {sid for (sid, _), d in drafts.items() if d.absent}
+    valid_cells: List[Tuple[int, int, Optional[float]]] = []
+    valid_absent: List[Tuple[int, bool]] = []
+    rows, seen = [], {}
+    counts = dict(update=0, unchanged=0, error=0)
+    cells_changed = 0
+    for line, raw in enumerate(reader, start=2):
+        if line - 1 > MAX_IMPORT_ROWS:
+            _fail(413, "That file has more than %d rows. Split it into smaller files." % MAX_IMPORT_ROWS)
+        row = {h: (raw.get(h) or "").strip() for h in headers}
+        if not any(row.values()):
+            continue
+        adm = row[adm_h]
+        res = dict(line=line, admission_no=adm, name="", status="error", errors=[], changes=0)
+        errs: List[str] = []
+        st = students.get(adm.lower()) if adm else None
+        if not adm:
+            errs.append("Admission number is empty.")
+        elif st is None:
+            errs.append("No student with admission number %s is on this sheet%s." % (adm, " for you" if ctx.role == "teacher" else ""))
+        elif adm.lower() in seen:
+            errs.append("Admission number %s is already on line %d." % (adm, seen[adm.lower()]))
+        else:
+            res["name"] = st.name
+            seen[adm.lower()] = line
+        flag: Optional[bool] = None
+        if absent_h and row[absent_h]:
+            v = row[absent_h].lower()
+            if v in ABSENT_YES:
+                flag = True
+            elif v in ABSENT_NO:
+                flag = False
+            else:
+                errs.append("Absent must be yes or no, not '%s'." % row[absent_h])
+        entered: List[Tuple[int, float]] = []
+        for h, tid in matched.items():
+            if not row[h]:
+                continue                                                         # blank = leave the cell as it is
+            try:
+                v = float(row[h].replace(",", "."))
+            except ValueError:
+                errs.append("%s: '%s' is not a number." % (names[tid], row[h]))
+                continue
+            if not math.isfinite(v) or v < 0:
+                errs.append("%s: marks cannot be negative." % names[tid])
+            elif v > plan[tid] + 1e-9:
+                errs.append("%s: %s is more than the %g marks available." % (names[tid], row[h], plan[tid]))
+            else:
+                entered.append((tid, two_places(v)))
+        if st is not None and not errs:
+            if flag is True and entered:
+                errs.append("Marked absent but marks were given as well.")
+            elif flag is not True and st.student_id in absent_now and entered and flag is not False:
+                errs.append("%s is currently absent. Put 'no' in the absent column to enter marks." % st.name)
+        if errs:
+            res["errors"] = errs
+            counts["error"] += 1
+            rows.append(res)
+            continue
+        changes = 0
+        row_cells: List[Tuple[int, int, Optional[float]]] = []
+        row_absent: List[Tuple[int, bool]] = []
+        if flag is True and st.student_id not in absent_now:
+            row_absent.append((st.student_id, True))
+            changes += 1
+        elif flag is False and st.student_id in absent_now:
+            row_absent.append((st.student_id, False))
+            changes += 1
+        if flag is not True:
+            for tid, v in entered:
+                cur = drafts.get((st.student_id, tid))
+                if cur is None or cur.marks != v or (cur.absent and flag is not False):
+                    row_cells.append((st.student_id, tid, v))
+                    changes += 1
+        res["changes"] = changes
+        res["status"] = "update" if changes else "unchanged"
+        counts[res["status"]] += 1
+        cells_changed += changes
+        valid_cells.extend(row_cells)
+        valid_absent.extend(row_absent)
+        rows.append(res)
+    in_file = set(seen)
+    if commit and (valid_cells or valid_absent):
+        save_cells(session, ctx, assessment_id, valid_cells, valid_absent)
+    return dict(committed=commit, columns=dict(matched=[dict(header=h, topic_id=t, name=names[t], max_marks=plan[t]) for h, t in matched.items()],
+                                                ignored=ignored, topics_without_a_column=unmatched_topics),
+                counts=counts, cells_changed=cells_changed, not_in_file=len([k for k in students if k not in in_file]), total=len(rows), rows=rows)

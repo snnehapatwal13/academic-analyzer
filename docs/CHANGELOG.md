@@ -8,6 +8,14 @@ Test counts are the totals reported at the time of each commit.
 
 ## Unreleased
 
+### M4 step 4: CSV import of marks
+- **API** (`/api/v1/marks/assessments/{id}/import/...`): `GET template` (your students, the topic columns and the marks so far, so it can be edited and imported back), `POST preview` (checks every row, saves nothing), `POST commit` (saves the valid rows as draft marks, skips and reports the rest). Nothing is published by an import.
+- **File:** one row per student: `admission_no`, one column per tagged topic (header = the topic's name, matched case-insensitively), optional `absent` (yes/no). `name`/`student`/`section` are accepted and ignored; other columns are listed as ignored; topics with no column are listed and left alone. Accepts Excel's byte-order mark, semicolon or tab separators, decimal commas, up to 5,000 rows or 2 MB.
+- **Row rules:** a blank mark leaves the cell as it is; a non-number, negative, or above-the-topic-maximum mark rejects that whole row with the reason; a student that is not on the sheet, or not in the caller's sections, or repeated in the file, is rejected; `absent=yes` clears the student's marks and conflicts with marks given in the same row; marks for a currently absent student need `absent=no`; marks are rounded half up to two decimals; importing the same file twice changes nothing. A locked sheet refuses imports.
+- **Web:** an Import from CSV panel on the grid: template link, upload, the column mapping, a row-by-row preview with a "show only errors" filter, an Apply button ("Apply 49 rows"), and the grid reloads with the imported marks.
+- Checked against the plan: a 52-student file with 3 deliberate mistakes previews in milliseconds, commits the 49 good rows, skips the 3 bad ones, and refuses to publish until they are filled.
+- Next: M4 step 5, the ERP adapter interface.
+
 ### M4 step 3: publish
 - **API:** `POST /api/v1/marks/assessments/{id}/publish`. One transaction: writes a `score` row per student and topic (the same shape the ERP sync writes: an absent student is 0 marks with the absent flag, `max_marks` is the topic's maximum), sets the assessment to published with who and when, and writes an `assessment.published` audit row. Only after it commits is the recompute queued for the students on the sheet; the response carries a `job_id` to poll at `/jobs/{id}`.
 - **Rules:** the whole sheet must be complete (every student has all topic marks or is absent). Otherwise nothing is written and the answer names who is missing ("Marks are missing for 2 students: Bela (1), Chitra (2)..."). Withdrawn students are ignored. Whoever publishes must be able to enter marks for every section of the assessment (or be an admin), so a teacher of one section cannot lock a sheet that includes others. Already published, ERP, empty, or stray-score sheets are refused. A published sheet is locked: no marks, edits or deletion.

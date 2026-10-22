@@ -3,6 +3,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/lib/api';
+import MarksImport from './MarksImport';
 
 interface Sheet {
   assessment: { id: number; title: string; subject: string; type: string; grade: number; date: string; max_marks: number; sections: string[] | null; status: string };
@@ -29,6 +30,7 @@ export default function MarksGrid({ assessmentId }: { assessmentId: number }) {
   const pendingAbsent = useRef<Map<number, boolean>>(new Map());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const loaded = useRef(false);
+  const [showImport, setShowImport] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [publishError, setPublishError] = useState<string | null>(null);
   const [jobId, setJobId] = useState<number | null>(null);
@@ -127,6 +129,17 @@ export default function MarksGrid({ assessmentId }: { assessmentId: number }) {
     void flush();
   }
 
+  /** After a CSV import the server has new marks: forget local values and load them again. */
+  function reloadFromServer() {
+    loaded.current = false;
+    pending.current.clear();
+    pendingAbsent.current.clear();
+    setValues({});
+    setStatus({ kind: 'idle' });
+    qc.invalidateQueries({ queryKey: ['sheet', assessmentId] });
+    qc.invalidateQueries({ queryKey: ['assessments'] });
+  }
+
   async function publish() {
     if (!q.data) return;
     if (!window.confirm(`Publish “${q.data.assessment.title}”? The marks will be locked and the students' predictions will update. This cannot be undone.`)) return;
@@ -194,9 +207,13 @@ export default function MarksGrid({ assessmentId }: { assessmentId: number }) {
           >
             {publishing ? 'Publishing…' : 'Publish marks'}
           </button>
+          <button className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm font-semibold hover:bg-neutral-100" aria-expanded={showImport} onClick={() => setShowImport(!showImport)}>
+            Import from CSV
+          </button>
           {!summary.complete && <span className="text-sm text-neutral-500">Enter every mark, or tick Absent, to publish.</span>}
         </div>
       )}
+      {!locked && showImport && <MarksImport assessmentId={assessmentId} beforeUpload={flush} onApplied={reloadFromServer} />}
       {publishError && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{publishError}</p>}
       {jobId !== null && (
         <p role="status" aria-label="Publish result" className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">
