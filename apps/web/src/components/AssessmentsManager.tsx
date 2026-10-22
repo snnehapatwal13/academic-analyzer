@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { api } from '@/lib/api';
 
@@ -271,6 +272,9 @@ export default function AssessmentsManager({ isAdmin }: { isAdmin: boolean }) {
                     {a.source === 'erp' && <span className="ml-1 text-xs text-neutral-500">from ERP</span>}
                   </td>
                   <td className="flex justify-end gap-2 py-2">
+                    <Link className={small} href={`${isAdmin ? '/admin' : '/teacher'}/assessments/${a.id}`} aria-label={`${a.editable ? 'Enter marks for' : 'View marks of'} ${a.title}`}>
+                      {a.editable ? 'Enter marks' : 'View marks'}
+                    </Link>
                     {a.editable && <button className={small} aria-label={`Edit ${a.title}`} onClick={() => { setEditing(a); setCreating(false); }}>Edit</button>}
                     {a.editable && <button className={small} aria-label={`Delete ${a.title}`} onClick={() => window.confirm(`Delete the draft “${a.title}”?`) && remove.mutate(a.id)}>Delete</button>}
                   </td>

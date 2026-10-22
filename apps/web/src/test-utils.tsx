@@ -5,7 +5,7 @@ import { vi } from 'vitest';
 export const replace = vi.fn();
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace, push: vi.fn() }),
-  useParams: () => ({ token: 'tok123' }),
+  useParams: () => ({ token: 'tok123', id: '7' }),
 }));
 
 export function renderWithClient(ui: React.ReactElement) {

@@ -149,6 +149,21 @@ class Assessment(TenantMixin, Base):
     published_by: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
 
 
+class MarkDraft(TenantMixin, Base):
+    """Marks typed into a draft assessment's grid. Kept apart from `score` so drafts can never reach the analytics; publishing turns them into scores."""
+    __tablename__ = "mark_draft"
+    draft_id: Mapped[int] = mapped_column(primary_key=True)
+    assessment_id: Mapped[int] = _fk("assessment.assessment_id")
+    student_id: Mapped[int] = _fk("student.student_id")
+    topic_id: Mapped[int] = _fk("topic.topic_id")
+    marks: Mapped[Optional[float]] = mapped_column(Float, nullable=True)        # null = not entered yet
+    absent: Mapped[bool] = mapped_column(Boolean, default=False)
+    updated_by: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    __table_args__ = (UniqueConstraint("assessment_id", "student_id", "topic_id", name="uq_mark_draft_cell"),
+                      Index("ix_mark_draft_assessment", "assessment_id"))
+
+
 class Question(TenantMixin, Base):  # Phase 2; table exists, unused in Phase 1
     __tablename__ = "question"
     question_id: Mapped[int] = mapped_column(primary_key=True)

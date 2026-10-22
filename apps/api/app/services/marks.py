@@ -188,13 +188,18 @@ def update_assessment(session: Session, ctx: Ctx, assessment_id: int, title: Opt
         a.sections = secs
     if (max_marks is not None) != (topics is not None):
         raise MarksError(422, "To change the marks, send the maximum marks and the topic marks together.")
+    cleared = 0
     if topics is not None:
+        from app.services.sheets import clear_for_topics                    # local import: sheets imports this module
         a.plan = validate_plan(session, ctx.school_id, a.subject_id, max_marks, topics)
         a.max_marks = max_marks
+        cleared = clear_for_topics(session, assessment_id, a.plan)
     session.flush()
-    return to_json(session, ctx, a, cls, sub, typ)
+    return dict(to_json(session, ctx, a, cls, sub, typ), cleared_marks=cleared)
 
 
 def delete_assessment(session: Session, ctx: Ctx, assessment_id: int) -> None:
+    from app.services.sheets import delete_for_assessment
     a, _, _, _ = _draft_for_edit(session, ctx, assessment_id)
+    delete_for_assessment(session, assessment_id)
     session.delete(a)

@@ -186,7 +186,7 @@ Shared shell: sidebar by role, class + section selector (teacher/admin), school 
 
 ### M4 — Assessments and marks capture (FR-02 part 2, FR-03, FR-04)
 - [x] 4.1 Create assessment (class, section(s), subject, type, date, max marks) and tag topics with marks per topic (sum = max)
-- [ ] 4.2 Marks grid: students × topics, keyboard-friendly, absent flag, autosave as draft, validation (≤ max)
+- [x] 4.2 Marks grid: students × topics, keyboard-friendly, absent flag, autosave as draft, validation (≤ max)
 - [ ] 4.3 Publish: locks the sheet, writes `score` rows, enqueues recompute for affected students (5-minute SLA)
 - [ ] 4.4 CSV import of marks (template download, mapping, errors)
 - [ ] 4.5 ERP adapter: keep `erp_sync.py` behind an `ErpSource` interface; CSV adapter now, MySQL adapter stub documented

@@ -8,6 +8,14 @@ Test counts are the totals reported at the time of each commit.
 
 ## Unreleased
 
+### M4 step 2: the marks grid
+- **Schema:** new table `mark_draft` (Alembic `0008`): one row per student, topic and draft assessment, with the marks, an absent flag and who last changed it. It is separate from `score`, so drafts can never reach the analytics.
+- **API:** `GET /api/v1/marks/assessments/{id}/sheet` (the tagged topics with their maximums, the students the caller may enter marks for, their draft marks, a progress summary) and `PUT` on the same path (autosave: send only what changed; all or nothing).
+- **Rules:** marks are 0 to the topic's maximum, rounded half-up to two decimals as typed (7.555 becomes 7.56); `null` clears a cell; marking a student absent clears their marks, and marks cannot be entered for an absent student until absent is unticked (both can happen in one save); only drafts accept marks, published and ERP sheets are locked; a teacher sees and edits only the students in the sections they teach for that subject; changing a draft's topics clears drafts for removed topics and marks above a lowered maximum, and reports how many (`cleared_marks`); deleting a draft deletes its marks.
+- **Web:** `MarksGrid` at `/teacher/assessments/{id}` and `/admin/assessments/{id}`: students down, topics across, running totals, absent tick-boxes, Enter and arrow keys move between students (skipping absent ones), autosave 0.7 s after typing stops and on leaving a cell, impossible marks are never sent and show why, a save-status line with Retry, a read-only view once published. The assessments list links to it.
+- Concurrency: last write wins per cell. 150 saves from two users at once ran with no errors on a file database.
+- Next: M4 step 3, publish (lock the sheet, write the scores, recompute).
+
 ### M4 step 1: create assessments and tag topics with marks
 - **Schema:** `assessment` gains `status` (draft / published), `sections`, `created_by`, `published_at`, `published_by` (Alembic `0007`). Everything that existed becomes published; scheduled assessments that never got marks become drafts.
 - **API** (`/api/v1/marks/assessments`, teachers and admins): list (class, subject, status, search, paging), read, create, edit, delete.

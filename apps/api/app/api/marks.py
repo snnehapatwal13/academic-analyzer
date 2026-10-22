@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.deps import Ctx, get_session, staff_only
 from app.services import marks as svc
+from app.services import sheets
 
 router = APIRouter(prefix="/marks", tags=["marks"])
 
@@ -78,3 +79,33 @@ def update(assessment_id: int, b: AssessmentPatch, ctx: Ctx = Depends(staff_only
 def delete(assessment_id: int, ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
     _guard(lambda: svc.delete_assessment(session, ctx, assessment_id))
     return dict(deleted=assessment_id)
+
+
+# ------------------------------------------------------------------ the marks grid
+class CellIn(BaseModel):
+    student_id: int
+    topic_id: int
+    marks: Optional[float] = Field(None, description="null clears the cell")
+
+
+class AbsentIn(BaseModel):
+    student_id: int
+    absent: bool
+
+
+class SheetIn(BaseModel):
+    cells: List[CellIn] = Field(default_factory=list)
+    absent: List[AbsentIn] = Field(default_factory=list)
+
+
+@router.get("/assessments/{assessment_id}/sheet")
+def get_sheet(assessment_id: int, ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
+    """The grid: the tagged topics, the students the caller may enter marks for, and the draft marks so far."""
+    return _guard(lambda: sheets.get_sheet(session, ctx, assessment_id))
+
+
+@router.put("/assessments/{assessment_id}/sheet")
+def save_sheet(assessment_id: int, b: SheetIn, ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
+    """Autosave. Send only what changed. All or nothing: one invalid mark saves nothing and says why."""
+    return _guard(lambda: sheets.save_cells(session, ctx, assessment_id, [(c.student_id, c.topic_id, c.marks) for c in b.cells],
+                                            [(x.student_id, x.absent) for x in b.absent]))

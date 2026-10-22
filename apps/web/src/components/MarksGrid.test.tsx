@@ -1,0 +1,126 @@
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, expect, it, vi } from 'vitest';
+import { renderWithClient, respond } from '@/test-utils';
+import MarksGrid from './MarksGrid';
+
+afterEach(() => vi.restoreAllMocks());
+
+const sheet = (extra: Record<string, unknown> = {}) => ({
+  assessment: { id: 7, title: 'Unit test 1', subject: 'Mathematics', type: 'Unit test', grade: 10, date: '2026-07-01', max_marks: 20, sections: null, status: 'draft' },
+  topics: [{ topic_id: 11, name: 'Polynomials', max_marks: 12 }, { topic_id: 12, name: 'Quadratics', max_marks: 8 }],
+  students: [
+    { student_id: 1, name: 'Asha', admission_no: 'A1', section: 'A', absent: false, marks: { '11': 10, '12': null } },
+    { student_id: 2, name: 'Bela', admission_no: 'A2', section: 'B', absent: false, marks: { '11': null, '12': null } },
+    { student_id: 3, name: 'Chitra', admission_no: 'A3', section: 'B', absent: false, marks: { '11': null, '12': null } },
+  ],
+  summary: { students: 3, absent: 0, cells: 6, entered: 1, complete: false },
+  locked: false,
+  ...extra,
+});
+
+function mockApi(data = sheet(), onPut?: (body: unknown) => Response) {
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+    const url = String(input);
+    if (init?.method === 'PUT') return onPut ? onPut(JSON.parse(init.body as string)) : respond(200, { saved: 1, summary: { ...data.summary, entered: 2 } });
+    if (url.endsWith('/sheet')) return respond(200, data);
+    return respond(200, {});
+  });
+}
+const puts = (spy: ReturnType<typeof mockApi>) => spy.mock.calls.filter((c) => (c[1] as RequestInit | undefined)?.method === 'PUT').map((c) => JSON.parse((c[1] as RequestInit).body as string));
+
+it('shows the grid with saved marks, totals and progress', async () => {
+  mockApi();
+  renderWithClient(<MarksGrid assessmentId={7} />);
+  expect(await screen.findByLabelText('Asha, Polynomials')).toHaveValue('10');
+  expect(screen.getByLabelText('Asha, Quadratics')).toHaveValue('');
+  expect(screen.getByLabelText('Progress')).toHaveTextContent('1 of 6 marks entered');
+  expect(screen.getByText('10 / 20')).toBeInTheDocument();
+});
+
+it('saves as soon as you leave a cell, sending only what changed, and updates the progress', async () => {
+  const spy = mockApi();
+  renderWithClient(<MarksGrid assessmentId={7} />);
+  const cell = await screen.findByLabelText('Bela, Polynomials');
+  await userEvent.type(cell, '7.5');
+  await userEvent.tab();
+  await waitFor(() => expect(puts(spy)).toHaveLength(1));
+  expect(puts(spy)[0]).toEqual({ cells: [{ student_id: 2, topic_id: 11, marks: 7.5 }], absent: [] });
+  expect(await screen.findByLabelText('Progress')).toHaveTextContent('2 of 6 marks entered');
+  expect(screen.getByLabelText('Save status')).toHaveTextContent('All changes saved');
+});
+
+it('autosaves a moment after you stop typing: one request for the whole number, not one per keystroke', async () => {
+  const spy = mockApi();
+  renderWithClient(<MarksGrid assessmentId={7} />);
+  await userEvent.type(await screen.findByLabelText('Bela, Polynomials'), '11.5');
+  expect(puts(spy)).toHaveLength(0); // still within the pause: nothing sent yet
+  await waitFor(() => expect(puts(spy)).toHaveLength(1), { timeout: 3000 });
+  expect(puts(spy)[0].cells).toEqual([{ student_id: 2, topic_id: 11, marks: 11.5 }]);
+});
+
+it('never sends an impossible mark and says why', async () => {
+  const spy = mockApi();
+  renderWithClient(<MarksGrid assessmentId={7} />);
+  const cell = await screen.findByLabelText('Bela, Polynomials');
+  await userEvent.type(cell, '13');
+  await userEvent.tab();
+  expect(await screen.findByText('At most 12 for this topic.')).toBeInTheDocument();
+  expect(cell).toHaveAttribute('aria-invalid', 'true');
+  await userEvent.clear(cell);
+  await userEvent.type(cell, '-2');
+  expect(screen.getByText('Marks must be a number, 0 or more.')).toBeInTheDocument();
+  await userEvent.tab();
+  expect(puts(spy)).toHaveLength(0);
+});
+
+it('absent disables the student, clears the marks and saves at once', async () => {
+  const spy = mockApi();
+  renderWithClient(<MarksGrid assessmentId={7} />);
+  await userEvent.click(await screen.findByLabelText('Absent: Asha'));
+  await waitFor(() => expect(puts(spy)).toHaveLength(1));
+  expect(puts(spy)[0]).toEqual({ cells: [], absent: [{ student_id: 1, absent: true }] });
+  expect(screen.getByLabelText('Asha, Polynomials')).toBeDisabled();
+  expect(screen.getByLabelText('Asha, Polynomials')).toHaveValue('');
+});
+
+it('Enter and the arrow keys move down a column and skip absent students', async () => {
+  mockApi(sheet({ students: [
+    { student_id: 1, name: 'Asha', admission_no: 'A1', section: 'A', absent: false, marks: {} },
+    { student_id: 2, name: 'Bela', admission_no: 'A2', section: 'B', absent: true, marks: {} },
+    { student_id: 3, name: 'Chitra', admission_no: 'A3', section: 'B', absent: false, marks: {} },
+  ] }));
+  renderWithClient(<MarksGrid assessmentId={7} />);
+  const first = await screen.findByLabelText('Asha, Polynomials');
+  first.focus();
+  await userEvent.keyboard('{Enter}');
+  expect(screen.getByLabelText('Chitra, Polynomials')).toHaveFocus(); // Bela is absent, so skipped
+  await userEvent.keyboard('{ArrowUp}');
+  expect(first).toHaveFocus();
+});
+
+it('shows the server message when a save is refused, and can retry', async () => {
+  let n = 0;
+  const spy = mockApi(sheet(), () => (n++ === 0 ? respond(422, { detail: 'Bela scored more than the 12 marks available for this topic.' }) : respond(200, { saved: 1, summary: sheet().summary })));
+  renderWithClient(<MarksGrid assessmentId={7} />);
+  await userEvent.type(await screen.findByLabelText('Bela, Polynomials'), '5');
+  await userEvent.tab();
+  expect(await screen.findByLabelText('Save status')).toHaveTextContent('Not saved: Bela scored more than');
+  await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  await waitFor(() => expect(screen.getByLabelText('Save status')).toHaveTextContent('All changes saved'));
+  expect(puts(spy)).toHaveLength(2);
+});
+
+it('a published sheet is read-only', async () => {
+  mockApi(sheet({ locked: true }));
+  renderWithClient(<MarksGrid assessmentId={7} />);
+  expect(await screen.findByText(/published, so its marks are locked/)).toBeInTheDocument();
+  expect(screen.getByLabelText('Asha, Polynomials')).toBeDisabled();
+  expect(screen.getByLabelText('Absent: Asha')).toBeDisabled();
+});
+
+it('says when there are no students on the sheet for you', async () => {
+  mockApi(sheet({ students: [], summary: { students: 0, absent: 0, cells: 0, entered: 0, complete: false } }));
+  renderWithClient(<MarksGrid assessmentId={7} />);
+  expect(await screen.findByText(/no students on this sheet for you/)).toBeInTheDocument();
+});
