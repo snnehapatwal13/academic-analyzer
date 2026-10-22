@@ -51,6 +51,20 @@ class Section(TenantMixin, Base):
     __table_args__ = (UniqueConstraint("class_id", "name", name="uq_section_name"),)
 
 
+class TeacherAssignment(TenantMixin, Base):
+    """A teacher teaches a class, optionally narrowed to one section and/or one subject (null = all). A class teacher covers the whole
+    class or section, so it has no subject."""
+    __tablename__ = "teacher_assignment"
+    assignment_id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = _fk("user.user_id")
+    class_id: Mapped[int] = _fk("class.class_id")
+    section_id: Mapped[Optional[int]] = _fk("section.section_id", nullable=True)
+    subject_id: Mapped[Optional[int]] = _fk("subject.subject_id", nullable=True)
+    is_class_teacher: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    __table_args__ = (Index("ix_assignment_school_user", "school_id", "user_id"),)
+
+
 class Class(TenantMixin, Base):
     __tablename__ = "class"
     class_id: Mapped[int] = mapped_column(primary_key=True)

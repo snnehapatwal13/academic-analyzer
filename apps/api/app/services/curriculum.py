@@ -14,7 +14,7 @@ from typing import Dict, List, Optional
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import Assessment, Class, Domain, Score, StudentRequest, Subject, Topic
+from app.models import Assessment, Class, Domain, Score, StudentRequest, Subject, TeacherAssignment, Topic
 from app.services.setup import _bump, _own, SetupError
 
 TOLERANCE = 0.0005                      # 0.05 of a percentage point
@@ -115,6 +115,7 @@ def delete_subject(session: Session, school_id: int, subject_id: int) -> None:
             session.query(StudentRequest).filter(StudentRequest.topic_id.in_(topic_ids)).delete(synchronize_session=False)
             session.query(Topic).filter(Topic.topic_id.in_(topic_ids)).delete(synchronize_session=False)
         session.query(Domain).filter(Domain.domain_id.in_(domain_ids)).delete(synchronize_session=False)
+    session.query(TeacherAssignment).filter(TeacherAssignment.subject_id == subject_id).delete(synchronize_session=False)
     session.delete(s)
 
 

@@ -179,7 +179,7 @@ Shared shell: sidebar by role, class + section selector (teacher/admin), school 
 
 ### M3 — People: students, enrolments, teachers, parents (FR-02 part 1)
 - [x] 3.1 Students & enrolments (class + section + year), bulk CSV import with row-level error report
-- [ ] 3.2 Teacher assignments (class, section, subject); class-teacher flag
+- [x] 3.2 Teacher assignments (class, section, subject); class-teacher flag
 - [ ] 3.3 Guardians: link parent accounts to students; invitations for students/parents (bulk)
 - [ ] 3.4 Admin UI: people pages, import wizard (upload → preview → errors → commit)
 - Check: import 300 students from CSV; a teacher sees only assigned classes; a parent sees only linked children

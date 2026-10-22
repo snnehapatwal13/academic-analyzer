@@ -108,6 +108,11 @@ export default function AdminHome() {
                 </Link>
               </li>
               <li>
+                <Link href="/admin/teachers" className="font-medium text-neutral-900 underline">
+                  Teachers and their class assignments
+                </Link>
+              </li>
+              <li>
                 <Link href="/admin/settings" className="font-medium text-neutral-900 underline">
                   Rules and settings (thresholds, assessment types, targets, history)
                 </Link>
@@ -115,7 +120,7 @@ export default function AdminHome() {
             </ul>
           </section>
           <InviteForm />
-          <ComingSoon items={['Teacher assignments and parent links (M3, next steps)', 'Thresholds, rules, audit log (M8)']} />
+          <ComingSoon items={['Parent links and bulk invitations (M3, next step)', 'Thresholds, rules, audit log (M8)']} />
         </div>
       )}
     </RoleShell>

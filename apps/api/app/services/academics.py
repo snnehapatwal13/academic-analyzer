@@ -13,7 +13,7 @@ from typing import List, Optional
 from sqlalchemy import String, cast, func, select
 from sqlalchemy.orm import Session
 
-from app.models import AcademicYear, Assessment, Class, Domain, Enrolment, School, Section, Subject, Topic
+from app.models import AcademicYear, Assessment, Class, Domain, Enrolment, School, Section, Subject, TeacherAssignment, Topic
 
 YEAR_RE = re.compile(r"^(\d{4})-(\d{2})$")
 
@@ -175,6 +175,7 @@ def delete_class(session: Session, school_id: int, class_id: int) -> None:
         session.query(Domain).filter(Domain.domain_id.in_(domain_ids)).delete(synchronize_session=False)
     if subject_ids:
         session.query(Subject).filter(Subject.subject_id.in_(subject_ids)).delete(synchronize_session=False)
+    session.query(TeacherAssignment).filter(TeacherAssignment.class_id == class_id).delete(synchronize_session=False)
     session.query(Section).filter(Section.class_id == class_id).delete(synchronize_session=False)
     session.delete(c)
 
@@ -206,4 +207,6 @@ def delete_section(session: Session, school_id: int, section_id: int) -> None:
     s = _own(session, Section, school_id, section_id, "Section")
     if session.scalar(select(func.count()).select_from(Enrolment).where(Enrolment.class_id == s.class_id, Enrolment.section == s.name)):
         raise AcademicsError(409, "Students are in section %s, so it cannot be deleted." % s.name)
+    if session.scalar(select(func.count()).select_from(TeacherAssignment).where(TeacherAssignment.section_id == section_id)):
+        raise AcademicsError(409, "Teachers are assigned to section %s. Remove those assignments first." % s.name)
     session.delete(s)

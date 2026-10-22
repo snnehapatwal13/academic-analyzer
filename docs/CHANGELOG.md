@@ -16,6 +16,14 @@ Test counts are the totals reported at the time of each commit.
 - Checked: 300 rows previewed in 0.1 s and committed in 0.3 s on a file-based SQLite database, with exactly the 3 planted bad rows reported.
 - Not yet (M3 steps 2-4): teacher assignments, parent links and bulk invitations, and "a teacher sees only assigned classes".
 
+### M3 step 2: teachers and assignments
+- **Schema:** new table `teacher_assignment` (Alembic `0005`): a teacher, a class, optionally one section and/or one subject (empty = all), and a class-teacher flag.
+- **API** (`/api/v1/people`, school admin; `my-assignments` for any teacher): `GET teachers` (with assignment counts and invitations still waiting), `GET/POST/DELETE assignments` (filter by teacher or class, search, paging), `GET my-assignments`. Teachers are invited with the existing `/auth/invite`.
+- **Rules:** only an active teacher of this school can be assigned; the section and subject must belong to the class; no duplicates; a class teacher covers the whole class or section (no subject) and there is one per class or section; a section with assignments cannot be deleted; deleting a class or subject removes its assignments.
+- **Web:** `/admin/teachers`: invite teachers, see pending invitations, assign teachers, filter and search assignments.
+- Not yet: nothing restricts what a teacher can see by assignment. That comes in step 4 ("a teacher sees only assigned classes").
+- Next: M3 step 3, parent links and bulk invitations.
+
 ### Fix found by running the real app: write requests took 5 seconds
 - With a file-based SQLite database, the audit middleware's write waited for the request's own commit, which could only happen after the middleware returned. Every write request stalled until SQLite's 5 s lock timeout and lost its audit row. The audit row is now written as a background task after the response is sent (6 ms per write). `tests/test_audit_file_db.py` reproduces it on a file database; the other tests write the row inline (`audit_middleware.INLINE`) because their in-memory database is a single shared connection.
 

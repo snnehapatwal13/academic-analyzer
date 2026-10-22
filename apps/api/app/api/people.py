@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.deps import Ctx, admin_only, get_session, staff_only
+from app.services import assignments as asg
 from app.services import people as svc
 
 router = APIRouter(prefix="/people", tags=["people"])
@@ -92,3 +93,48 @@ def import_preview(b: ImportIn, ctx: Ctx = Depends(admin_only), session: Session
 def import_commit(b: ImportIn, ctx: Ctx = Depends(admin_only), session: Session = Depends(get_session)):
     """Saves every valid row and skips the invalid ones; the report says which."""
     return _guard(lambda: svc.run_import(session, ctx.school_id, b.csv, commit=True))
+
+
+# ------------------------------------------------------- teachers and assignments
+def _guard_asg(fn):
+    try:
+        return fn()
+    except asg.AssignmentError as e:
+        raise HTTPException(e.status, e.message)
+
+
+@router.get("/teachers")
+def teachers(ctx: Ctx = Depends(admin_only), session: Session = Depends(get_session)):
+    """Active teachers with how many assignments each has, plus teacher invitations still waiting to be accepted."""
+    return asg.list_teachers(session, ctx.school_id)
+
+
+@router.get("/assignments")
+def assignments(user_id: Optional[int] = None, class_id: Optional[int] = None, q: Optional[str] = None, page: int = Query(1, ge=1),
+                page_size: int = Query(10, ge=1, le=200), ctx: Ctx = Depends(admin_only), session: Session = Depends(get_session)):
+    return asg.list_assignments(session, ctx.school_id, user_id, class_id, q, page, page_size)
+
+
+class AssignmentIn(BaseModel):
+    user_id: int
+    class_id: int
+    section_id: Optional[int] = None
+    subject_id: Optional[int] = None
+    is_class_teacher: bool = False
+
+
+@router.post("/assignments", status_code=201)
+def add_assignment(b: AssignmentIn, ctx: Ctx = Depends(admin_only), session: Session = Depends(get_session)):
+    return _guard_asg(lambda: asg.create_assignment(session, ctx.school_id, b.user_id, b.class_id, b.section_id, b.subject_id, b.is_class_teacher))
+
+
+@router.delete("/assignments/{assignment_id}")
+def remove_assignment(assignment_id: int, ctx: Ctx = Depends(admin_only), session: Session = Depends(get_session)):
+    _guard_asg(lambda: asg.delete_assignment(session, ctx.school_id, assignment_id))
+    return dict(deleted=assignment_id)
+
+
+@router.get("/my-assignments")
+def my_assignments(ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
+    """The signed-in teacher's own classes, sections and subjects."""
+    return asg.my_assignments(session, ctx.school_id, ctx.user_id) if ctx.user_id else []
