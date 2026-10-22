@@ -185,7 +185,7 @@ Shared shell: sidebar by role, class + section selector (teacher/admin), school 
 - Check: import 300 students from CSV; a teacher sees only assigned classes; a parent sees only linked children
 
 ### M4 — Assessments and marks capture (FR-02 part 2, FR-03, FR-04)
-- [ ] 4.1 Create assessment (class, section(s), subject, type, date, max marks) and tag topics with marks per topic (sum = max)
+- [x] 4.1 Create assessment (class, section(s), subject, type, date, max marks) and tag topics with marks per topic (sum = max)
 - [ ] 4.2 Marks grid: students × topics, keyboard-friendly, absent flag, autosave as draft, validation (≤ max)
 - [ ] 4.3 Publish: locks the sheet, writes `score` rows, enqueues recompute for affected students (5-minute SLA)
 - [ ] 4.4 CSV import of marks (template download, mapping, errors)

@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import Link from 'next/link';
 import { useState } from 'react';
 import RoleShell, { ComingSoon } from '@/components/RoleShell';
 import { api } from '@/lib/api';
@@ -92,8 +93,14 @@ export default function TeacherHome() {
       {(me) => (
         <div className="space-y-4">
           <h1 className="text-xl font-semibold">Welcome, {me.user.name}</h1>
+          <section className="rounded-2xl border border-neutral-200 bg-white p-6">
+            <h2 className="text-sm font-semibold">Assessments</h2>
+            <p className="mt-1 text-sm text-neutral-600">
+              <Link href="/teacher/assessments" className="font-medium text-neutral-900 underline">Create and manage assessments</Link> for your classes.
+            </p>
+          </section>
           <MyClasses />
-          <ComingSoon items={['Class dashboard, risk queue and topic heatmap (M6)', 'Marks entry and publishing (M4)', 'Interventions and reassessments (M6)']} />
+          <ComingSoon items={['Class dashboard, risk queue and topic heatmap (M6)', 'Marks grid and publishing (M4, next steps)', 'Interventions and reassessments (M6)']} />
         </div>
       )}
     </RoleShell>

@@ -142,6 +142,11 @@ class Assessment(TenantMixin, Base):
     max_marks: Mapped[float] = mapped_column(Float)
     erp_exam_ref: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     plan: Mapped[Optional[List[Any]]] = mapped_column(JSON, nullable=True)   # scheduled assessment: [[topic_id, marks], ...] until marks arrive
+    status: Mapped[str] = mapped_column(String(20), default="published", server_default="published")   # draft (marks being entered) / published (locked, counts)
+    sections: Mapped[Optional[List[str]]] = mapped_column(JSON, nullable=True)   # section names this assessment is for; null = every section of the class
+    created_by: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    published_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    published_by: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
 
 
 class Question(TenantMixin, Base):  # Phase 2; table exists, unused in Phase 1

@@ -174,7 +174,7 @@ def create_planned(session: Session, school_id: int, subject_id: int, type_id: i
         raise SetupError("A title is required")
     plan = _validate_plan(session, school_id, subject_id, max_marks, topics)
     a = Assessment(school_id=school_id, class_id=sub.class_id, subject_id=subject_id, type_id=type_id, title=title.strip(), date=on,
-                   max_marks=max_marks, erp_exam_ref=None, plan=plan)
+                   max_marks=max_marks, erp_exam_ref=None, plan=plan, status="draft")
     session.add(a)
     session.flush()
     return a

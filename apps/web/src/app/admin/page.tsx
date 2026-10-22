@@ -109,6 +109,11 @@ export default function AdminHome() {
                 </Link>
               </li>
               <li>
+                <Link href="/admin/assessments" className="font-medium text-neutral-900 underline">
+                  Assessments (create and tag topics with marks)
+                </Link>
+              </li>
+              <li>
                 <Link href="/admin/settings" className="font-medium text-neutral-900 underline">
                   Rules and settings (thresholds, assessment types, targets, history)
                 </Link>

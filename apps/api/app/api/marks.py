@@ -1,0 +1,80 @@
+"""Assessments created by the school and (later steps) the marks grid, publishing and CSV import. Teachers and admins; served under /api/v1 only.
+
+A teacher is limited to the classes, sections and subjects they are assigned to (see app/scope.py)."""
+from __future__ import annotations
+
+from datetime import date as Date
+from typing import List, Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+
+from app.deps import Ctx, get_session, staff_only
+from app.services import marks as svc
+
+router = APIRouter(prefix="/marks", tags=["marks"])
+
+
+def _guard(fn):
+    try:
+        return fn()
+    except svc.MarksError as e:
+        raise HTTPException(e.status, e.message)
+
+
+class TopicMarks(BaseModel):
+    topic_id: int
+    marks: float
+
+
+class AssessmentIn(BaseModel):
+    class_id: int
+    subject_id: int
+    type_id: int
+    title: str = Field(max_length=200)
+    date: Date
+    max_marks: float = Field(gt=0, le=1000)
+    sections: Optional[List[str]] = Field(None, description="section names; empty or missing = every section of the class")
+    topics: List[TopicMarks] = Field(description="topic marks; they must add up to max_marks")
+
+
+class AssessmentPatch(BaseModel):
+    title: Optional[str] = Field(None, max_length=200)
+    date: Optional[Date] = None
+    type_id: Optional[int] = None
+    max_marks: Optional[float] = Field(None, gt=0, le=1000)
+    topics: Optional[List[TopicMarks]] = None
+    sections: Optional[List[str]] = None
+
+
+@router.get("/assessments")
+def assessments(class_id: Optional[int] = None, subject_id: Optional[int] = None, status: Optional[str] = Query(None, pattern="^(draft|published)$"),
+                q: Optional[str] = None, page: int = Query(1, ge=1), page_size: int = Query(10, ge=1, le=100),
+                ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
+    return svc.list_assessments(session, ctx, class_id, subject_id, status, q, page, page_size)
+
+
+@router.get("/assessments/{assessment_id}")
+def assessment(assessment_id: int, ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
+    return _guard(lambda: svc.get_assessment(session, ctx, assessment_id))
+
+
+@router.post("/assessments", status_code=201)
+def create(b: AssessmentIn, ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
+    """Creates a DRAFT assessment and tags its topics with marks. Nothing counts until it is published."""
+    return _guard(lambda: svc.create_assessment(session, ctx, b.class_id, b.subject_id, b.type_id, b.title, b.date, b.max_marks, b.sections,
+                                                [(t.topic_id, t.marks) for t in b.topics]))
+
+
+@router.patch("/assessments/{assessment_id}")
+def update(assessment_id: int, b: AssessmentPatch, ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
+    given = b.model_fields_set
+    return _guard(lambda: svc.update_assessment(session, ctx, assessment_id, b.title, b.date, b.type_id, b.max_marks,
+                                                None if b.topics is None else [(t.topic_id, t.marks) for t in b.topics], b.sections, "sections" in given))
+
+
+@router.delete("/assessments/{assessment_id}")
+def delete(assessment_id: int, ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
+    _guard(lambda: svc.delete_assessment(session, ctx, assessment_id))
+    return dict(deleted=assessment_id)

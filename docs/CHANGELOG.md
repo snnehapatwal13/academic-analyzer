@@ -8,6 +8,14 @@ Test counts are the totals reported at the time of each commit.
 
 ## Unreleased
 
+### M4 step 1: create assessments and tag topics with marks
+- **Schema:** `assessment` gains `status` (draft / published), `sections`, `created_by`, `published_at`, `published_by` (Alembic `0007`). Everything that existed becomes published; scheduled assessments that never got marks become drafts.
+- **API** (`/api/v1/marks/assessments`, teachers and admins): list (class, subject, status, search, paging), read, create, edit, delete.
+- **Rules:** a draft writes no scores, so the analytics never see it. The tagged topics must belong to the subject, be active, be unique, have marks above zero, and add up exactly to the maximum marks. The final exam type and the loop's reassessments cannot be created here. Only drafts can be edited or deleted; ERP assessments are read-only. A teacher may create or edit only for a class, section and subject they are assigned to (a subject-less assignment covers every subject; a section-limited one covers only that section; a whole-class assessment needs a whole-class assignment), and sees only assessments that overlap what they teach.
+- **Web:** `AssessmentsManager` at `/teacher/assessments` and `/admin/assessments`: list with filters and paging, a create/edit form with a live "tagged X of Y marks" counter, and options limited to what the teacher teaches.
+- The old admin-only `/assessments` endpoint now also saves drafts, so the prototype UI keeps working.
+- Next: M4 step 2, the marks grid.
+
 ### M3 step 1: students, enrolments and CSV import
 - **API** (`/api/v1/people`, staff read, school admin write): list students (filter by class, section, year, status; search; paging), add, edit, withdraw/restore, delete; CSV `preview` (saves nothing) and `commit` (saves the good rows, skips and reports the bad ones); CSV template download. No schema change.
 - **Rules:** admission number is unique per school and doubles as the ERP reference; a section must already exist for the class; a student is enrolled in one class per academic year; a student with marks, or with a student/parent login, cannot be deleted (withdraw instead); importing a known admission number updates rather than duplicates.
