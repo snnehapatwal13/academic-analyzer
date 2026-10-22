@@ -8,8 +8,6 @@ import { api } from '@/lib/api';
 const ROLES = [
   ['teacher', 'Teacher'],
   ['school_admin', 'School admin'],
-  ['student', 'Student'],
-  ['parent', 'Parent'],
 ];
 
 function InviteForm() {
@@ -27,7 +25,7 @@ function InviteForm() {
         email: f.get('email'),
         name: f.get('name'),
         role,
-        student_id: role === 'student' || role === 'parent' ? Number(f.get('student_id')) : null,
+        student_id: null,
       });
       setMsg({ ok: true, text: `Invitation sent to ${f.get('email')}. The link works once and expires in 7 days.` });
       (e.target as HTMLFormElement).reset();
@@ -40,8 +38,8 @@ function InviteForm() {
   const input = 'mt-1 block w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm font-normal';
   return (
     <section className="rounded-2xl border border-neutral-200 bg-white p-6">
-      <h2 className="text-sm font-semibold">Invite someone</h2>
-      <p className="mt-1 text-sm text-neutral-600">They get an email with a link to set their own password.</p>
+      <h2 className="text-sm font-semibold">Invite a teacher or administrator</h2>
+      <p className="mt-1 text-sm text-neutral-600">They get an email with a link to set their own password. Student and parent logins are managed on the Students page.</p>
       <form onSubmit={onSubmit} className="mt-4 grid gap-4 sm:grid-cols-2">
         <label className="text-sm font-medium">
           Name
@@ -61,13 +59,6 @@ function InviteForm() {
             ))}
           </select>
         </label>
-        {(role === 'student' || role === 'parent') && (
-          <label className="text-sm font-medium">
-            Student ID
-            <input name="student_id" type="number" min={1} required className={input} />
-            <span className="text-xs font-normal text-neutral-500">The student this account belongs to. A student picker arrives with M3.</span>
-          </label>
-        )}
         <div className="sm:col-span-2">
           {msg && (
             <p role={msg.ok ? 'status' : 'alert'} className={`mb-3 rounded-lg px-3 py-2 text-sm ${msg.ok ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-700'}`}>
@@ -108,6 +99,11 @@ export default function AdminHome() {
                 </Link>
               </li>
               <li>
+                <Link href="/admin/invitations" className="font-medium text-neutral-900 underline">
+                  Invite many students and parents at once (CSV)
+                </Link>
+              </li>
+              <li>
                 <Link href="/admin/teachers" className="font-medium text-neutral-900 underline">
                   Teachers and their class assignments
                 </Link>
@@ -120,7 +116,7 @@ export default function AdminHome() {
             </ul>
           </section>
           <InviteForm />
-          <ComingSoon items={['Parent links and bulk invitations (M3, next step)', 'Thresholds, rules, audit log (M8)']} />
+          <ComingSoon items={['Scoped views: teachers see assigned classes, parents see their children (M3, last step)', 'Thresholds, rules, audit log (M8)']} />
         </div>
       )}
     </RoleShell>

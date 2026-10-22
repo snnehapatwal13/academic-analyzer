@@ -337,6 +337,7 @@ class Invitation(TenantMixin, Base):
     name: Mapped[str] = mapped_column(String(200))
     role: Mapped[str] = mapped_column(String(20))
     student_id: Mapped[Optional[int]] = _fk("student.student_id", nullable=True)   # student login, or the child a parent is invited for
+    relationship: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)   # parent invitations: mother / father / guardian / other
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     invited_by: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime)

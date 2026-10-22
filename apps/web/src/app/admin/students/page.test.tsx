@@ -118,3 +118,60 @@ it('edits a student inline', async () => {
   const patch = spy.mock.calls.find((c) => String(c[0]).endsWith('/people/students/1'))!;
   expect(JSON.parse((patch[1] as RequestInit).body as string)).toEqual({ name: 'Asha V', admission_no: 'A1' });
 });
+
+const access = (extra = {}) => ({
+  student: { student_id: 1, name: 'Asha Verma', admission_no: 'A1' },
+  student_login: { status: 'none', name: null, email: null },
+  student_invitation_id: null,
+  guardians: [{ guardian_id: 4, name: 'Rita Verma', email: 'rita@p.test', relationship: 'mother' }],
+  pending_parents: [{ invitation_id: 9, name: 'Sam', email: 'sam@p.test', relationship: 'father', expires_at: '2026-10-30T10:00:00' }],
+  ...extra,
+});
+
+it('access panel: shows parents and waiting invitations, links a parent and says when no email was needed', async () => {
+  const spy = mockApi((url, init) => {
+    if (url.endsWith('/students/1/access')) return respond(200, access());
+    if (init?.method === 'POST' && url.endsWith('/students/1/guardians')) return respond(201, { invited: false, linked: true, email: 'rita@p.test' });
+    return undefined;
+  });
+  renderWithClient(<StudentsPage />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Access for Asha Verma' }));
+  expect(await screen.findByText(/Rita Verma/)).toBeInTheDocument();
+  expect(screen.getByText(/invitation waiting/)).toHaveTextContent('Sam');
+  await userEvent.type(screen.getByLabelText('Parent email for Asha Verma'), 'new@p.test');
+  await userEvent.type(screen.getByLabelText('Parent name for Asha Verma'), 'New Parent');
+  await userEvent.click(screen.getByRole('button', { name: 'Add parent' }));
+  expect(await screen.findByRole('status')).toHaveTextContent('no email was needed');
+  const post = spy.mock.calls.find((c) => String(c[0]).endsWith('/students/1/guardians'))!;
+  expect(JSON.parse((post[1] as RequestInit).body as string)).toEqual({ email: 'new@p.test', name: 'New Parent', relationship: 'mother' });
+});
+
+it('access panel: invites a student login, and unlinks a parent after confirming', async () => {
+  vi.spyOn(window, 'confirm').mockReturnValue(true);
+  const spy = mockApi((url, init) => {
+    if (url.endsWith('/students/1/access')) return respond(200, access());
+    if (init?.method === 'POST' && url.endsWith('/students/1/login')) return respond(201, {});
+    if (init?.method === 'DELETE') return respond(200, {});
+    return undefined;
+  });
+  renderWithClient(<StudentsPage />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Access for Asha Verma' }));
+  await userEvent.type(await screen.findByLabelText('Student login email for Asha Verma'), 'asha@k.test');
+  await userEvent.click(screen.getByRole('button', { name: 'Invite' }));
+  await waitFor(() => expect(spy.mock.calls.some((c) => String(c[0]).endsWith('/students/1/login'))).toBe(true));
+  await userEvent.click(screen.getByRole('button', { name: 'Unlink Rita Verma' }));
+  await waitFor(() => expect(spy.mock.calls.some((c) => String(c[0]).includes('/people/guardians/4'))).toBe(true));
+});
+
+it('access panel: shows the server message when a student already has a login', async () => {
+  mockApi((url, init) => {
+    if (url.endsWith('/students/1/access')) return respond(200, access({ student_login: { status: 'active', name: 'Asha', email: 'asha@k.test' } }));
+    if (init?.method === 'DELETE') return respond(404, { detail: 'No waiting invitation found.' });
+    return undefined;
+  });
+  renderWithClient(<StudentsPage />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Access for Asha Verma' }));
+  expect(await screen.findByText('Has a login')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Cancel invitation for Sam' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('No waiting invitation');
+});

@@ -24,6 +24,14 @@ Test counts are the totals reported at the time of each commit.
 - Not yet: nothing restricts what a teacher can see by assignment. That comes in step 4 ("a teacher sees only assigned classes").
 - Next: M3 step 3, parent links and bulk invitations.
 
+### M3 step 3: student logins, parents and bulk invitations
+- **Schema:** `invitation.relationship` (Alembic `0006`) so a parent link keeps "mother / father / guardian / other".
+- **API** (`/api/v1/people`, school admin): `GET students/{id}/access` (student login status, linked parents, invitations waiting), `POST students/{id}/login`, `POST students/{id}/guardians`, `DELETE guardians/{id}`, `DELETE invitations/{id}`, and a CSV flow `invitations/import/preview` then `invitations/import/send` (template at `invitations/template`; up to 500 rows).
+- **Rules:** a student has at most one login or one waiting invitation. A parent already in the school is linked at once with no email, otherwise invited. Unlinking never deletes the account. Preview sends nothing; send skips and reports bad rows.
+- **Invitation fixes (found while designing this):** a parent can now be invited for a second child (it used to answer "already has the parent role"); a second invitation for another child no longer cancels the first (only the same person, role and student are replaced); the email says "parent of <child>"; accepting keeps the relationship.
+- **Web:** an Access panel on every row of the Students page; `/admin/invitations` for the bulk CSV flow; the admin home invite form is now for teachers and administrators only (students and parents are handled per student, no more typing raw student IDs).
+- Not yet: nothing restricts what a teacher sees by assignment (step 4).
+
 ### Fix found by running the real app: write requests took 5 seconds
 - With a file-based SQLite database, the audit middleware's write waited for the request's own commit, which could only happen after the middleware returned. Every write request stalled until SQLite's 5 s lock timeout and lost its audit row. The audit row is now written as a background task after the response is sent (6 ms per write). `tests/test_audit_file_db.py` reproduces it on a file database; the other tests write the row inline (`audit_middleware.INLINE`) because their in-memory database is a single shared connection.
 

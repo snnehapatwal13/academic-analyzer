@@ -165,7 +165,8 @@ def switch_school(session: Session, user: User, raw_refresh: Optional[str], scho
 
 
 # ------------------------------------------------------------------ invitations
-def invite(session: Session, school_id: int, inviter: Optional[User], email: str, name: str, role: str, student_id: Optional[int] = None) -> Tuple[Invitation, str]:
+def invite(session: Session, school_id: int, inviter: Optional[User], email: str, name: str, role: str, student_id: Optional[int] = None,
+           relationship: Optional[str] = None) -> Tuple[Invitation, str]:
     if role not in ROLES:
         raise AuthError(422, "Role must be one of: %s." % ", ".join(ROLES))
     email = sec.normalise_email(email)
@@ -174,6 +175,7 @@ def invite(session: Session, school_id: int, inviter: Optional[User], email: str
     school = session.get(School, school_id)
     if school is None:
         raise AuthError(404, "School not found.")
+    stu = None
     if role in ("student", "parent"):
         if student_id is None:
             raise AuthError(422, "Choose the student this %s account belongs to." % role)
@@ -183,20 +185,25 @@ def invite(session: Session, school_id: int, inviter: Optional[User], email: str
     else:
         student_id = None
     existing = session.scalar(select(User).where(User.email == email))
-    if existing and session.scalar(select(Membership).where(Membership.user_id == existing.user_id, Membership.school_id == school_id, Membership.role == role)):
+    has_role = existing and session.scalar(select(Membership).where(Membership.user_id == existing.user_id, Membership.school_id == school_id, Membership.role == role))
+    if has_role and role != "parent":
         raise AuthError(409, "%s already has the %s role in this school." % (email, ROLE_LABEL[role]))
-    # a newer invitation replaces any open one for the same person and role
-    session.execute(update(Invitation).where(Invitation.school_id == school_id, Invitation.email == email, Invitation.role == role,
+    if has_role and session.scalar(select(Guardian).where(Guardian.user_id == existing.user_id, Guardian.student_id == student_id)):
+        raise AuthError(409, "%s is already linked to this student as a parent." % email)       # a parent may be invited again for ANOTHER child
+    # a newer invitation replaces an open one for the same person, role and student (a parent invited for two children keeps both)
+    same_student = Invitation.student_id == student_id if student_id is not None else Invitation.student_id.is_(None)
+    session.execute(update(Invitation).where(Invitation.school_id == school_id, Invitation.email == email, Invitation.role == role, same_student,
                                              Invitation.accepted_at.is_(None), Invitation.revoked_at.is_(None)).values(revoked_at=_now()))
     raw = sec.new_token()
     inv = Invitation(school_id=school_id, email=email, name=name.strip() or email, role=role, student_id=student_id, token_hash=sec.hash_token(raw),
-                     invited_by=inviter.user_id if inviter else None, expires_at=_now() + timedelta(days=sec.INVITE_DAYS))
+                     invited_by=inviter.user_id if inviter else None, relationship=relationship, expires_at=_now() + timedelta(days=sec.INVITE_DAYS))
     session.add(inv)
     session.flush()
     link = "%s/invite/%s" % (mailer.web_url(), raw)
+    who = ROLE_LABEL[role] + (" of %s" % stu.name if role == "parent" else "")
     mailer.send(email, "You are invited to %s on Academic Intelligence" % school.name,
                 "Hello %s,\n\nYou have been invited to %s as a %s.\nSet your password and sign in here (the link works once and expires in %d days):\n\n%s\n\n"
-                "If you were not expecting this, ignore this email.\n" % (inv.name, school.name, ROLE_LABEL[role], sec.INVITE_DAYS, link))
+                "If you were not expecting this, ignore this email.\n" % (inv.name, school.name, who, sec.INVITE_DAYS, link))
     audit(session, "invitation.sent", inviter, school_id, 201, {"email": email, "role": role})
     return inv, raw
 
@@ -241,7 +248,7 @@ def accept_invitation(session: Session, raw: str, password: Optional[str], devic
     else:
         m.status = "active"
     if inv.role == "parent" and inv.student_id and not session.scalar(select(Guardian).where(Guardian.user_id == user.user_id, Guardian.student_id == inv.student_id)):
-        session.add(Guardian(school_id=inv.school_id, user_id=user.user_id, student_id=inv.student_id))
+        session.add(Guardian(school_id=inv.school_id, user_id=user.user_id, student_id=inv.student_id, relationship=inv.relationship))
     inv.accepted_at = _now()
     session.flush()
     audit(session, "invitation.accepted", user, inv.school_id, 200, {"role": inv.role})

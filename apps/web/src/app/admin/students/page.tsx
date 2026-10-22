@@ -232,6 +232,96 @@ function ImportWizard() {
   );
 }
 
+// ------------------------------------------------------------- access panel
+interface Access {
+  student: { student_id: number; name: string; admission_no: string | null };
+  student_login: { status: 'none' | 'invited' | 'active' | 'disabled'; name: string | null; email: string | null };
+  student_invitation_id: number | null;
+  guardians: { guardian_id: number; name: string; email: string; relationship: string | null }[];
+  pending_parents: { invitation_id: number; name: string; email: string; relationship: string | null; expires_at: string }[];
+}
+const RELATIONS = ['mother', 'father', 'guardian', 'other'];
+
+function AccessPanel({ studentId }: { studentId: number }) {
+  const qc = useQueryClient();
+  const q = useQuery<Access>({ queryKey: ['people', 'access', studentId], queryFn: () => api('GET', `/people/students/${studentId}/access`) });
+  const refresh = () => qc.invalidateQueries({ queryKey: ['people', 'access', studentId] });
+  const inviteStudent = useMutation({ mutationFn: (v: { email: string; name: string }) => api('POST', `/people/students/${studentId}/login`, v), onSuccess: refresh });
+  const addParent = useMutation({
+    mutationFn: (v: { email: string; name: string; relationship: string }) => api<{ linked: boolean }>('POST', `/people/students/${studentId}/guardians`, v),
+    onSuccess: refresh,
+  });
+  const unlink = useMutation({ mutationFn: (id: number) => api('DELETE', `/people/guardians/${id}`), onSuccess: refresh });
+  const cancel = useMutation({ mutationFn: (id: number) => api('DELETE', `/people/invitations/${id}`), onSuccess: refresh });
+  const err = inviteStudent.error ?? addParent.error ?? unlink.error ?? cancel.error;
+
+  if (q.isError) return <ErrorNote error={q.error} />;
+  if (!q.data) return <p className="text-sm text-neutral-500">Loading…</p>;
+  const { student_login: login, guardians, pending_parents: waiting } = q.data;
+
+  function onStudent(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const f = new FormData(form);
+    inviteStudent.mutate({ email: String(f.get('email')), name: '' }, { onSuccess: () => form.reset() });
+  }
+  function onParent(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const f = new FormData(form);
+    addParent.mutate({ email: String(f.get('email')), name: String(f.get('name')), relationship: String(f.get('relationship')) }, { onSuccess: () => form.reset() });
+  }
+  return (
+    <div className="grid gap-5 bg-neutral-50 px-4 py-4 text-sm sm:grid-cols-2">
+      <div>
+        <p className="text-xs font-semibold uppercase text-neutral-500">Student login</p>
+        {login.status === 'none' ? (
+          <form onSubmit={onStudent} className="mt-2 flex gap-2">
+            <input name="email" type="email" required placeholder="student@email" aria-label={`Student login email for ${q.data.student.name}`} className={`${input} w-56`} />
+            <button className={small}>Invite</button>
+          </form>
+        ) : (
+          <p className="mt-2">
+            {login.status === 'active' ? <span className="font-semibold text-green-700">Has a login</span> : login.status === 'invited' ? <span className="font-semibold text-amber-700">Invitation waiting</span> : 'Login disabled'}
+            {login.email && <span className="text-neutral-600"> · {login.email}</span>}
+            {login.status === 'invited' && q.data.student_invitation_id && (
+              <button className={`${small} ml-2`} aria-label="Cancel student invitation" onClick={() => cancel.mutate(q.data.student_invitation_id as number)}>Cancel</button>
+            )}
+          </p>
+        )}
+      </div>
+      <div>
+        <p className="text-xs font-semibold uppercase text-neutral-500">Parents</p>
+        {guardians.length === 0 && waiting.length === 0 && <p className="mt-2 text-neutral-500">No parent linked yet.</p>}
+        <ul className="mt-2 space-y-1">
+          {guardians.map((g) => (
+            <li key={g.guardian_id}>
+              {g.name} <span className="text-neutral-500">· {g.relationship ?? 'guardian'} · {g.email}</span>
+              <button className={`${small} ml-2`} aria-label={`Unlink ${g.name}`} onClick={() => window.confirm(`Unlink ${g.name} from ${q.data.student.name}? Their account stays.`) && unlink.mutate(g.guardian_id)}>Unlink</button>
+            </li>
+          ))}
+          {waiting.map((p) => (
+            <li key={p.invitation_id} className="text-amber-800">
+              {p.name} <span className="text-neutral-500">· {p.relationship ?? 'guardian'} · {p.email}</span> · invitation waiting
+              <button className={`${small} ml-2`} aria-label={`Cancel invitation for ${p.name}`} onClick={() => cancel.mutate(p.invitation_id)}>Cancel</button>
+            </li>
+          ))}
+        </ul>
+        <form onSubmit={onParent} className="mt-3 flex flex-wrap gap-2">
+          <input name="name" placeholder="Parent's name" aria-label={`Parent name for ${q.data.student.name}`} className={`${input} w-40`} />
+          <input name="email" type="email" required placeholder="parent@email" aria-label={`Parent email for ${q.data.student.name}`} className={`${input} w-48`} />
+          <select name="relationship" aria-label="Relationship" className={input} defaultValue="mother">
+            {RELATIONS.map((r) => <option key={r} value={r}>{r}</option>)}
+          </select>
+          <button className={small}>Add parent</button>
+        </form>
+        {addParent.isSuccess && <p role="status" className="mt-2 text-green-700">{addParent.data?.linked ? 'Linked. This parent already has an account, so no email was needed.' : 'Invitation sent.'}</p>}
+      </div>
+      <div className="sm:col-span-2"><ErrorNote error={err} /></div>
+    </div>
+  );
+}
+
 // ------------------------------------------------------------------- list
 function StudentsTable({ classes }: { classes: ClassRow[] }) {
   const [classId, setClassId] = useState<number | null>(null);
@@ -240,6 +330,7 @@ function StudentsTable({ classes }: { classes: ClassRow[] }) {
   const [term, setTerm] = useState('');
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<number | null>(null);
+  const [accessFor, setAccessFor] = useState<number | null>(null);
   const sections = useSections(classId);
   const list = useQuery<StudentList>({
     queryKey: ['people', 'students', classId, section, status, term, page],
@@ -301,8 +392,8 @@ function StudentsTable({ classes }: { classes: ClassRow[] }) {
             <tr><th className="py-2 pr-3">Admission no.</th><th className="pr-3">Name</th><th className="pr-3">Class</th><th className="pr-3">Section</th><th className="pr-3">Status</th><th /></tr>
           </thead>
           <tbody>
-            {list.data?.items.map((r) =>
-              editing === r.enrolment_id ? (
+            {list.data?.items.flatMap((r) =>
+              editing === r.enrolment_id ? [(
                 <tr key={r.enrolment_id} className="border-t border-neutral-100 bg-neutral-50">
                   <td colSpan={6} className="py-2">
                     <form onSubmit={(e) => save(e, r)} className="flex flex-wrap items-center gap-2">
@@ -314,7 +405,7 @@ function StudentsTable({ classes }: { classes: ClassRow[] }) {
                     </form>
                   </td>
                 </tr>
-              ) : (
+              )] : [(
                 <tr key={r.enrolment_id} className={`border-t border-neutral-100 ${r.status === 'withdrawn' ? 'text-neutral-400' : ''}`}>
                   <td className="py-2 pr-3">{r.admission_no ?? '—'}</td>
                   <td className="pr-3 font-medium">{r.name}</td>
@@ -322,6 +413,7 @@ function StudentsTable({ classes }: { classes: ClassRow[] }) {
                   <td className="pr-3">{r.section ?? '—'}</td>
                   <td className="pr-3">{r.status}</td>
                   <td className="flex justify-end gap-2 py-2">
+                    <button className={small} aria-label={`Access for ${r.name}`} onClick={() => setAccessFor(accessFor === r.student_id ? null : r.student_id)}>Access</button>
                     <button className={small} aria-label={`Edit ${r.name}`} onClick={() => setEditing(r.enrolment_id)}>Edit</button>
                     {r.status === 'active' ? (
                       <button className={small} aria-label={`Withdraw ${r.name}`} onClick={() => window.confirm(`Withdraw ${r.name}? Their history is kept.`) && setStatusFor.mutate({ id: r.enrolment_id, status: 'withdrawn' })}>Withdraw</button>
@@ -331,7 +423,11 @@ function StudentsTable({ classes }: { classes: ClassRow[] }) {
                     <button className={small} aria-label={`Delete ${r.name}`} onClick={() => window.confirm(`Delete ${r.name}? This cannot be undone.`) && remove.mutate(r.student_id)}>Delete</button>
                   </td>
                 </tr>
-              ),
+              ), accessFor === r.student_id ? (
+                <tr key={`${r.enrolment_id}-access`}>
+                  <td colSpan={6}><AccessPanel studentId={r.student_id} /></td>
+                </tr>
+              ) : null],
             )}
           </tbody>
         </table>

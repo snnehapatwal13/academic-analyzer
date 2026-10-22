@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.deps import Ctx, admin_only, get_session, staff_only
 from app.services import assignments as asg
+from app.services import family as fam
 from app.services import people as svc
 
 router = APIRouter(prefix="/people", tags=["people"])
@@ -138,3 +139,75 @@ def remove_assignment(assignment_id: int, ctx: Ctx = Depends(admin_only), sessio
 def my_assignments(ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
     """The signed-in teacher's own classes, sections and subjects."""
     return asg.my_assignments(session, ctx.school_id, ctx.user_id) if ctx.user_id else []
+
+
+# ----------------------------------------------- student logins, parents, bulk invites
+def _guard_fam(fn):
+    try:
+        return fn()
+    except fam.FamilyError as e:
+        raise HTTPException(e.status, e.message)
+
+
+def _inviter(ctx: Ctx, session: Session):
+    from app.models import User
+    return session.get(User, ctx.user_id) if ctx.user_id else None
+
+
+@router.get("/students/{student_id}/access")
+def student_access(student_id: int, ctx: Ctx = Depends(admin_only), session: Session = Depends(get_session)):
+    """The student's login status, linked parents, and invitations still waiting."""
+    return _guard_fam(lambda: fam.access(session, ctx.school_id, student_id))
+
+
+class LoginInviteIn(BaseModel):
+    email: str = Field(max_length=254)
+    name: str = Field("", max_length=200)
+
+
+@router.post("/students/{student_id}/login", status_code=201)
+def invite_student(student_id: int, b: LoginInviteIn, ctx: Ctx = Depends(admin_only), session: Session = Depends(get_session)):
+    return _guard_fam(lambda: fam.invite_student_login(session, ctx.school_id, _inviter(ctx, session), student_id, b.email, b.name))
+
+
+class GuardianIn(BaseModel):
+    email: str = Field(max_length=254)
+    name: str = Field("", max_length=200)
+    relationship: Optional[str] = Field(None, max_length=30, description="mother, father, guardian or other")
+
+
+@router.post("/students/{student_id}/guardians", status_code=201)
+def add_guardian(student_id: int, b: GuardianIn, ctx: Ctx = Depends(admin_only), session: Session = Depends(get_session)):
+    """Links a parent to the student. Someone who is already a parent in this school is linked at once; anyone else is invited."""
+    return _guard_fam(lambda: fam.add_guardian(session, ctx.school_id, _inviter(ctx, session), student_id, b.email, b.name, b.relationship))
+
+
+@router.delete("/guardians/{guardian_id}")
+def remove_guardian(guardian_id: int, ctx: Ctx = Depends(admin_only), session: Session = Depends(get_session)):
+    _guard_fam(lambda: fam.remove_guardian(session, ctx.school_id, guardian_id))
+    return dict(deleted=guardian_id)
+
+
+@router.delete("/invitations/{invitation_id}")
+def cancel_invitation(invitation_id: int, ctx: Ctx = Depends(admin_only), session: Session = Depends(get_session)):
+    _guard_fam(lambda: fam.revoke_invitation(session, ctx.school_id, invitation_id))
+    return dict(cancelled=invitation_id)
+
+
+@router.get("/invitations/template", response_class=PlainTextResponse)
+def invitations_template(ctx: Ctx = Depends(admin_only)):
+    return PlainTextResponse(fam.TEMPLATE, media_type="text/csv", headers={"Content-Disposition": 'attachment; filename="invitations-template.csv"'})
+
+
+@router.post("/invitations/import/preview")
+def invitations_preview(b: ImportIn, ctx: Ctx = Depends(admin_only), session: Session = Depends(get_session)):
+    """Checks every row and sends nothing."""
+    out = _guard_fam(lambda: fam.run_bulk(session, ctx.school_id, _inviter(ctx, session), b.csv, send=False))
+    session.rollback()
+    return out
+
+
+@router.post("/invitations/import/send")
+def invitations_send(b: ImportIn, ctx: Ctx = Depends(admin_only), session: Session = Depends(get_session)):
+    """Sends an invitation (or links an existing parent) for every valid row; invalid rows are skipped and reported."""
+    return _guard_fam(lambda: fam.run_bulk(session, ctx.school_id, _inviter(ctx, session), b.csv, send=True))
