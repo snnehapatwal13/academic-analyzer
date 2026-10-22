@@ -181,7 +181,7 @@ Shared shell: sidebar by role, class + section selector (teacher/admin), school 
 - [x] 3.1 Students & enrolments (class + section + year), bulk CSV import with row-level error report
 - [x] 3.2 Teacher assignments (class, section, subject); class-teacher flag
 - [x] 3.3 Guardians: link parent accounts to students; invitations for students/parents (bulk)
-- [ ] 3.4 Admin UI: people pages, import wizard (upload → preview → errors → commit)
+- [x] 3.4 Admin UI: people pages, import wizard (upload → preview → errors → commit)
 - Check: import 300 students from CSV; a teacher sees only assigned classes; a parent sees only linked children
 
 ### M4 — Assessments and marks capture (FR-02 part 2, FR-03, FR-04)

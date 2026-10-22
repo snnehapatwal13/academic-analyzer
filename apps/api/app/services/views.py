@@ -3,7 +3,7 @@ numbers with the same engines so it always agrees with what the pipeline stores 
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Dict, List, Optional
+from typing import Dict, Iterable, List, Optional, Set
 
 import pandas as pd
 from sqlalchemy import func, select
@@ -176,17 +176,21 @@ def student_detail(session: Session, school_id: int, student_id: int) -> dict:
                             rule_id=r.action_type, action=rules[r.action_type].action if r.action_type in rules else None) for i, r in ivs])
 
 
-def class_students(session: Session, school_id: int, class_id: int) -> List[Student]:
-    return list(session.scalars(select(Student).join(Enrolment, Enrolment.student_id == Student.student_id)
-                                .where(Student.school_id == school_id, Enrolment.class_id == class_id, Enrolment.status == "active").order_by(Student.student_id)))
+def class_students(session: Session, school_id: int, class_id: int, only: Optional[Set[int]] = None) -> List[Student]:
+    """Active students of a class. `only` limits them to the ones the caller may see (None = everyone)."""
+    stmt = (select(Student).join(Enrolment, Enrolment.student_id == Student.student_id)
+            .where(Student.school_id == school_id, Enrolment.class_id == class_id, Enrolment.status == "active").order_by(Student.student_id))
+    if only is not None:
+        stmt = stmt.where(Student.student_id.in_(only)) if only else stmt.where(Student.student_id == -1)
+    return list(session.scalars(stmt))
 
 
-def risk_queue(session: Session, school_id: int, class_id: int, subject_id: Optional[int] = None) -> List[dict]:
+def risk_queue(session: Session, school_id: int, class_id: int, subject_id: Optional[int] = None, only: Optional[Set[int]] = None) -> List[dict]:
     _, settings = load_config(session, school_id)
     sub_names = {s.subject_id: s.name for s in session.scalars(select(Subject).where(Subject.school_id == school_id))}
     topic_names = {t.topic_id: t.name for t in session.scalars(select(Topic).where(Topic.school_id == school_id))}
     out = []
-    for stu in class_students(session, school_id, class_id):
+    for stu in class_students(session, school_id, class_id, only):
         preds = latest_predictions(session, school_id, stu.student_id)
         pr = preds.get(subject_id)
         if pr is None:
@@ -204,11 +208,11 @@ def risk_queue(session: Session, school_id: int, class_id: int, subject_id: Opti
     return sorted(out, key=lambda r: (RISK_ORDER[r["risk"]], -r["gap_to_target"]))
 
 
-def topic_heatmap(session: Session, school_id: int, class_id: int, subject_id: int) -> dict:
+def topic_heatmap(session: Session, school_id: int, class_id: int, subject_id: int, only: Optional[Set[int]] = None) -> dict:
     topics = [(t, d) for t, d in session.execute(select(Topic, Domain).join(Domain, Domain.domain_id == Topic.domain_id)
                                                  .where(Topic.school_id == school_id, Domain.subject_id == subject_id).order_by(Domain.display_order, Topic.topic_id))]
     rows = []
-    for stu in class_students(session, school_id, class_id):
+    for stu in class_students(session, school_id, class_id, only):
         recs = {r["ref"]: r for r in performance_json(session, school_id, stu.student_id, "topic")}
         rows.append(dict(student_id=stu.student_id, name=stu.name, admission_no=stu.admission_no,
                          cells=[None if t.topic_id not in recs else dict(pct=recs[t.topic_id]["pct"], band=recs[t.topic_id]["band"], provisional=recs[t.topic_id]["provisional"],
@@ -216,8 +220,8 @@ def topic_heatmap(session: Session, school_id: int, class_id: int, subject_id: i
     return dict(subject_id=subject_id, topics=[dict(id=t.topic_id, name=t.name, domain=d.name, exam_weight=t.exam_weight) for t, d in topics], students=rows)
 
 
-def class_summary(session: Session, school_id: int, class_id: int) -> dict:
-    stus = class_students(session, school_id, class_id)
+def class_summary(session: Session, school_id: int, class_id: int, only: Optional[Set[int]] = None) -> dict:
+    stus = class_students(session, school_id, class_id, only)
     overall = {s.student_id: latest_predictions(session, school_id, s.student_id).get(None) for s in stus}
     risks = [p.risk for p in overall.values() if p]
     ivs = session.scalars(select(Intervention).where(Intervention.school_id == school_id, Intervention.student_id.in_([s.student_id for s in stus]))).all() if stus else []
@@ -284,13 +288,15 @@ def interventions_json(session: Session, school_id: int, student_ids: Optional[L
             for i, r, s, t, d in session.execute(q.order_by(Intervention.intervention_id))]
 
 
-def requests_json(session: Session, school_id: int, student_id: Optional[int] = None) -> List[dict]:
+def requests_json(session: Session, school_id: int, student_id: Optional[int] = None, student_ids: Optional[Iterable[int]] = None) -> List[dict]:
     from app.models import StudentRequest
     q = (select(StudentRequest, Student, Topic, Domain).join(Student, Student.student_id == StudentRequest.student_id)
          .join(Topic, Topic.topic_id == StudentRequest.topic_id).join(Domain, Domain.domain_id == Topic.domain_id)
          .where(StudentRequest.school_id == school_id))
     if student_id is not None:
         q = q.where(StudentRequest.student_id == student_id)
+    if student_ids is not None:
+        q = q.where(StudentRequest.student_id.in_(list(student_ids)))
     return [dict(id=r.request_id, student_id=r.student_id, student=s.name, topic_id=r.topic_id, topic=t.name, subject_id=d.subject_id, kind=r.kind,
                  message=r.message, status=r.status, reason=r.reason, created=iso(r.created_at.date()), decided=iso(r.decided_at))
             for r, s, t, d in session.execute(q.order_by(StudentRequest.request_id))]
@@ -315,14 +321,14 @@ def demo_today(session: Session, school_id: int, class_id: int) -> str:
     return iso((last or datetime.utcnow().date()) + timedelta(days=2))
 
 
-def class_bundle(session: Session, school_id: int, class_id: int) -> dict:
-    stus = class_students(session, school_id, class_id)
+def class_bundle(session: Session, school_id: int, class_id: int, only: Optional[Set[int]] = None) -> dict:
+    stus = class_students(session, school_id, class_id, only)
     c = session.get(Class, class_id)
     from app.services.jobs import get_runner
     return dict(**{"class": dict(id=c.class_id, grade=c.grade, academic_year=c.academic_year)}, today=demo_today(session, school_id, class_id),
                 config=config_json(session, school_id), types=types_json(session, school_id), structure=structure_json(session, school_id, class_id),
                 assessments=assessments_json(session, school_id, class_id), students=[student_detail(session, school_id, s.student_id) for s in stus],
-                interventions=interventions_json(session, school_id, [s.student_id for s in stus]), requests=requests_json(session, school_id),
+                interventions=interventions_json(session, school_id, [s.student_id for s in stus]), requests=requests_json(session, school_id, student_ids=[x.student_id for x in stus]),
                 jobs=get_runner().recent(school_id), last_recompute=iso(session.scalar(select(func.max(PredictionRecord.as_of)).where(PredictionRecord.school_id == school_id))))
 
 

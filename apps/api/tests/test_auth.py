@@ -311,7 +311,8 @@ def test_one_person_in_two_schools_can_switch(env):
     assert login(c, "teacher@greenfield.test", PW).status_code == 200 and c.get("/api/v1/auth/me").json()["school_id"] == 1   # first school by default
     sw = c.post("/api/v1/auth/switch-school", json={"school_id": 2}, headers=CSRF)
     assert sw.status_code == 200 and sw.json()["school"] == "Lakeview School"
-    assert c.get("/api/v1/students/21/predictions").status_code == 200           # now sees Lakeview
+    # now working in Lakeview: student 21 is in this school but the teacher has no assignment there (403, not 404); Greenfield's student is invisible (404)
+    assert c.get("/api/v1/students/21/predictions").status_code == 403
     assert c.get("/api/v1/students/11/predictions").status_code == 404
     assert c.post("/api/v1/auth/switch-school", json={"school_id": 99}, headers=CSRF).status_code == 403
 

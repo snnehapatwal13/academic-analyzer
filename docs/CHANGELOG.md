@@ -32,6 +32,15 @@ Test counts are the totals reported at the time of each commit.
 - **Web:** an Access panel on every row of the Students page; `/admin/invitations` for the bulk CSV flow; the admin home invite form is now for teachers and administrators only (students and parents are handled per student, no more typing raw student IDs).
 - Not yet: nothing restricts what a teacher sees by assignment (step 4).
 
+### M3 step 4: who may see what (M3 complete in code)
+- **New `app/scope.py`:** one place that answers "which classes and students may this person see?". Admins (and the legacy header stub) are unrestricted. A teacher sees the classes they are assigned to; if every assignment they hold in a class is limited to certain sections they see only those sections' students; a teacher with no assignments sees nothing. Subject narrowing applies to marks entry (M4), not to viewing.
+- **Applied to:** class list and summary, risk queue, heatmap, class and student bundles, student report, performance and predictions, what-if, student targets, interventions (list, assign, update), student requests (list, decide), class structure, assessments, curriculum tree, sections, settings targets, the people list, and recompute (a teacher may recompute only named students of theirs; the whole school is for admins).
+- **Privacy bug fixed:** a parent with two or more children and no child selected received every student request in the school. Parents now get only their own children's requests.
+- **Other school's student:** a teacher asking for one now gets 404 (not 403), so nothing hints that the student exists.
+- **Web:** the teacher home now lists the teacher's assigned classes (with what they teach and which sections) and the students of each.
+- **Seed:** the demo teacher is assigned to both classes. On an existing database a teacher with no assignments sees nothing until an admin assigns them on the Teachers page (or re-run `make seed`).
+- Three older tests were updated on purpose: unassigned teachers can no longer open class data.
+
 ### Fix found by running the real app: write requests took 5 seconds
 - With a file-based SQLite database, the audit middleware's write waited for the request's own commit, which could only happen after the middleware returned. Every write request stalled until SQLite's 5 s lock timeout and lost its audit row. The audit row is now written as a background task after the response is sent (6 ms per write). `tests/test_audit_file_db.py` reproduces it on a file database; the other tests write the row inline (`audit_middleware.INLINE`) because their in-memory database is a single shared connection.
 

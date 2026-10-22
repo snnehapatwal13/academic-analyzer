@@ -12,7 +12,7 @@ from app import db as dbmod
 from app import security as sec
 from app.db import init_db
 from app.main import app
-from app.models import AnalyticsConfig, Assessment, AssessmentType, Class, Membership, School, Score, Student, Subject, Topic, User
+from app.models import AnalyticsConfig, Assessment, AssessmentType, Class, Membership, School, Score, Student, Subject, TeacherAssignment, Topic, User
 from app.services.board_templates import TEMPLATES, clone_template_to_school
 from app.services.jobs import JobRunner, set_runner
 
@@ -211,7 +211,12 @@ def test_roles_and_school_isolation(env):
     admin, teacher, other = client_as("admin@g.test"), client_as("teacher@g.test"), client_as("admin@l.test")
     cid = class_id(env)
     m = tree(admin, cid)["Mathematics"]
-    assert teacher.get("%s/classes/%d" % (C, cid)).status_code == 200
+    assert teacher.get("%s/classes/%d" % (C, cid)).status_code == 403                          # a teacher with no assignment cannot open the class
+    with env() as s:
+        tid = s.scalar(select(User.user_id).where(User.email == "teacher@g.test"))
+        s.add(TeacherAssignment(school_id=1, user_id=tid, class_id=cid))
+        s.commit()
+    assert teacher.get("%s/classes/%d" % (C, cid)).status_code == 200                          # once assigned, they can read it
     assert teacher.post("%s/classes/%d/subjects" % (C, cid), json=dict(name="Art"), headers=H).status_code == 403
     assert teacher.put("%s/subjects/%d/weights" % (C, m["id"]), json=dict(weights={}), headers=H).status_code == 403
     assert TestClient(app).get("%s/classes/%d" % (C, cid)).status_code == 401

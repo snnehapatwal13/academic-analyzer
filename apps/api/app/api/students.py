@@ -8,7 +8,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import load_config
-from app.deps import Ctx, can_view_student, get_ctx, get_session
+from app.deps import Ctx, get_ctx, get_session
+from app.scope import require_student
 from app.engines.evidence import load_evidence, subject_features, summarize_topics
 from app.engines.performance import load_structure
 from app.engines.prediction import predict_subject
@@ -23,7 +24,7 @@ router = APIRouter(prefix="/students", tags=["students"])
 
 
 def _student(session: Session, ctx: Ctx, student_id: int) -> Student:
-    can_view_student(ctx, student_id)
+    require_student(session, ctx, student_id)
     s = session.get(Student, student_id)
     if s is None or s.school_id != ctx.school_id:
         raise HTTPException(404, "Student not found")

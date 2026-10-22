@@ -10,7 +10,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import RuleConfig, load_config
-from app.deps import Ctx, admin_only, can_view_student, get_ctx, get_session, staff_only
+from app.deps import Ctx, admin_only, get_ctx, get_session, staff_only
+from app.scope import allowed_student_ids, require_class, require_student
 from app.models import Class, Enrolment, Student
 from app.services import requests_svc, setup as svc, views
 from app.services.interventions import InterventionError
@@ -49,6 +50,7 @@ class WeightIn(BaseModel):
 
 @router.get("/structure")
 def structure(class_id: int, ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
+    require_class(session, ctx, class_id)
     return views.structure_json(session, ctx.school_id, class_id)
 
 
@@ -141,6 +143,7 @@ class AssessmentPatch(BaseModel):
 
 @router.get("/assessments")
 def assessments(class_id: int, ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
+    require_class(session, ctx, class_id)
     return views.assessments_json(session, ctx.school_id, class_id)
 
 
@@ -232,6 +235,7 @@ class TargetIn(BaseModel):
 @router.put("/students/{student_id}/target")
 def student_target(student_id: int, b: TargetIn, ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
     """A school-set target replaces the pass-mark rule for that student. Saved as a new config version."""
+    require_student(session, ctx, student_id)
     v = _guard(lambda: svc.set_student_target(session, ctx.school_id, student_id, b.target, ctx.user))
     session.commit()
     return dict(student_id=student_id, target=b.target, config_version=v, job_id=_recompute(ctx, "student target"))
@@ -258,11 +262,19 @@ def create_request(b: RequestIn, ctx: Ctx = Depends(get_ctx), session: Session =
 
 @router.get("/student-requests")
 def list_requests(ctx: Ctx = Depends(get_ctx), session: Session = Depends(get_session)):
-    return views.requests_json(session, ctx.school_id, None if ctx.is_staff else ctx.student_id)
+    if ctx.is_staff:
+        return views.requests_json(session, ctx.school_id, student_ids=allowed_student_ids(session, ctx))      # a teacher: their students only
+    if ctx.student_id is not None:
+        return views.requests_json(session, ctx.school_id, ctx.student_id)
+    return views.requests_json(session, ctx.school_id, student_ids=ctx.child_ids)                               # a parent with no child chosen: all her children, nobody else's
 
 
 @router.patch("/student-requests/{request_id}")
 def decide_request(request_id: int, b: DecisionIn, ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
+    from app.models import StudentRequest
+    req = session.get(StudentRequest, request_id)
+    if req is not None and req.school_id == ctx.school_id:
+        require_student(session, ctx, req.student_id)
     r = _guard(lambda: requests_svc.decide(session, ctx.school_id, request_id, b.action == "approve", ctx.user, b.reason))
     return dict(id=r.request_id, status=r.status)
 
@@ -274,12 +286,13 @@ def class_bundle(class_id: int, ctx: Ctx = Depends(staff_only), session: Session
     c = session.get(Class, class_id)
     if c is None or c.school_id != ctx.school_id:
         raise HTTPException(404, "Class not found")
-    return views.class_bundle(session, ctx.school_id, class_id)
+    require_class(session, ctx, class_id)
+    return views.class_bundle(session, ctx.school_id, class_id, allowed_student_ids(session, ctx, class_id))
 
 
 @router.get("/students/{student_id}/bundle")
 def student_bundle(student_id: int, ctx: Ctx = Depends(get_ctx), session: Session = Depends(get_session)):
-    can_view_student(ctx, student_id)
+    require_student(session, ctx, student_id)
     s = session.get(Student, student_id)
     if s is None or s.school_id != ctx.school_id:
         raise HTTPException(404, "Student not found")

@@ -143,13 +143,15 @@ def history(session: Session, school_id: int, page: int, page_size: int) -> dict
 
 
 # ------------------------------------------------------------------- targets
-def targets(session: Session, school_id: int, class_id: int, q: Optional[str], page: int, page_size: int) -> dict:
+def targets(session: Session, school_id: int, class_id: int, q: Optional[str], page: int, page_size: int, only: Optional[set] = None) -> dict:
     c = session.get(Class, class_id)
     if c is None or c.school_id != school_id:
         raise SettingsError(404, "Class not found.")
     _, s = load_config(session, school_id)
     stmt = (select(Student).join(Enrolment, Enrolment.student_id == Student.student_id)
             .where(Student.school_id == school_id, Enrolment.class_id == class_id, Enrolment.status == "active"))
+    if only is not None:                                  # a teacher: only the students they may see
+        stmt = stmt.where(Student.student_id.in_(only)) if only else stmt.where(Student.student_id == -1)
     if q and q.strip():
         like = q.strip().lower()
         stmt = stmt.where(func.lower(Student.name).contains(like) | func.lower(func.coalesce(Student.admission_no, "")).contains(like))

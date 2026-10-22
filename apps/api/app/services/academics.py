@@ -132,8 +132,11 @@ def class_json(session: Session, c: Class) -> dict:
                 students=count(Enrolment, Enrolment.class_id == c.class_id, Enrolment.status == "active"))
 
 
-def list_classes(session: Session, school_id: int, year: Optional[str], q: Optional[str], page: int, page_size: int) -> dict:
+def list_classes(session: Session, school_id: int, year: Optional[str], q: Optional[str], page: int, page_size: int,
+                 only: Optional[set] = None) -> dict:
     stmt = select(Class).where(Class.school_id == school_id)
+    if only is not None:                                  # a teacher: only the classes they are assigned to
+        stmt = stmt.where(Class.class_id.in_(only)) if only else stmt.where(Class.class_id == -1)
     if year:
         stmt = stmt.where(Class.academic_year == year)
     if q and q.strip():

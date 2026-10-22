@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.deps import Ctx, admin_only, get_session, staff_only
+from app.scope import require_class
 from app.services import curriculum as svc
 from app.services.jobs import get_runner, recompute_job
 from app.services.setup import SetupError
@@ -34,6 +35,7 @@ def _recompute(ctx: Ctx, reason: str) -> int:
 @router.get("/classes/{class_id}")
 def class_tree(class_id: int, include_archived: bool = False, ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
     """Every subject of the class with its domains, topics and a weights status (weights_ok / problem)."""
+    require_class(session, ctx, class_id)
     return _guard(lambda: svc.tree(session, ctx.school_id, class_id, include_archived))
 
 

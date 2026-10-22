@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.deps import Ctx, admin_only, get_session, staff_only
+from app.scope import allowed_student_ids, require_class
 from app.services import settings_admin as svc
 from app.services.jobs import get_runner, recompute_job
 
@@ -64,4 +65,5 @@ def history(page: int = Query(1, ge=1), page_size: int = Query(10, ge=1, le=100)
 @router.get("/targets")
 def targets(class_id: int, q: Optional[str] = None, page: int = Query(1, ge=1), page_size: int = Query(10, ge=1, le=100),
             ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
-    return _guard(lambda: svc.targets(session, ctx.school_id, class_id, q, page, page_size))
+    require_class(session, ctx, class_id)
+    return _guard(lambda: svc.targets(session, ctx.school_id, class_id, q, page, page_size, allowed_student_ids(session, ctx, class_id)))

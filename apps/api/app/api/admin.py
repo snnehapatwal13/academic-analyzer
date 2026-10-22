@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.config import load_config, update_config
 from app.db import session_scope
 from app.deps import Ctx, admin_only, get_ctx, get_session, staff_only
+from app.scope import allowed_student_ids
 from app.models import AnalyticsConfig
 from app.services.erp_sync import CsvErpSource, sync_school
 from app.services.jobs import get_runner, recompute_job
@@ -25,8 +26,15 @@ class RecomputeIn(BaseModel):
 
 
 @router.post("/recompute", status_code=202)
-def recompute(body: RecomputeIn = RecomputeIn(), ctx: Ctx = Depends(staff_only)):
-    """Internal: the scheduler calls this when marks are published. Returns at once; poll /jobs/{id}."""
+def recompute(body: RecomputeIn = RecomputeIn(), ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
+    """Internal: the scheduler calls this when marks are published. Returns at once; poll /jobs/{id}.
+    A teacher may only name students from their own classes; recomputing the whole school is for admins."""
+    mine = allowed_student_ids(session, ctx)
+    if mine is not None:
+        if not body.student_ids:
+            raise HTTPException(403, "Name the students to recompute. Recomputing the whole school is for administrators.")
+        if not set(body.student_ids) <= mine:
+            raise HTTPException(403, "Some of those students are not in your classes.")
     sid, ids = ctx.school_id, body.student_ids
     jid = get_runner().enqueue("recompute: " + body.reason, lambda: recompute_job(sid, ids), sid)
     return dict(job_id=jid, status=get_runner().status(jid, sid)["status"])

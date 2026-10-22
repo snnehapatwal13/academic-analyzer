@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.deps import Ctx, admin_only, get_session, staff_only
+from app.scope import allowed_student_ids, require_class
 from app.services import assignments as asg
 from app.services import family as fam
 from app.services import people as svc
@@ -28,7 +29,9 @@ def students(class_id: Optional[int] = None, section: Optional[str] = None, year
              status: str = Query("active", pattern="^(active|withdrawn|all)$"), q: Optional[str] = None,
              page: int = Query(1, ge=1), page_size: int = Query(10, ge=1, le=200),
              ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
-    return svc.list_students(session, ctx.school_id, class_id, section, year, status, q, page, page_size)
+    if class_id:
+        require_class(session, ctx, class_id)
+    return svc.list_students(session, ctx.school_id, class_id, section, year, status, q, page, page_size, allowed_student_ids(session, ctx))
 
 
 class StudentIn(BaseModel):

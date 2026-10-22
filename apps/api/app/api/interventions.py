@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.deps import Ctx, get_ctx, get_session, staff_only
+from app.scope import allowed_student_ids, require_class, require_student
 from app.models import Domain, Enrolment, Intervention, Recommendation, Student, Subject, Topic
 from app.services import interventions as svc
 
@@ -42,7 +43,11 @@ def list_interventions(class_id: Optional[int] = Query(None), status: Optional[s
          .outerjoin(Topic, Topic.topic_id == Recommendation.topic_id).outerjoin(Domain, Domain.domain_id == Topic.domain_id)
          .outerjoin(Subject, Subject.subject_id == Domain.subject_id).where(Intervention.school_id == ctx.school_id))
     if class_id is not None:
+        require_class(session, ctx, class_id)
         q = q.join(Enrolment, Enrolment.student_id == Student.student_id).where(Enrolment.class_id == class_id)
+    mine = allowed_student_ids(session, ctx)            # a teacher: only their own students' interventions
+    if mine is not None:
+        q = q.where(Intervention.student_id.in_(mine)) if mine else q.where(Intervention.student_id == -1)
     if status:
         q = q.where(Intervention.status == status)
     return [_row(session, *r) for r in session.execute(q.order_by(Intervention.intervention_id))]
@@ -51,6 +56,9 @@ def list_interventions(class_id: Optional[int] = Query(None), status: Optional[s
 @router.post("", status_code=201)
 def assign(body: AssignIn, ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
     """Assign the practice a recommendation proposes. Refused when the student already has the maximum active topics."""
+    rec = session.get(Recommendation, body.rec_id)
+    if rec is not None and rec.school_id == ctx.school_id:
+        require_student(session, ctx, rec.student_id)
     try:
         i = svc.assign(session, ctx.school_id, body.rec_id, ctx.user, body.start_date, body.due_date)
     except svc.InterventionError as e:
@@ -61,6 +69,9 @@ def assign(body: AssignIn, ctx: Ctx = Depends(staff_only), session: Session = De
 @router.patch("/{intervention_id}")
 def patch(intervention_id: int, body: PatchIn, ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
     """start -> complete (creates the reassessment) -> result (enters its marks and recomputes the prediction)."""
+    iv = session.get(Intervention, intervention_id)
+    if iv is not None and iv.school_id == ctx.school_id:
+        require_student(session, ctx, iv.student_id)
     try:
         if body.action == "start":
             i = svc.start(session, ctx.school_id, intervention_id)

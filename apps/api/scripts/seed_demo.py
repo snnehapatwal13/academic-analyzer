@@ -12,7 +12,7 @@ from sqlalchemy import select
 
 from app.db import Base, get_engine, init_db, session_scope
 from app import security as sec
-from app.models import Class, Guardian, Membership, School, Student, User
+from app.models import Class, Guardian, Membership, School, Student, TeacherAssignment, User
 from app.services.board_templates import clone_template_to_school
 from app.services.erp_sync import CsvErpSource, sync_school
 from app.services.pipeline import run_school
@@ -45,6 +45,10 @@ def seed_users(session) -> None:
         stu = session.scalar(select(Student).where(Student.school_id == SCHOOL_ID, Student.erp_student_ref == ref)) if ref else None
         if session.scalar(select(Membership).where(Membership.user_id == user.user_id, Membership.school_id == SCHOOL_ID, Membership.role == role)) is None:
             session.add(Membership(school_id=SCHOOL_ID, user_id=user.user_id, role=role, student_id=stu.student_id if role == "student" and stu else None))
+        if role == "teacher":                      # the demo teacher teaches every class (a teacher with no assignments sees nothing)
+            for cls in session.scalars(select(Class).where(Class.school_id == SCHOOL_ID)):
+                if session.scalar(select(TeacherAssignment).where(TeacherAssignment.user_id == user.user_id, TeacherAssignment.class_id == cls.class_id)) is None:
+                    session.add(TeacherAssignment(school_id=SCHOOL_ID, user_id=user.user_id, class_id=cls.class_id, is_class_teacher=False))
         if role == "parent" and stu and session.scalar(select(Guardian).where(Guardian.user_id == user.user_id, Guardian.student_id == stu.student_id)) is None:
             session.add(Guardian(school_id=SCHOOL_ID, user_id=user.user_id, student_id=stu.student_id, relationship="mother"))
 

@@ -166,9 +166,11 @@ def delete_student(session: Session, school_id: int, student_id: int) -> None:
 
 # --------------------------------------------------------------------- list
 def list_students(session: Session, school_id: int, class_id: Optional[int], section: Optional[str], year: Optional[str], status: str,
-                  q: Optional[str], page: int, page_size: int) -> dict:
+                  q: Optional[str], page: int, page_size: int, only: Optional[set] = None) -> dict:
     stmt = (select(Enrolment, Student, Class).join(Student, Student.student_id == Enrolment.student_id).join(Class, Class.class_id == Enrolment.class_id)
             .where(Enrolment.school_id == school_id))
+    if only is not None:                                    # a teacher: only the students they may see
+        stmt = stmt.where(Student.student_id.in_(only)) if only else stmt.where(Student.student_id == -1)
     if class_id:
         stmt = stmt.where(Enrolment.class_id == class_id)
     if section:
