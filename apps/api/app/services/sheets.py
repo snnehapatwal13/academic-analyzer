@@ -9,14 +9,14 @@ from __future__ import annotations
 import math
 from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Dict, List, NamedTuple, Optional, Sequence, Tuple
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.deps import Ctx
-from app.models import Assessment, Enrolment, MarkDraft, Student, Topic
-from app.scope import marking_sections
+from app.models import Assessment, Enrolment, MarkDraft, Score, Student, Topic
+from app.scope import can_mark, marking_sections
 from app.services.marks import MarksError, _load, to_json
 
 
@@ -29,12 +29,17 @@ def _fail(status: int, message: str):
     raise MarksError(status, message)
 
 
-def sheet_students(session: Session, ctx: Ctx, a: Assessment) -> List[Tuple[Student, Optional[str]]]:
-    """The students on this sheet that the caller may see and enter marks for, with their section."""
+def _roster_stmt(a: Assessment):
     stmt = (select(Student, Enrolment.section).join(Enrolment, Enrolment.student_id == Student.student_id)
             .where(Enrolment.school_id == a.school_id, Enrolment.class_id == a.class_id, Enrolment.status == "active"))
     if a.sections:
         stmt = stmt.where(func.lower(func.coalesce(Enrolment.section, "")).in_([x.lower() for x in a.sections]))
+    return stmt
+
+
+def sheet_students(session: Session, ctx: Ctx, a: Assessment) -> List[Tuple[Student, Optional[str]]]:
+    """The students on this sheet that the caller may see and enter marks for, with their section."""
+    stmt = _roster_stmt(a)
     allowed = marking_sections(session, ctx, a.class_id, a.subject_id)
     if allowed is not None and "*" not in allowed:
         stmt = stmt.where(func.lower(func.coalesce(Enrolment.section, "")).in_(allowed)) if allowed else stmt.where(Student.student_id == -1)
@@ -53,12 +58,31 @@ def _summary(students: Sequence[Tuple[Student, Optional[str]]], topics: Sequence
     return dict(students=len(students), absent=len(absent), cells=cells, entered=entered, complete=len(students) > 0 and entered == cells)
 
 
+class _Cell(NamedTuple):
+    marks: Optional[float]
+    absent: bool
+
+
+def _scores(session: Session, assessment_id: int) -> Tuple[Dict[Tuple[int, int], _Cell], List[List[float]]]:
+    """A published sheet's marks come from the real scores. Returns the cells and the topics with their maximums."""
+    cells: Dict[Tuple[int, int], _Cell] = {}
+    maxes: Dict[int, float] = {}
+    for sc in session.scalars(select(Score).where(Score.assessment_id == assessment_id, Score.topic_id.is_not(None))):
+        cells[(sc.student_id, sc.topic_id)] = _Cell(None if sc.absent_flag else sc.marks_obtained, sc.absent_flag)
+        maxes.setdefault(sc.topic_id, sc.max_marks)
+    return cells, [[t, m] for t, m in maxes.items()]
+
+
 def get_sheet(session: Session, ctx: Ctx, assessment_id: int) -> dict:
     a, cls, sub, typ = _load(session, ctx, assessment_id)
     students = sheet_students(session, ctx, a)
-    drafts = _drafts(session, assessment_id)
     names = {t.topic_id: t.name for t in session.scalars(select(Topic).where(Topic.school_id == a.school_id))}
     plan = a.plan or []
+    if a.status == "published" or a.erp_exam_ref:
+        drafts, derived = _scores(session, assessment_id)
+        plan = plan or derived
+    else:
+        drafts = _drafts(session, assessment_id)
     rows = []
     for s, sec in students:
         absent = any((s.student_id, int(t)) in drafts and drafts[(s.student_id, int(t))].absent for t, _ in plan)
@@ -144,3 +168,51 @@ def clear_for_topics(session: Session, assessment_id: int, new_plan: Sequence[Se
 
 def delete_for_assessment(session: Session, assessment_id: int) -> None:
     session.query(MarkDraft).filter(MarkDraft.assessment_id == assessment_id).delete(synchronize_session=False)
+
+
+# ---------------------------------------------------------------- publish
+def publish(session: Session, ctx: Ctx, assessment_id: int) -> dict:
+    """Locks the sheet and writes the draft marks as real scores (the same shape the ERP sync writes). The caller then queues the recompute."""
+    from app.services import auth as auth_svc                                   # audit helper
+    a, cls, sub, typ = _load(session, ctx, assessment_id)
+    if a.erp_exam_ref:
+        _fail(409, "This assessment comes from the ERP; its marks are already published.")
+    if a.status != "draft":
+        _fail(409, "This assessment is already published.")
+    if not can_mark(session, ctx, a.class_id, a.subject_id, a.sections):
+        _fail(403, "Only someone assigned to every section of this assessment, or an administrator, can publish it.")
+    plan = [(int(t), float(m)) for t, m in (a.plan or [])]
+    if not plan:
+        _fail(409, "This assessment has no tagged topics.")
+    if session.scalar(select(func.count()).select_from(Score).where(Score.assessment_id == assessment_id)):
+        _fail(409, "This assessment already has scores. Ask an administrator to look at it.")
+    roster = [s for s, _ in session.execute(_roster_stmt(a).order_by(Student.name)).all()]          # the WHOLE sheet, not only the caller's sections
+    if not roster:
+        _fail(409, "There are no students on this sheet, so there is nothing to publish.")
+    drafts = _drafts(session, assessment_id)
+    missing: List[Tuple[str, int]] = []
+    absent_ids: List[int] = []
+    for st in roster:
+        if any(drafts.get((st.student_id, t)) is not None and drafts[(st.student_id, t)].absent for t, _ in plan):
+            absent_ids.append(st.student_id)
+            continue
+        gaps = sum(1 for t, _ in plan if drafts.get((st.student_id, t)) is None or drafts[(st.student_id, t)].marks is None)
+        if gaps:
+            missing.append((st.name, gaps))
+    if missing:
+        who = ", ".join("%s (%d)" % m for m in missing[:5]) + (" and %d more" % (len(missing) - 5) if len(missing) > 5 else "")
+        _fail(409, "Marks are missing for %d student%s: %s. Enter them or mark the student absent, then publish." % (len(missing), "" if len(missing) == 1 else "s", who))
+    written = 0
+    for st in roster:
+        is_absent = st.student_id in absent_ids
+        for t, mx in plan:
+            d = drafts.get((st.student_id, t))
+            session.add(Score(school_id=a.school_id, student_id=st.student_id, assessment_id=assessment_id, topic_id=t,
+                              marks_obtained=0.0 if is_absent else float(d.marks), max_marks=mx, absent_flag=is_absent))
+            written += 1
+    now = datetime.utcnow()
+    a.status, a.published_at, a.published_by = "published", now, ctx.user
+    session.flush()
+    auth_svc.audit(session, "assessment.published", None, a.school_id, 200, dict(assessment_id=assessment_id, title=a.title, students=len(roster), scores=written, by=ctx.user),
+                   actor=ctx.email or ctx.user)
+    return dict(published_at=now.isoformat(), students=len(roster), absent=len(absent_ids), scores=written, student_ids=[st.student_id for st in roster])

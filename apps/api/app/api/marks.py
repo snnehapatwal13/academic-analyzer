@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.deps import Ctx, get_session, staff_only
 from app.services import marks as svc
 from app.services import sheets
+from app.services.jobs import get_runner, recompute_job
 
 router = APIRouter(prefix="/marks", tags=["marks"])
 
@@ -109,3 +110,13 @@ def save_sheet(assessment_id: int, b: SheetIn, ctx: Ctx = Depends(staff_only), s
     """Autosave. Send only what changed. All or nothing: one invalid mark saves nothing and says why."""
     return _guard(lambda: sheets.save_cells(session, ctx, assessment_id, [(c.student_id, c.topic_id, c.marks) for c in b.cells],
                                             [(x.student_id, x.absent) for x in b.absent]))
+
+
+@router.post("/assessments/{assessment_id}/publish")
+def publish(assessment_id: int, ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
+    """Locks the sheet, writes the marks as scores and queues a recompute for the students on it. Poll /jobs/{job_id} to see the predictions update."""
+    out = _guard(lambda: sheets.publish(session, ctx, assessment_id))
+    session.commit()                                                          # the scores must be saved before the recompute starts
+    sid, ids = ctx.school_id, out.pop("student_ids")
+    job_id = get_runner().enqueue("recompute: marks published (assessment %d)" % assessment_id, lambda: recompute_job(sid, ids), sid)
+    return dict(out, job_id=job_id)

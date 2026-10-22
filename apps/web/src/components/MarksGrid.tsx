@@ -29,6 +29,15 @@ export default function MarksGrid({ assessmentId }: { assessmentId: number }) {
   const pendingAbsent = useRef<Map<number, boolean>>(new Map());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const loaded = useRef(false);
+  const [publishing, setPublishing] = useState(false);
+  const [publishError, setPublishError] = useState<string | null>(null);
+  const [jobId, setJobId] = useState<number | null>(null);
+  const job = useQuery<{ status: string; seconds: number | null; error: string | null }>({
+    queryKey: ['job', jobId],
+    queryFn: () => api('GET', `/jobs/${jobId}`),
+    enabled: jobId !== null,
+    refetchInterval: (query) => (['done', 'failed'].includes(query.state.data?.status ?? '') ? false : 1500),
+  });
 
   // Start from what the server has, once.
   useEffect(() => {
@@ -118,6 +127,24 @@ export default function MarksGrid({ assessmentId }: { assessmentId: number }) {
     void flush();
   }
 
+  async function publish() {
+    if (!q.data) return;
+    if (!window.confirm(`Publish “${q.data.assessment.title}”? The marks will be locked and the students' predictions will update. This cannot be undone.`)) return;
+    setPublishError(null);
+    setPublishing(true);
+    try {
+      await flush();
+      if (pending.current.size || pendingAbsent.current.size) throw new Error('Some marks have not been saved yet. Fix the problem shown above, then publish.');
+      const res = await api<{ job_id: number }>('POST', `/marks/assessments/${assessmentId}/publish`);
+      setJobId(res.job_id);
+      await qc.invalidateQueries({ queryKey: ['sheet', assessmentId] });
+      qc.invalidateQueries({ queryKey: ['assessments'] });
+    } catch (e) {
+      setPublishError((e as Error).message);
+    }
+    setPublishing(false);
+  }
+
   function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>, r: number, c: number) {
     const step = e.key === 'Enter' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
     if (!step) return;
@@ -158,6 +185,25 @@ export default function MarksGrid({ assessmentId }: { assessmentId: number }) {
         {summary.entered} of {summary.cells} marks entered{summary.absent ? ` · ${summary.absent} absent` : ''}
         {summary.complete && <span className="ml-2 rounded bg-green-100 px-1.5 py-0.5 text-xs font-semibold text-green-800">complete</span>}
       </p>
+      {!locked && students.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            className="rounded-lg bg-neutral-900 px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-40"
+            disabled={!summary.complete || publishing || status.kind === 'error'}
+            onClick={() => void publish()}
+          >
+            {publishing ? 'Publishing…' : 'Publish marks'}
+          </button>
+          {!summary.complete && <span className="text-sm text-neutral-500">Enter every mark, or tick Absent, to publish.</span>}
+        </div>
+      )}
+      {publishError && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{publishError}</p>}
+      {jobId !== null && (
+        <p role="status" aria-label="Publish result" className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">
+          Marks published and locked.{' '}
+          {job.data?.status === 'done' ? `Predictions updated${job.data.seconds != null ? ` in ${job.data.seconds} s` : ''}.` : job.data?.status === 'failed' ? `The prediction update failed (${job.data.error}). An administrator can run it again.` : 'Updating predictions…'}
+        </p>
+      )}
       {students.length === 0 ? (
         <p className="text-sm text-neutral-500">There are no students on this sheet for you. Check the assessment&apos;s sections and your assignments.</p>
       ) : (

@@ -8,6 +8,15 @@ Test counts are the totals reported at the time of each commit.
 
 ## Unreleased
 
+### M4 step 3: publish
+- **API:** `POST /api/v1/marks/assessments/{id}/publish`. One transaction: writes a `score` row per student and topic (the same shape the ERP sync writes: an absent student is 0 marks with the absent flag, `max_marks` is the topic's maximum), sets the assessment to published with who and when, and writes an `assessment.published` audit row. Only after it commits is the recompute queued for the students on the sheet; the response carries a `job_id` to poll at `/jobs/{id}`.
+- **Rules:** the whole sheet must be complete (every student has all topic marks or is absent). Otherwise nothing is written and the answer names who is missing ("Marks are missing for 2 students: Bela (1), Chitra (2)..."). Withdrawn students are ignored. Whoever publishes must be able to enter marks for every section of the assessment (or be an admin), so a teacher of one section cannot lock a sheet that includes others. Already published, ERP, empty, or stray-score sheets are refused. A published sheet is locked: no marks, edits or deletion.
+- **Published and ERP sheets are now viewable in the grid:** their marks are read from the real scores (ERP assessments, which have no tagged plan, get their topics and maximums from the scores).
+- **Web:** a Publish marks button (enabled only when the sheet is complete, with a confirmation that it cannot be undone), then "Marks published and locked. Updating predictions…" followed by "Predictions updated in N s", or the failure shown plainly.
+- Checked against the plan: a class of 52 students (40 imported by CSV), a full sheet with 2 absent, published in 0.01 s with predictions recomputed in 1.6 s (limit 5 minutes).
+- Not yet: correcting marks after publishing (a reopen/amend flow) is not built; it would need to replace scores and recompute.
+- Next: M4 step 4, CSV import of marks.
+
 ### M4 step 2: the marks grid
 - **Schema:** new table `mark_draft` (Alembic `0008`): one row per student, topic and draft assessment, with the marks, an absent flag and who last changed it. It is separate from `score`, so drafts can never reach the analytics.
 - **API:** `GET /api/v1/marks/assessments/{id}/sheet` (the tagged topics with their maximums, the students the caller may enter marks for, their draft marks, a progress summary) and `PUT` on the same path (autosave: send only what changed; all or nothing).

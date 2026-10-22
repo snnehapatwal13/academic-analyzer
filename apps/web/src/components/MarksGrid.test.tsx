@@ -19,9 +19,11 @@ const sheet = (extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
-function mockApi(data = sheet(), onPut?: (body: unknown) => Response) {
+function mockApi(data = sheet(), onPut?: (body: unknown) => Response, extra?: (url: string, init?: RequestInit) => Response | undefined) {
   return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     const url = String(input);
+    const custom = extra?.(url, init);
+    if (custom) return custom;
     if (init?.method === 'PUT') return onPut ? onPut(JSON.parse(init.body as string)) : respond(200, { saved: 1, summary: { ...data.summary, entered: 2 } });
     if (url.endsWith('/sheet')) return respond(200, data);
     return respond(200, {});
@@ -123,4 +125,63 @@ it('says when there are no students on the sheet for you', async () => {
   mockApi(sheet({ students: [], summary: { students: 0, absent: 0, cells: 0, entered: 0, complete: false } }));
   renderWithClient(<MarksGrid assessmentId={7} />);
   expect(await screen.findByText(/no students on this sheet for you/)).toBeInTheDocument();
+});
+
+const complete = (extra = {}) => sheet({ summary: { students: 3, absent: 0, cells: 6, entered: 6, complete: true }, ...extra });
+
+it('publish stays disabled until the sheet is complete', async () => {
+  mockApi();
+  renderWithClient(<MarksGrid assessmentId={7} />);
+  expect(await screen.findByRole('button', { name: 'Publish marks' })).toBeDisabled();
+  expect(screen.getByText('Enter every mark, or tick Absent, to publish.')).toBeInTheDocument();
+});
+
+it('publishing asks first, then posts, locks the grid and follows the prediction update', async () => {
+  vi.spyOn(window, 'confirm').mockReturnValue(true);
+  let published = false;
+  let polls = 0;
+  const spy = mockApi(complete(), undefined, (url, init) => {
+    if (init?.method === 'POST' && url.endsWith('/publish')) { published = true; return respond(200, { job_id: 4, students: 3, scores: 6 }); }
+    if (url.endsWith('/sheet') && published) return respond(200, complete({ locked: true }));
+    if (url.endsWith('/jobs/4')) return respond(200, ++polls < 2 ? { status: 'running', seconds: null, error: null } : { status: 'done', seconds: 1.4, error: null });
+    return undefined;
+  });
+  renderWithClient(<MarksGrid assessmentId={7} />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Publish marks' }));
+  expect(await screen.findByLabelText('Publish result')).toHaveTextContent('Marks published and locked.');
+  expect(await screen.findByText(/published, so its marks are locked/)).toBeInTheDocument();
+  expect(screen.getByLabelText('Asha, Polynomials')).toBeDisabled();
+  expect(screen.queryByRole('button', { name: 'Publish marks' })).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.getByLabelText('Publish result')).toHaveTextContent('Predictions updated in 1.4 s.'), { timeout: 5000 });
+  expect(spy.mock.calls.some((c) => String(c[0]).endsWith('/publish'))).toBe(true);
+});
+
+it('does nothing when the confirmation is cancelled', async () => {
+  vi.spyOn(window, 'confirm').mockReturnValue(false);
+  const spy = mockApi(complete());
+  renderWithClient(<MarksGrid assessmentId={7} />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Publish marks' }));
+  expect(spy.mock.calls.some((c) => String(c[0]).endsWith('/publish'))).toBe(false);
+});
+
+it('shows the server message when publishing is refused', async () => {
+  vi.spyOn(window, 'confirm').mockReturnValue(true);
+  mockApi(complete(), undefined, (url, init) =>
+    init?.method === 'POST' && url.endsWith('/publish') ? respond(409, { detail: 'Marks are missing for 1 student: Bela (2). Enter them or mark the student absent, then publish.' }) : undefined);
+  renderWithClient(<MarksGrid assessmentId={7} />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Publish marks' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Marks are missing for 1 student: Bela (2)');
+  expect(screen.getByLabelText('Asha, Polynomials')).toBeEnabled(); // still a draft
+});
+
+it('a failed prediction update is reported, not hidden', async () => {
+  vi.spyOn(window, 'confirm').mockReturnValue(true);
+  mockApi(complete(), undefined, (url, init) => {
+    if (init?.method === 'POST' && url.endsWith('/publish')) return respond(200, { job_id: 9 });
+    if (url.endsWith('/jobs/9')) return respond(200, { status: 'failed', seconds: 0.2, error: 'boom' });
+    return undefined;
+  });
+  renderWithClient(<MarksGrid assessmentId={7} />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Publish marks' }));
+  await waitFor(() => expect(screen.getByLabelText('Publish result')).toHaveTextContent('The prediction update failed (boom)'));
 });
