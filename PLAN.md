@@ -178,7 +178,7 @@ Shared shell: sidebar by role, class + section selector (teacher/admin), school 
 - Check: new school set up end to end in the UI in under 10 minutes; config history shows versions with who/what
 
 ### M3 — People: students, enrolments, teachers, parents (FR-02 part 1)
-- [ ] 3.1 Students & enrolments (class + section + year), bulk CSV import with row-level error report
+- [x] 3.1 Students & enrolments (class + section + year), bulk CSV import with row-level error report
 - [ ] 3.2 Teacher assignments (class, section, subject); class-teacher flag
 - [ ] 3.3 Guardians: link parent accounts to students; invitations for students/parents (bulk)
 - [ ] 3.4 Admin UI: people pages, import wizard (upload → preview → errors → commit)

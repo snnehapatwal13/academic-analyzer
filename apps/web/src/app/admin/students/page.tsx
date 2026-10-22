@@ -1,0 +1,375 @@
+'use client';
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
+import { useState } from 'react';
+import RoleShell from '@/components/RoleShell';
+import { api } from '@/lib/api';
+
+interface ClassRow {
+  id: number;
+  grade: number;
+  academic_year: string;
+}
+interface StudentRow {
+  enrolment_id: number;
+  student_id: number;
+  name: string;
+  admission_no: string | null;
+  class_id: number;
+  grade: number;
+  academic_year: string;
+  section: string | null;
+  status: string;
+}
+interface StudentList {
+  items: StudentRow[];
+  total: number;
+}
+interface ImportRow {
+  line: number;
+  admission_no: string;
+  name: string;
+  grade: string;
+  section: string;
+  academic_year: string;
+  status: 'new' | 'update' | 'error';
+  errors: string[];
+}
+interface ImportReport {
+  committed: boolean;
+  counts: { new: number; update: number; error: number };
+  total: number;
+  rows: ImportRow[];
+}
+
+const PAGE_SIZE = 10;
+const input = 'rounded-lg border border-neutral-300 px-2 py-1 text-sm';
+const small = 'rounded-lg border border-neutral-300 px-2.5 py-1 text-xs font-semibold hover:bg-neutral-100 disabled:opacity-40';
+const primary = 'rounded-lg bg-neutral-900 px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-40';
+const card = 'rounded-2xl border border-neutral-200 bg-white p-6';
+
+function ErrorNote({ error }: { error: unknown }) {
+  return error ? (
+    <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+      {(error as Error).message}
+    </p>
+  ) : null;
+}
+
+function useChange<V, R = unknown>(fn: (v: V) => Promise<R>) {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: fn, onSuccess: () => qc.invalidateQueries({ queryKey: ['people'] }) });
+}
+
+const readFile = (f: File): Promise<string> =>
+  typeof f.text === 'function'
+    ? f.text()
+    : new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(String(r.result));
+        r.onerror = () => reject(r.error);
+        r.readAsText(f);
+      });
+
+function useSections(classId: number | null) {
+  return useQuery<{ id: number; name: string }[]>({
+    queryKey: ['people', 'sections', classId],
+    queryFn: () => api('GET', `/academics/classes/${classId}/sections`),
+    enabled: classId !== null,
+  });
+}
+
+// ------------------------------------------------------------- add student
+function AddStudent({ classes }: { classes: ClassRow[] }) {
+  const [classId, setClassId] = useState<number | null>(classes[0]?.id ?? null);
+  const sections = useSections(classId);
+  const add = useChange((v: { class_id: number; admission_no: string; name: string; section: string | null }) => api('POST', '/people/students', v));
+
+  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const f = new FormData(form);
+    add.mutate(
+      { class_id: Number(f.get('class_id')), admission_no: String(f.get('admission_no')), name: String(f.get('name')), section: String(f.get('section') || '') || null },
+      { onSuccess: () => form.reset() },
+    );
+  }
+  return (
+    <section className={card}>
+      <h2 className="text-sm font-semibold">Add a student</h2>
+      <form onSubmit={onSubmit} className="mt-3 flex flex-wrap items-end gap-3">
+        <label className="text-sm font-medium">
+          Class
+          <select name="class_id" aria-label="Class for new student" value={classId ?? ''} onChange={(e) => setClassId(Number(e.target.value))} className={`${input} mt-1 block`}>
+            {classes.map((c) => (
+              <option key={c.id} value={c.id}>
+                Class {c.grade} · {c.academic_year}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="text-sm font-medium">
+          Section
+          <select name="section" aria-label="Section for new student" className={`${input} mt-1 block`} defaultValue="">
+            <option value="">None</option>
+            {sections.data?.map((s) => (
+              <option key={s.id} value={s.name}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="text-sm font-medium">
+          Admission no.
+          <input name="admission_no" required maxLength={50} className={`${input} mt-1 block w-32`} />
+        </label>
+        <label className="text-sm font-medium">
+          Name
+          <input name="name" required maxLength={200} className={`${input} mt-1 block w-56`} />
+        </label>
+        <button className={primary} disabled={add.isPending}>
+          Add student
+        </button>
+      </form>
+      {add.isSuccess && <p role="status" className="mt-3 text-sm text-green-700">Student added.</p>}
+      <ErrorNote error={add.error} />
+    </section>
+  );
+}
+
+// ------------------------------------------------------------- import wizard
+function ImportWizard() {
+  const qc = useQueryClient();
+  const [csv, setCsv] = useState<string | null>(null);
+  const [fileName, setFileName] = useState('');
+  const [onlyErrors, setOnlyErrors] = useState(false);
+  const preview = useMutation({ mutationFn: (text: string) => api<ImportReport>('POST', '/people/students/import/preview', { csv: text }) });
+  const commit = useMutation({
+    mutationFn: (text: string) => api<ImportReport>('POST', '/people/students/import/commit', { csv: text }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['people'] }),
+  });
+  const report = commit.data ?? preview.data;
+
+  async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    commit.reset();
+    const text = await readFile(file);
+    setCsv(text);
+    setFileName(file.name);
+    preview.mutate(text);
+  }
+  function restart() {
+    setCsv(null);
+    setFileName('');
+    preview.reset();
+    commit.reset();
+  }
+
+  const rows = (report?.rows ?? []).filter((r) => !onlyErrors || r.status === 'error');
+  const badge = (s: string) => (s === 'error' ? 'bg-red-100 text-red-800' : s === 'update' ? 'bg-blue-100 text-blue-800' : 'bg-green-100 text-green-800');
+  return (
+    <section className={card}>
+      <h2 className="text-sm font-semibold">Import students from a CSV file</h2>
+      <p className="mt-1 text-sm text-neutral-600">
+        Columns: admission_no, name, class, section (optional), academic_year (optional, defaults to the current year).{' '}
+        <a href="/api/people/students/import/template" download className="underline">Download a template</a>. Students whose admission number already exists are updated, not duplicated.
+      </p>
+      {!report && (
+        <label className="mt-3 inline-block text-sm font-medium">
+          Choose a CSV file
+          <input type="file" accept=".csv,text/csv" onChange={onFile} className="mt-1 block text-sm" />
+        </label>
+      )}
+      {preview.isPending && <p className="mt-3 text-sm text-neutral-500">Checking the file…</p>}
+      <ErrorNote error={preview.error ?? commit.error} />
+      {report && (
+        <div className="mt-4">
+          <p className="text-sm" role="status">
+            <strong>{fileName}</strong>: {report.counts.new} new, {report.counts.update} to update,{' '}
+            <span className={report.counts.error ? 'font-semibold text-red-700' : ''}>{report.counts.error} with errors</span>
+            {report.committed ? ' — saved. Rows with errors were skipped.' : '.'}
+          </p>
+          {report.counts.error > 0 && (
+            <label className="mt-2 flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={onlyErrors} onChange={(e) => setOnlyErrors(e.target.checked)} /> Show only rows with errors
+            </label>
+          )}
+          <div className="mt-3 max-h-80 overflow-auto rounded-lg border border-neutral-200">
+            <table className="w-full text-left text-sm">
+              <thead className="sticky top-0 bg-neutral-50 text-xs uppercase text-neutral-500">
+                <tr><th className="px-3 py-2">Line</th><th>Admission no.</th><th>Name</th><th>Class</th><th>Section</th><th>Result</th></tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.line} className="border-t border-neutral-100 align-top">
+                    <td className="px-3 py-1.5">{r.line}</td>
+                    <td>{r.admission_no}</td>
+                    <td>{r.name}</td>
+                    <td>{r.grade}</td>
+                    <td>{r.section}</td>
+                    <td>
+                      <span className={`rounded px-1.5 py-0.5 text-xs font-semibold ${badge(r.status)}`}>{r.status}</span>
+                      {r.errors.map((e) => <span key={e} className="ml-2 text-red-700">{e}</span>)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="mt-4 flex items-center gap-3">
+            {!report.committed && (
+              <button className={primary} disabled={commit.isPending || report.counts.new + report.counts.update === 0} onClick={() => csv && commit.mutate(csv)}>
+                {commit.isPending ? 'Importing…' : `Import ${report.counts.new + report.counts.update} student${report.counts.new + report.counts.update === 1 ? '' : 's'}`}
+              </button>
+            )}
+            <button className={small} onClick={restart}>{report.committed ? 'Import another file' : 'Choose another file'}</button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------- list
+function StudentsTable({ classes }: { classes: ClassRow[] }) {
+  const [classId, setClassId] = useState<number | null>(null);
+  const [section, setSection] = useState('');
+  const [status, setStatus] = useState('active');
+  const [term, setTerm] = useState('');
+  const [page, setPage] = useState(1);
+  const [editing, setEditing] = useState<number | null>(null);
+  const sections = useSections(classId);
+  const list = useQuery<StudentList>({
+    queryKey: ['people', 'students', classId, section, status, term, page],
+    queryFn: () =>
+      api('GET', `/people/students?page=${page}&page_size=${PAGE_SIZE}&status=${status}${classId ? `&class_id=${classId}` : ''}${section ? `&section=${encodeURIComponent(section)}` : ''}${term ? `&q=${encodeURIComponent(term)}` : ''}`),
+    placeholderData: (p) => p,
+  });
+  const saveStudent = useChange((v: { id: number; name: string; admission_no: string }) => api('PATCH', `/people/students/${v.id}`, { name: v.name, admission_no: v.admission_no }));
+  const saveEnrolment = useChange((v: { id: number; section: string | null }) => api('PATCH', `/people/enrolments/${v.id}`, v.section ? { section: v.section } : { clear_section: true }));
+  const setStatusFor = useChange((v: { id: number; status: string }) => api('PATCH', `/people/enrolments/${v.id}`, { status: v.status }));
+  const remove = useChange((id: number) => api('DELETE', `/people/students/${id}`));
+  const pages = Math.max(1, Math.ceil((list.data?.total ?? 0) / PAGE_SIZE));
+  const reset = () => setPage(1);
+  const err = saveStudent.error ?? saveEnrolment.error ?? setStatusFor.error ?? remove.error;
+
+  async function save(e: React.FormEvent<HTMLFormElement>, row: StudentRow) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const name = String(f.get('name'));
+    const adm = String(f.get('admission_no'));
+    const sec = String(f.get('section') || '') || null;
+    try {
+      if (name !== row.name || adm !== (row.admission_no ?? '')) await saveStudent.mutateAsync({ id: row.student_id, name, admission_no: adm });
+      if (sec !== row.section) await saveEnrolment.mutateAsync({ id: row.enrolment_id, section: sec });
+      setEditing(null);
+    } catch {
+      /* the error note shows the message */
+    }
+  }
+
+  return (
+    <section className={card}>
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 className="text-sm font-semibold">Students{list.data ? ` (${list.data.total})` : ''}</h2>
+        <select aria-label="Filter by class" className={input} value={classId ?? ''} onChange={(e) => { setClassId(e.target.value ? Number(e.target.value) : null); setSection(''); reset(); }}>
+          <option value="">All classes</option>
+          {classes.map((c) => <option key={c.id} value={c.id}>Class {c.grade} · {c.academic_year}</option>)}
+        </select>
+        {classId && (
+          <select aria-label="Filter by section" className={input} value={section} onChange={(e) => { setSection(e.target.value); reset(); }}>
+            <option value="">All sections</option>
+            {sections.data?.map((s) => <option key={s.id} value={s.name}>Section {s.name}</option>)}
+          </select>
+        )}
+        <select aria-label="Filter by status" className={input} value={status} onChange={(e) => { setStatus(e.target.value); reset(); }}>
+          <option value="active">Active</option>
+          <option value="withdrawn">Withdrawn</option>
+          <option value="all">All</option>
+        </select>
+        <input aria-label="Search students" placeholder="Search name or admission no." value={term} onChange={(e) => { setTerm(e.target.value); reset(); }} className={`${input} ml-auto w-64`} />
+      </div>
+      {list.isError ? <ErrorNote error={list.error} /> : list.isLoading ? (
+        <p className="mt-4 text-sm text-neutral-500">Loading…</p>
+      ) : list.data?.items.length === 0 ? (
+        <p className="mt-4 text-sm text-neutral-500">{term || classId || status !== 'active' ? 'No student matches.' : 'No students yet. Add one above or import a CSV file.'}</p>
+      ) : (
+        <table className="mt-4 w-full text-left text-sm">
+          <thead className="text-xs uppercase text-neutral-500">
+            <tr><th className="py-2 pr-3">Admission no.</th><th className="pr-3">Name</th><th className="pr-3">Class</th><th className="pr-3">Section</th><th className="pr-3">Status</th><th /></tr>
+          </thead>
+          <tbody>
+            {list.data?.items.map((r) =>
+              editing === r.enrolment_id ? (
+                <tr key={r.enrolment_id} className="border-t border-neutral-100 bg-neutral-50">
+                  <td colSpan={6} className="py-2">
+                    <form onSubmit={(e) => save(e, r)} className="flex flex-wrap items-center gap-2">
+                      <input name="admission_no" aria-label="Admission number" defaultValue={r.admission_no ?? ''} required className={`${input} w-28`} />
+                      <input name="name" aria-label="Name" defaultValue={r.name} required className={`${input} w-56`} />
+                      <input name="section" aria-label="Section" defaultValue={r.section ?? ''} placeholder="Section" className={`${input} w-24`} />
+                      <button className={small}>Save</button>
+                      <button type="button" className={small} onClick={() => setEditing(null)}>Cancel</button>
+                    </form>
+                  </td>
+                </tr>
+              ) : (
+                <tr key={r.enrolment_id} className={`border-t border-neutral-100 ${r.status === 'withdrawn' ? 'text-neutral-400' : ''}`}>
+                  <td className="py-2 pr-3">{r.admission_no ?? '—'}</td>
+                  <td className="pr-3 font-medium">{r.name}</td>
+                  <td className="pr-3">Class {r.grade} · {r.academic_year}</td>
+                  <td className="pr-3">{r.section ?? '—'}</td>
+                  <td className="pr-3">{r.status}</td>
+                  <td className="flex justify-end gap-2 py-2">
+                    <button className={small} aria-label={`Edit ${r.name}`} onClick={() => setEditing(r.enrolment_id)}>Edit</button>
+                    {r.status === 'active' ? (
+                      <button className={small} aria-label={`Withdraw ${r.name}`} onClick={() => window.confirm(`Withdraw ${r.name}? Their history is kept.`) && setStatusFor.mutate({ id: r.enrolment_id, status: 'withdrawn' })}>Withdraw</button>
+                    ) : (
+                      <button className={small} aria-label={`Restore ${r.name}`} onClick={() => setStatusFor.mutate({ id: r.enrolment_id, status: 'active' })}>Restore</button>
+                    )}
+                    <button className={small} aria-label={`Delete ${r.name}`} onClick={() => window.confirm(`Delete ${r.name}? This cannot be undone.`) && remove.mutate(r.student_id)}>Delete</button>
+                  </td>
+                </tr>
+              ),
+            )}
+          </tbody>
+        </table>
+      )}
+      {pages > 1 && (
+        <div className="mt-4 flex items-center gap-3 text-sm">
+          <button className={small} disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
+          <span>Page {page} of {pages}</span>
+          <button className={small} disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</button>
+        </div>
+      )}
+      <ErrorNote error={err} />
+    </section>
+  );
+}
+
+export default function StudentsPage() {
+  const classes = useQuery<{ items: ClassRow[] }>({ queryKey: ['academics', 'classes', 'all'], queryFn: () => api('GET', '/academics/classes?page_size=100') });
+  const list = classes.data?.items ?? [];
+  return (
+    <RoleShell allow={['school_admin']} title="School admin">
+      {() => (
+        <div className="space-y-5">
+          <div className="flex items-center gap-3">
+            <Link href="/admin" className="text-sm text-neutral-500 hover:underline">← Back</Link>
+            <h1 className="text-xl font-semibold">Students</h1>
+          </div>
+          {classes.isError ? <ErrorNote error={classes.error} /> : classes.isLoading ? <p className="text-sm text-neutral-500">Loading…</p> : list.length === 0 ? (
+            <div className={card}><p className="text-sm">No classes yet. <Link href="/admin/academics" className="underline">Add a class first</Link>, then come back to add students.</p></div>
+          ) : (
+            <>
+              <AddStudent classes={list} />
+              <ImportWizard />
+              <StudentsTable classes={list} />
+            </>
+          )}
+        </div>
+      )}
+    </RoleShell>
+  );
+}

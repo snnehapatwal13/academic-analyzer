@@ -8,6 +8,14 @@ Test counts are the totals reported at the time of each commit.
 
 ## Unreleased
 
+### M3 step 1: students, enrolments and CSV import
+- **API** (`/api/v1/people`, staff read, school admin write): list students (filter by class, section, year, status; search; paging), add, edit, withdraw/restore, delete; CSV `preview` (saves nothing) and `commit` (saves the good rows, skips and reports the bad ones); CSV template download. No schema change.
+- **Rules:** admission number is unique per school and doubles as the ERP reference; a section must already exist for the class; a student is enrolled in one class per academic year; a student with marks, or with a student/parent login, cannot be deleted (withdraw instead); importing a known admission number updates rather than duplicates.
+- **CSV:** columns `admission_no, name, class` (+ optional `section`, `academic_year`, default = current year); common header spellings and a leading Excel byte-order mark are accepted; every row gets a status (new / update / error) and a plain-language reason; up to 5,000 rows or 5 MB.
+- **Web:** `/admin/students` with filters, search, paging, add form, inline edit, and an upload, preview, import wizard that can show only the error rows.
+- Checked: 300 rows previewed in 0.1 s and committed in 0.3 s on a file-based SQLite database, with exactly the 3 planted bad rows reported.
+- Not yet (M3 steps 2-4): teacher assignments, parent links and bulk invitations, and "a teacher sees only assigned classes".
+
 ### Fix found by running the real app: write requests took 5 seconds
 - With a file-based SQLite database, the audit middleware's write waited for the request's own commit, which could only happen after the middleware returned. Every write request stalled until SQLite's 5 s lock timeout and lost its audit row. The audit row is now written as a background task after the response is sent (6 ms per write). `tests/test_audit_file_db.py` reproduces it on a file database; the other tests write the row inline (`audit_middleware.INLINE`) because their in-memory database is a single shared connection.
 
