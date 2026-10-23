@@ -1,0 +1,189 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, expect, it, vi } from 'vitest';
+import { renderWithClient, respond } from '@/test-utils';
+import StudentReport from './StudentReport';
+import type { Report } from './types';
+
+// Recharts needs real layout; here we only check that it is handed the right points.
+vi.mock('recharts', () => ({
+  ResponsiveContainer: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  LineChart: ({ data }: { data: { date: string; score?: number; predicted?: number }[] }) => <div data-testid="chart">{JSON.stringify(data)}</div>,
+  Line: () => null, XAxis: () => null, YAxis: () => null, Tooltip: () => null, CartesianGrid: () => null, Legend: () => null,
+}));
+afterEach(() => vi.restoreAllMocks());
+
+const topic = (id: number, name: string, extra = {}) => ({
+  id, name, exam_weight: 0.1, assessed: true, pct: 84, band: 'Strong', trend: 'Improving', n: 3, label: 'Strength', latest: 90, priority: null, pct_before_reassessment: 84, reassessed_pct: null,
+  points: [{ assessment_id: 1, title: 'Class Test 1', date: '2026-07-15', type: 'Class test', weight: 1, pct: 58.2, reassessment: false }], ...extra,
+});
+const maths = {
+  id: 5, name: 'Mathematics', final_max_marks: 100, current: 65.37, H: 65.4, R: 68.8, slope: 5.1, n: 3, coverage: 85, trend: 'Improving',
+  points: [
+    { assessment_id: 1, title: 'Class Test 1', type: 'Class test', date: '2026-07-15', weight: 1, m: 29.12, M: 56, pct: 52, in_recent: false },
+    { assessment_id: 2, title: 'Half Yearly', type: 'Half Yearly', date: '2026-09-01', weight: 2, m: 40, M: 56, pct: 71.4, in_recent: true },
+  ],
+  prediction: {
+    P: 72.4, base: 72.4, shift: 0, trend_adjustment: 5, range_parts: [['Base', 3], ['Residual SD', 0.88]], low: 68, high: 76, confidence: 'Moderate',
+    confidence_reason: 'Not High because n = 5 (< 6)', base_risk: 'Medium', risk: 'Medium', escalated: false, escalation: [],
+    factors: ['Maths Pre-board 72% at weight 3 lifts the recent average', 'Weak Probability score: 42% (exam weight 0.10)'],
+  },
+  history: [
+    { kind: 'assessment', assessment_id: 2, event: 'After Maths Class Test 2', date: '2026-08-12', P: 60, low: 55, high: 65, confidence: 'Low', risk: 'High', escalated: true },
+    { kind: 'reassessment', assessment_id: 9, event: 'After reassessment: Circles', date: '2026-09-20', P: 66, low: 62, high: 70, confidence: 'Moderate', risk: 'Medium', escalated: false },
+  ],
+  domains: [
+    { id: 16, name: 'Algebra', assessed: true, pct: 84, band: 'Strong', trend: 'Improving', risk: 'Low', topics: [topic(37, 'Polynomials'), topic(38, 'Quadratics', { pct: 42, band: 'Needs improvement', priority: 1, label: 'Weakness' })] },
+    { id: 17, name: 'Geometry', assessed: true, pct: 55, band: 'Needs improvement', trend: 'Stable', risk: 'Medium', topics: [topic(39, 'Circles', { pct: 70, band: 'Average', pct_before_reassessment: 48.5, reassessed_pct: 70, points: [{ assessment_id: 9, title: 'Reassessment · Circles', date: '2026-09-20', type: 'Reassessment', weight: 1, pct: 70, reassessment: true }] }), ({ id: 40, name: 'Triangles', exam_weight: 0.1, assessed: false } as unknown as ReturnType<typeof topic>)] },
+  ],
+};
+const science = { ...maths, id: 6, name: 'Science', prediction: null, points: [], history: [], domains: [], current: null, n: 0 };
+const base = (extra: Partial<Report> = {}): Report => ({
+  student: { id: 1, name: 'Asha Verma', admission_no: 'A1', section: 'A', target: 85 },
+  as_of: '2026-10-22T10:00:00', config_version: 3,
+  overall: { current: 69.07, P: 72.6, low: 67, high: 78, confidence: 'Moderate', risk: 'Medium', trend: 'Gradually improving' },
+  subjects: [maths, science] as unknown as Report['subjects'],
+  priorities: [{ topic_id: 38, topic: 'Quadratics', subject_id: 5, subject: 'Mathematics', pct: 42, exam_weight: 0.1, trend: 'Stable', score: 3.6, rank: 1 }],
+  recommendations: {
+    topics: [{ topic_id: 38, topic: 'Quadratics', subject_id: 5, subject: 'Mathematics', pct: 42, priority_score: 3.6, rank: 1, rec_id: 4, rule_id: 'ni', action: 'Targeted practice set of 15 mixed questions', load: '2 sessions / week' }],
+    extras: [{ kind: 'coverage', subject_id: 6, subject: 'Science', rule_id: 'cov', action: 'Schedule an assessment on untested high-weight topics', load: 'Once', why: 'Coverage 69%', topics: ['Carbon Compounds', 'Heredity'] }],
+    blocked_by_limit: false,
+  },
+  interventions: [{ id: 1, rec_id: 4, topic: 'Quadratics', subject: 'Mathematics', status: 'in_progress' }],
+  ...extra,
+});
+const view = (r: Report | Response = base()) => {
+  vi.spyOn(globalThis, 'fetch').mockResolvedValue(r instanceof Response ? r : respond(200, r));
+  return renderWithClient(<StudentReport studentId={1} />);
+};
+
+it('shows who the student is and the overall prediction as a range, with their own target', async () => {
+  view();
+  expect(await screen.findByRole('heading', { name: 'Asha Verma' })).toBeInTheDocument();
+  expect(screen.getByText(/A1 · Section A/)).toHaveTextContent('rules version 3');
+  expect(screen.getByText(/own target 85%/)).toBeInTheDocument();
+  const overall = screen.getByLabelText('Overall');
+  expect(overall).toHaveTextContent('67–78%');
+  expect(overall).toHaveTextContent('Medium risk');
+  expect(overall).toHaveTextContent('best estimate 72.6% · Moderate confidence · Gradually improving');
+  expect(within(overall).getByRole('img')).toHaveAccessibleName(/range 67 to 78, target 85/);
+});
+
+it('says so when the student has no results yet', async () => {
+  view(base({ overall: null, subjects: [], priorities: [] }));
+  expect(await screen.findByText(/no results for this student yet/)).toBeInTheDocument();
+});
+
+it('lets you move between subjects, and explains when a subject cannot be predicted', async () => {
+  view();
+  expect(await screen.findByRole('tabpanel', { name: 'Mathematics' })).toHaveTextContent('68–76%');
+  expect(screen.getByRole('tab', { name: /Mathematics/ })).toHaveAttribute('aria-selected', 'true');
+  await userEvent.click(screen.getByRole('tab', { name: /Science/ }));
+  expect(screen.getByRole('tabpanel', { name: 'Science' })).toHaveTextContent('not enough evidence to predict this subject yet');
+});
+
+it('explains why the range is what it is', async () => {
+  view();
+  await userEvent.click(await screen.findByText('Why this range?'));
+  const panel = screen.getByRole('tabpanel', { name: 'Mathematics' });
+  expect(panel).toHaveTextContent('Average over all assessments (weighted): 65.4%');
+  expect(panel).toHaveTextContent('Average of the most recent ones: 68.8%');
+  expect(panel).toHaveTextContent('Base estimate 72.4%, trend adjustment +5');
+  expect(panel).toHaveTextContent('Base 3 + Residual SD 0.88');
+  expect(panel).toHaveTextContent('Not High because n = 5 (< 6)');
+  expect(screen.getByText('Weak Probability score: 42% (exam weight 0.10)')).toBeInTheDocument();
+  expect(panel).not.toHaveTextContent('Risk was raised');
+});
+
+it('says when risk was raised by a rule, and why', async () => {
+  const escalated = { ...maths, prediction: { ...maths.prediction, escalated: true, base_risk: 'Medium', risk: 'High', escalation: ['low end 52 is below the pass mark 55'] } };
+  view(base({ subjects: [escalated, science] as unknown as Report['subjects'] }));
+  await userEvent.click(await screen.findByText('Why this range?'));
+  expect(screen.getByText(/Risk was raised from Medium to High: low end 52 is below the pass mark 55/)).toBeInTheDocument();
+});
+
+it('shows the assessments behind the subject number in a pop-up that closes with Escape', async () => {
+  view();
+  await userEvent.click(await screen.findByRole('button', { name: 'Show the assessments behind this' }));
+  const dialog = screen.getByRole('dialog', { name: 'Mathematics: the assessments behind this' });
+  expect(dialog).toHaveTextContent('Class Test 1');
+  expect(dialog).toHaveTextContent('29.12 / 56');
+  expect(dialog).toHaveTextContent('71.4%');
+  expect(within(dialog.querySelectorAll('tbody tr')[1] as HTMLElement).getByText('recent')).toBeInTheDocument();
+  expect(within(dialog.querySelectorAll('tbody tr')[0] as HTMLElement).queryByText('recent')).not.toBeInTheDocument();
+  await userEvent.keyboard('{Escape}');
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
+it('shows the prediction history, marking reassessments', async () => {
+  view();
+  await userEvent.click(await screen.findByRole('button', { name: 'Prediction history' }));
+  const panel = screen.getByRole('tabpanel', { name: 'Mathematics' });
+  expect(panel).toHaveTextContent('After Maths Class Test 2');
+  expect(panel).toHaveTextContent('55–65%');
+  expect(panel).toHaveTextContent('After reassessment: Circles');
+  expect(within(panel).getByText('reassessment')).toBeInTheDocument();
+});
+
+it('draws progress from the scores and the predictions on their dates; with too little it says when it will appear', async () => {
+  const { unmount } = view();
+  const chart = await screen.findByTestId('chart');
+  const data = JSON.parse(chart.textContent!);
+  expect(data.map((d: { date: string }) => d.date)).toEqual(['2026-07-15', '2026-08-12', '2026-09-01', '2026-09-20']);
+  expect(data[0]).toEqual({ date: '2026-07-15', score: 52 });
+  expect(data[1]).toEqual({ date: '2026-08-12', predicted: 60 });
+  unmount();
+  view(base({ subjects: [{ ...maths, points: [maths.points[0]], history: [] }, science] as unknown as Report['subjects'] }));
+  expect(await screen.findByText(/progress chart appears after two assessments/)).toBeInTheDocument();
+});
+
+it('drills down subject to domain to topic, and collapses a domain', async () => {
+  view();
+  const polynomials = await screen.findByText('Polynomials');
+  const row = polynomials.closest('tr')!;
+  expect(row).toHaveTextContent('84%');
+  expect(row).toHaveTextContent('Strong');
+  expect(row).toHaveTextContent('Strength');
+  expect(row).toHaveTextContent('10%');
+  const panel = screen.getByRole('tabpanel', { name: 'Mathematics' });
+  expect(within(panel).getByText('Quadratics').closest('tr')).toHaveTextContent('#1');
+  expect(within(panel).getByText('Triangles').closest('tr')).toHaveTextContent('not assessed yet');
+  await userEvent.click(within(panel).getByRole('button', { name: /Algebra/ }));
+  expect(within(panel).queryByText('Polynomials')).not.toBeInTheDocument();
+  expect(within(panel).getByText('Circles')).toBeInTheDocument();
+});
+
+it('shows the before and after of a reassessed topic and its sources', async () => {
+  view();
+  const circles = (await screen.findByText('Circles')).closest('tr')!;
+  expect(circles).toHaveTextContent('48.5% → 70% after reassessment');
+  await userEvent.click(within(circles).getByRole('button', { name: 'Sources for Circles' }));
+  const dialog = screen.getByRole('dialog', { name: 'Circles: the assessments behind this' });
+  expect(dialog).toHaveTextContent('Reassessment · Circles');
+  expect(within(dialog).getByText('reassessment')).toBeInTheDocument();
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
+it('lists what to work on with the recommended action, extras and the practice so far', async () => {
+  view();
+  const work = await screen.findByLabelText('What to work on');
+  expect(work).toHaveTextContent('#1 Quadratics');
+  expect(work).toHaveTextContent('Targeted practice set of 15 mixed questions (2 sessions / week)');
+  expect(work).toHaveTextContent('Science: Schedule an assessment on untested high-weight topics');
+  expect(work).toHaveTextContent('Coverage 69%; e.g. Carbon Compounds, Heredity');
+  expect(screen.getByLabelText('Practice')).toHaveTextContent('Quadratics');
+  expect(screen.getByLabelText('Practice')).toHaveTextContent('in progress');
+});
+
+it('warns when the student is at the limit of topics', async () => {
+  const r = base();
+  r.recommendations.blocked_by_limit = true;
+  view(r);
+  expect(await screen.findByText(/already works on the maximum number of topics/)).toBeInTheDocument();
+});
+
+it('shows the server message when the report cannot be opened', async () => {
+  view(respond(403, { detail: 'This student is not in one of your classes.' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('This student is not in one of your classes.');
+});

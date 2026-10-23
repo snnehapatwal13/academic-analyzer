@@ -8,6 +8,17 @@ Test counts are the totals reported at the time of each commit.
 
 ## Unreleased
 
+### M6 step 4: the student report
+- **Page** `/teacher/students/{id}` (names in the dashboard, risk queue and heatmap now link to it), built as a shared component (`components/report/StudentReport.tsx`) that the student and parent apps will reuse in M7. It uses the existing `GET /students/{id}/report`; no API change.
+- **Overall prediction** as a range with a **range track** (a 0-100 bar with the range highlighted, a tick at the best estimate and a marker at the student's own target), risk, confidence and trend, with a plain "an estimate, not a promise" note.
+- **Subject tabs**: average so far, number of assessments, syllabus coverage, the range, and **"Why this range?"** (weighted and recent averages, base estimate and adjustments, what makes the range as wide as it is, the confidence reason, the plain-language factors, and, when a rule raised the risk, from what to what and why).
+- **"Show the assessments behind this"**: a pop-up listing every assessment behind the subject number with marks, score, weight and which ones count as "recent". Each topic has its own Sources pop-up (reassessments are marked).
+- **Prediction history** (what the prediction was after each assessment or reassessment) and a **progress chart** (scores and predictions on their dates; with fewer than two points it says when it will appear).
+- **Drill-down** subject -> domain -> topic: result, band, trend, strength/weakness label, number of tests, exam weight, priority rank, and the before -> after of a reassessed topic. Topics a student has not been assessed on say "not assessed yet" (the API omits their result fields entirely; the types and screen now reflect that).
+- **What to work on next**: the priority topics with the recommended action and load, extra recommendations (coverage), the "already at the limit of topics" warning, and the practice so far.
+- A shared pop-up component (Escape, Close button, click outside, focus on Close) and the band colours moved to `components/workspace/risk.ts`.
+- Next: M6 step 5, interventions (assign, start, complete, reassess).
+
 ### M6 step 3: risk queue and topic heatmap
 - **Risk queue** (`/teacher/risk-queue`): every student of the chosen class or section with risk badge, predicted range and confidence, trend, gap to target (and the student's own target if set), focus topic and, where a rule escalated the risk, a "Why" list. Subject switch (Overall or one subject), risk filter buttons showing counts, search by name or admission number, sort (highest risk first, biggest gap, lowest predicted, name), ten per page with "Showing 11-20 of 23".
 - **Topic heatmap** (`/teacher/heatmap`): students against the topics of one subject, topics grouped under their domain, cells coloured by band (Strong, Average, Needs improvement, Weak), a dashed outline for provisional results, "-" where there is no result, tooltips with the percentage, band and number of assessments, a class average per topic and a legend. Each cell has a spoken label for screen readers.

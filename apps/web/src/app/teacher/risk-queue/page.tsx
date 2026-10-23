@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { RISK_BADGE } from '@/components/workspace/risk';
 import { useWorkspace } from '@/components/workspace/WorkspaceProvider';
@@ -108,7 +109,7 @@ export default function RiskQueuePage() {
             <tbody>
               {shown.map((r) => (
                 <tr key={r.student_id} className="border-t border-neutral-100 align-top">
-                  <td className="px-4 py-2"><span className="font-medium">{r.name}</span><span className="block text-xs text-neutral-500">{r.admission_no}</span></td>
+                  <td className="px-4 py-2"><Link href={`/teacher/students/${r.student_id}`} className="font-medium hover:underline">{r.name}</Link><span className="block text-xs text-neutral-500">{r.admission_no}</span></td>
                   <td className="py-2">
                     <span className={`rounded px-1.5 py-0.5 text-xs font-semibold ${RISK_BADGE[r.risk]}`}>{r.risk}</span>
                     {r.escalation.length > 0 && (

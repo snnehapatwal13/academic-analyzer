@@ -1,7 +1,9 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
+import { BAND_STYLE } from '@/components/workspace/risk';
 import { useWorkspace } from '@/components/workspace/WorkspaceProvider';
 import { api } from '@/lib/api';
 
@@ -17,12 +19,6 @@ interface Heatmap {
   students: { student_id: number; name: string; admission_no: string | null; cells: (Cell | null)[] }[];
 }
 
-const BAND_STYLE: Record<string, string> = {
-  Strong: 'bg-green-200 text-green-900',
-  Average: 'bg-lime-100 text-lime-900',
-  'Needs improvement': 'bg-amber-200 text-amber-900',
-  Weak: 'bg-red-200 text-red-900',
-};
 const input = 'rounded-lg border border-neutral-300 px-2 py-1 text-sm';
 
 export default function HeatmapPage() {
@@ -97,7 +93,7 @@ export default function HeatmapPage() {
             <tbody>
               {rows.map(({ s }) => (
                 <tr key={s.student_id}>
-                  <th scope="row" className="sticky left-0 bg-white px-3 py-1 text-left text-sm font-medium">{s.name}</th>
+                  <th scope="row" className="sticky left-0 bg-white px-3 py-1 text-left text-sm font-medium"><Link href={`/teacher/students/${s.student_id}`} className="hover:underline">{s.name}</Link></th>
                   {s.cells.map((c, i) => c ? (
                     <td key={i} aria-label={`${s.name}, ${d.topics[i].name}: ${Math.round(c.pct)}%, ${c.band}${c.provisional ? ', provisional' : ''}`}
                       title={`${d.topics[i].name}: ${c.pct}% · ${c.band} · ${c.n} assessment${c.n === 1 ? '' : 's'}${c.provisional ? ' (provisional)' : ''}`}

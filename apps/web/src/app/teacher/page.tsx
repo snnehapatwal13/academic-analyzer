@@ -114,7 +114,7 @@ export default function TeacherDashboard() {
                 <ul className="mt-3 divide-y divide-neutral-100">
                   {d.needs_attention.map((r) => (
                     <li key={r.student_id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
-                      <span className="font-medium">{r.name}</span>
+                      <Link href={`/teacher/students/${r.student_id}`} className="font-medium hover:underline">{r.name}</Link>
                       <span className={`rounded px-1.5 py-0.5 text-xs font-semibold ${RISK_BADGE[r.risk] ?? ''}`}>{r.risk}</span>
                       <span className="tabular-nums text-neutral-700">{r.low}–{r.high}%</span>
                       <span className="text-xs text-neutral-500">{r.gap_to_target > 0 ? `${r.gap_to_target} below target` : 'at or above target'}{r.top_priority ? ` · focus: ${r.top_priority}` : ''}</span>
