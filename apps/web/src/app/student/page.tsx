@@ -1,16 +1,11 @@
 'use client';
 
-import RoleShell, { ComingSoon } from '@/components/RoleShell';
+import { useMe } from '@/lib/auth';
+import StudentReport from '@/components/report/StudentReport';
 
-export default function StudentHome() {
-  return (
-    <RoleShell allow={['student']} title="My academics">
-      {(me) => (
-        <div className="space-y-4">
-          <h1 className="text-xl font-semibold">Hello, {me.user.name}</h1>
-          <ComingSoon items={['Your report with predicted ranges (M7)', 'What to do next, progress, ask for help (M7)']} />
-        </div>
-      )}
-    </RoleShell>
-  );
+export default function StudentReportPage() {
+  const me = useMe();
+  const studentId = me.data?.student_id;
+  if (!studentId) return <p className="text-sm text-neutral-500">Your student record is not linked yet. Ask the school administrator.</p>;
+  return <StudentReport studentId={studentId} canManage={false} />;
 }

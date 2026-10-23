@@ -8,6 +8,32 @@ Test counts are the totals reported at the time of each commit.
 
 ## Unreleased
 
+### M7: Student app, parent app, PWA manifest
+
+#### M7.1 Student app (`/student`)
+- **Layout** (`/student/layout.tsx`): `RoleShell` guarding the student role; collapsible sidebar with five nav links.
+- **My report** (`/student`): renders `StudentReport` with `canManage={false}` (read-only) using the logged-in student's own `student_id` from `/auth/me`. Shows "not linked yet" when `student_id` is absent.
+- **What to do next** (`/student/plan`): numbered priority topics from `recommendations.topics` (topic, subject, action, load, current %), extras guidance, and the active practice list with stage/due date. Shows an "at the limit" warning when `blocked_by_limit` is true.
+- **My progress** (`/student/progress`): subject tabs; current prediction card (range, risk, assessments, coverage); score chart from `points` when > 1 data point; prediction history chart from `history` when > 1 data point.
+- **What-if** (`/student/what-if`): same three-mode simulator as the teacher version, but auto-selects the first subject and omits the student picker.
+- **Help** (`/student/help`): glossary page rendered from `helpContent.ts`.
+- **Tests** (`student-pages.test.tsx`, 10 tests): layout guard, report with/without student_id, plan page topics + practice, at-the-limit warning, progress tabs + prediction range, charts, what-if estimate, help glossary.
+
+#### M7.2 Parent app (`/parent`)
+- **ChildContext** (`components/parent/ChildContext.tsx`): `ChildProvider` and `useChild()` hook; stores the selected child ID in `localStorage` with key `parent.childId`; falls back to the first child; exposes `{ children, child, setChild }`.
+- **Layout** (`/parent/layout.tsx`): `RoleShell` guarding the parent role; `ChildProvider` wrapping the sidebar + content; child-switcher dropdown and four nav links.
+- **Child's report** (`/parent`): `StudentReport` with `canManage={false}` for the selected child.
+- **What to do next** (`/parent/plan`): mirrors student plan page with heading "What {child.name} should work on".
+- **Progress** (`/parent/progress`): mirrors student progress page with heading "{child.name}'s progress".
+- **Send a request** (`/parent/request`): topic select (populated from report priorities, optional), kind select, message textarea; `POST /student-requests`; lists previous requests with status badges.
+- **Tests** (`parent-pages.test.tsx`, 8 tests): child switcher presence, no-children message, child report, plan heading + topics, progress tab + range, progress chart, request page topic dropdown, topic options from report.
+
+#### M7.3 PWA / mobile
+- **`public/manifest.webmanifest`**: name "Academic Analyzer", `short_name` "Academic", `display: standalone`, theme `#171717`, background `#fafafa`, two placeholder icons (192 px and 512 px).
+- **Root `layout.tsx` metadata**: `manifest`, `themeColor`, `appleWebApp`, `viewport` entries added so browsers recognise the app as installable.
+- Title changed from "Academic Intelligence" to "Academic Analyzer" to match the manifest.
+- **Test counts at this commit:** 174 web tests, 330 API tests.
+
 ### M6 step 7: what-if simulator
 - **Page** `/teacher/what-if`, reached from the sidebar nav.
 - **Flow:** pick a student from the class, pick a subject, then choose a scenario or set custom topic percentages.

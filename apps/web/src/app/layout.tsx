@@ -6,8 +6,12 @@ import Providers from './providers';
 const inter = Inter({ subsets: ['latin'], variable: '--font-ui' });
 
 export const metadata: Metadata = {
-  title: 'Academic Intelligence',
+  title: 'Academic Analyzer',
   description: 'Explainable student analytics and final-exam prediction ranges.',
+  manifest: '/manifest.webmanifest',
+  themeColor: '#171717',
+  appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'Academic Analyzer' },
+  viewport: { width: 'device-width', initialScale: 1 },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

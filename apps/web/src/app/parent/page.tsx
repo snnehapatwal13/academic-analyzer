@@ -1,19 +1,11 @@
 'use client';
 
-import RoleShell, { ComingSoon } from '@/components/RoleShell';
+import { useChild } from '@/components/parent/ChildContext';
+import StudentReport from '@/components/report/StudentReport';
 
-export default function ParentHome() {
-  return (
-    <RoleShell allow={['parent']} title="Parent">
-      {(me) => (
-        <div className="space-y-4">
-          <h1 className="text-xl font-semibold">Welcome, {me.user.name}</h1>
-          <p className="text-sm text-neutral-600">
-            Your children: {me.children.length ? me.children.map((c) => c.name).join(', ') : 'none linked yet. Ask the school to link your account.'}
-          </p>
-          <ComingSoon items={['Your child’s report and plan, read-only (M7)']} />
-        </div>
-      )}
-    </RoleShell>
-  );
+export default function ParentReportPage() {
+  const { child, children } = useChild();
+  if (children.length === 0) return <p className="text-sm text-neutral-600">No children linked yet. Ask the school administrator to link your account.</p>;
+  if (!child) return <p className="text-sm text-neutral-500">Loading…</p>;
+  return <StudentReport studentId={child.id} canManage={false} />;
 }

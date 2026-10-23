@@ -212,9 +212,9 @@ Shared shell: sidebar by role, class + section selector (teacher/admin), school 
 - Check: Playwright e2e reproduces the PRD loop for Student A through the UI
 
 ### M7 — Student and parent apps (FR-16)
-- [ ] 7.1 Student: My Report, What To Do Next, My Progress, Ask For Help, What If
-- [ ] 7.2 Parent: child switcher, same screens read-only, request on behalf of child
-- [ ] 7.3 Mobile-first layout check (phone width), PWA manifest (installable)
+- [x] 7.1 Student: My Report, What To Do Next, My Progress, Ask For Help, What If
+- [x] 7.2 Parent: child switcher, same screens read-only, request on behalf of child
+- [x] 7.3 Mobile-first layout check (phone width), PWA manifest (installable)
 - Check: student sees only self; parent sees only linked children; e2e on phone viewport
 
 ### M8 — Admin console
