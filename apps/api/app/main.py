@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from app.api import academics, admin, auth, classes, curriculum, interventions, marks, people, platform, settings, setup, students, workspace
 from app.db import get_engine, init_db
 from app.audit_middleware import AuditMiddleware
+from app.commit_middleware import CommitBeforeResponse
 from app.deps import Ctx, get_ctx
 
 @asynccontextmanager
@@ -26,6 +27,7 @@ app = FastAPI(title="Academic Intelligence", version="0.1.0", lifespan=lifespan,
               description="Explainable student analytics: performance, trend, priority areas, final-exam prediction ranges, recommendations and the reassessment loop.")
 
 
+app.add_middleware(CommitBeforeResponse)       # added first = innermost: it commits before the audit middleware and the client see the response
 app.add_middleware(AuditMiddleware)
 
 

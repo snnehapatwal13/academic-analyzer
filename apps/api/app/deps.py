@@ -42,13 +42,14 @@ class Ctx:
         return self.role in STAFF
 
 
-def get_session() -> Iterator[Session]:
+def get_session(request: Request) -> Iterator[Session]:
     global _SessionLocal
     engine = get_engine()
     if _SessionLocal is None or _SessionLocal.kw.get("bind") is not engine:
         init_db(engine)
         _SessionLocal = sessionmaker(engine, expire_on_commit=False)
     session = _SessionLocal()
+    request.scope.setdefault("db_sessions", []).append(session)       # CommitBeforeResponse saves it before a successful response goes out
     try:
         yield session
         session.commit()

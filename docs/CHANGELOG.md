@@ -8,6 +8,19 @@ Test counts are the totals reported at the time of each commit.
 
 ## Unreleased
 
+### Fix found by a real-server run: "OK" was sent before the change was saved
+- **The bug:** the installed FastAPI (0.128) runs the clean-up of the `get_session` dependency, which commits, **after** the response has been sent. A client was told "200 OK" for a change that was not saved yet. A second request a few milliseconds later could read the old data (a real run: *start practice* answered 200 and the next *mark completed* was refused with "cannot move from assigned to completed", in 3 of 4 runs), and if the final commit ever failed the user had already been told it worked. The test client hides this because it waits for everything to finish.
+- **The fix** (`app/commit_middleware.py`): a small piece of middleware commits the request's session just before a **successful** response (status below 400) starts. Error responses are deliberately left alone, so their behaviour is unchanged (the dependency still rolls back on an exception, and the endpoints that return an error response themselves, such as a refused token refresh, still have their changes committed by the dependency). If the commit fails the response has not started, so the client gets a 500 instead of a false success. It works the same on older and newer FastAPI versions.
+- **Tests** (`tests/test_commit_before_response.py`): the order of events (saved, then response started) for 200/201/204/302; error statuses not committed early; a failed save gives a 500 and keeps nothing; and a real-app test that fails without the fix (a second database connection sees 0 rows when the 201 starts) and passes with it. An earlier "real app" test I wrote passed with or without the fix, so it was replaced by this one.
+- Checked: the back-to-back start/complete sequence passed on a real server 5 runs out of 5.
+
+### M6 step 6: reports with CSV download
+- **Ten reports** (`/teacher/reports`), built on the server from stored results (nothing is recomputed) for the students the caller may see in the chosen class or section: class performance summary, subject performance, risk distribution, topic weakness (weakest first), priority topics per student, trend, coverage (share of each final paper assessed and the untested topics), practice effectiveness (topic and prediction before/after), practice log, and the settings log.
+- **API:** `GET /api/v1/workspace/reports` (the list), `GET /workspace/classes/{id}/reports/{report}?section=` (columns and rows), and `.../csv` (a download named like `class-10-A-perf.csv`).
+- **CSV:** UTF-8 with a byte-order mark so Excel shows characters such as the en dash correctly; any cell that starts with `=`, `+`, `@` or a non-numeric `-` (a student's name, say) is prefixed with an apostrophe so a spreadsheet cannot run it as a formula, while genuine negative numbers stay numbers.
+- **Screen:** the ten reports as cards, a preview table (first 50 rows, with a note that the file has all of them), a row and student count, empty cells shown as a dash, and a Download CSV button that carries the section.
+- Next: M6 step 7, the what-if simulator.
+
 ### M6 step 5: interventions (the practice cycle)
 - **Assign practice** from a student's report: each priority topic with an open recommendation gets an "Assign practice" button (start date, optional due date; blank = the school's cycle length). The server's rules are shown as they are: for example "The student already has 3 active topics. Finish one first." The button is disabled when the student is at the limit.
 - **Move a cycle forward** with the next step for its stage (`PracticeActions`): Start practice -> Mark practice completed (creates the one-student reassessment sheet) -> Enter reassessment marks (link to the sheet). Publishing the sheet closes the loop (M4 step 6).
