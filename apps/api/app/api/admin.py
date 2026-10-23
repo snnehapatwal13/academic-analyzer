@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import os
-from pathlib import Path
 from typing import Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -14,7 +12,8 @@ from app.db import session_scope
 from app.deps import Ctx, admin_only, get_ctx, get_session, staff_only
 from app.scope import allowed_student_ids
 from app.models import AnalyticsConfig
-from app.services.erp_sync import CsvErpSource, sync_school
+from app.services.erp_sources import ErpNotConfigured, describe_source, source_from_env
+from app.services.erp_sync import sync_school
 from app.services.jobs import get_runner, recompute_job
 
 router = APIRouter(tags=["admin"])
@@ -57,18 +56,28 @@ class SyncIn(BaseModel):
     exam_refs: Optional[List[str]] = Field(None, description="omit for a full sync; list the published exams for an incremental sync")
 
 
+@router.get("/erp/status")
+def erp_status(ctx: Ctx = Depends(admin_only)):
+    """Which ERP source is configured (csv, mysql or none) and whether it looks usable. Reads no data."""
+    return describe_source()
+
+
 @router.post("/sync", status_code=202)
 def sync(body: SyncIn = SyncIn(), ctx: Ctx = Depends(admin_only)):
-    """Read-only pull from the ERP (CSV stand-in locally), then recompute only the students whose marks changed."""
+    """Read-only pull from the configured ERP, then recompute only the students whose marks changed."""
     sid, refs = ctx.school_id, body.exam_refs
-    erp_dir = Path(os.environ.get("ERP_DIR", "data/erp"))
+    try:
+        source = source_from_env()                      # fail now, with a plain message, rather than inside the background job
+    except ErpNotConfigured as e:
+        raise HTTPException(409, str(e))
 
     def work() -> dict:
         with session_scope() as session:
-            res = sync_school(session, sid, CsvErpSource(erp_dir), refs)
+            res = sync_school(session, sid, source, refs)
             changed = sorted(res.changed_student_ids)
-        out = dict(students_added=res.students_added, assessments_added=res.assessments_added, scores_added=res.scores_added,
-                   scores_updated=res.scores_updated, errors=res.errors, recomputed=0)
+        out = dict(students_added=res.students_added, students_linked=res.students_linked, sections_added=res.sections_added,
+                   assessments_added=res.assessments_added, scores_added=res.scores_added, scores_updated=res.scores_updated,
+                   errors=res.errors, recomputed=0)
         if changed or refs is None:
             out["recompute"] = recompute_job(sid, changed or None)
             out["recomputed"] = out["recompute"]["students"]

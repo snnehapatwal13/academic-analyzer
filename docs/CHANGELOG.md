@@ -8,6 +8,15 @@ Test counts are the totals reported at the time of each commit.
 
 ## Unreleased
 
+### M4 step 5: the ERP adapter interface
+- **Contract:** the four tables an ERP source must supply (students, enrolments, exams, marks) with required and optional columns, written out in `docs/ERP-ADAPTER.md` (for whoever connects a school's ERP) and enforced in code (`CONTRACT` in `erp_sync.py`). Every source is wrapped so a missing file, a missing column or a database error becomes a plain-language `ErpContractError` ("The ERP 'students' data is missing the column 'name'. It has: erp_student_ref, full_name.") instead of a `KeyError` mid-sync; each table is read once.
+- **Choice by environment** (`app/services/erp_sources.py`): `ERP_SOURCE=csv` (default, `ERP_DIR`), `mysql` (read-only SQL: `MYSQL_*` plus one `students/enrolments/exams/marks.sql` per table in `ERP_SQL_DIR`, SELECT only) or `none`. `GET /api/v1/erp/status` says which is configured and whether it looks usable; `POST /sync` now answers 409 with the reason when no ERP is connected, and a broken source fails the job with a readable message.
+- **Database source:** `DbApiErpSource` works through any DB-API connection and is tested against SQLite standing in for MySQL, giving exactly the same result as the CSV source. It has **not** been run against the real myMschool database.
+- **Sync fixes found on the way:** sections found on enrolments are now created as real sections (the ERP is the source of truth while connected); a student added by hand or by CSV is **linked** to the ERP's record by admission number instead of duplicated (`students_linked`); a bad grade, date or mark skips that row and is reported in `errors` instead of aborting the whole sync.
+- Checked on a real server: 6 students CSV-imported before the ERP was connected, then a sync: 6 linked, 14 added, no duplicates, their names updated to the ERP's, 2,680 scores, a second sync changed nothing, and the ERP exams opened read-only in the grid.
+- Limits: an exam entered in the app and also sent by the ERP appears twice (documented); a student moving section or class in the ERP is not moved by the sync; the status check cannot detect a bad column without reading data.
+- Next: M4 step 6, reassessment sheets reuse the grid.
+
 ### M4 step 4: CSV import of marks
 - **API** (`/api/v1/marks/assessments/{id}/import/...`): `GET template` (your students, the topic columns and the marks so far, so it can be edited and imported back), `POST preview` (checks every row, saves nothing), `POST commit` (saves the valid rows as draft marks, skips and reports the rest). Nothing is published by an import.
 - **File:** one row per student: `admission_no`, one column per tagged topic (header = the topic's name, matched case-insensitively), optional `absent` (yes/no). `name`/`student`/`section` are accepted and ignored; other columns are listed as ignored; topics with no column are listed and left alone. Accepts Excel's byte-order mark, semicolon or tab separators, decimal commas, up to 5,000 rows or 2 MB.
