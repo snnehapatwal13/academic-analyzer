@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.deps import Ctx, get_session, staff_only
 from app.scope import allowed_student_ids, class_ids, require_class
+from app.services.dashboard import scoped_ids
 from app.models import Class, Intervention, Recommendation, Subject, Topic
 from app.services import views
 
@@ -37,19 +38,21 @@ def summary(class_id: int, ctx: Ctx = Depends(staff_only), session: Session = De
 
 @router.get("/{class_id}/risk-queue")
 def risk_queue(class_id: int, subject_id: Optional[int] = Query(None, description="omit for the overall prediction"),
-               ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
+               section: Optional[str] = Query(None, description="only this section"), ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
     """Students sorted High risk first, then by the gap between their predicted score and the target."""
     _class(session, ctx, class_id)
-    return dict(class_id=class_id, subject_id=subject_id, queue=views.risk_queue(session, ctx.school_id, class_id, subject_id, allowed_student_ids(session, ctx, class_id)))
+    return dict(class_id=class_id, subject_id=subject_id, section=section or None,
+                queue=views.risk_queue(session, ctx.school_id, class_id, subject_id, scoped_ids(session, ctx, class_id, section)))
 
 
 @router.get("/{class_id}/topic-heatmap")
-def topic_heatmap(class_id: int, subject_id: int, ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
+def topic_heatmap(class_id: int, subject_id: int, section: Optional[str] = Query(None, description="only this section"),
+                  ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
     _class(session, ctx, class_id)
     sub = session.get(Subject, subject_id)
     if sub is None or sub.school_id != ctx.school_id:
         raise HTTPException(404, "Subject not found")
-    return views.topic_heatmap(session, ctx.school_id, class_id, subject_id, allowed_student_ids(session, ctx, class_id))
+    return views.topic_heatmap(session, ctx.school_id, class_id, subject_id, scoped_ids(session, ctx, class_id, section))
 
 
 @router.get("/{class_id}/students")

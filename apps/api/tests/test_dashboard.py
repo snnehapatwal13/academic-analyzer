@@ -124,3 +124,22 @@ def test_access_rules(env):
     from fastapi.testclient import TestClient
     from app.main import app
     assert TestClient(app).get(D % env.cls[10]).status_code == 401
+
+
+# ---------------------------------------------------- the lists behind the workspace pages
+def test_the_risk_queue_and_heatmap_can_be_narrowed_to_a_section(env):
+    rao, sen, admin = client_as("rao"), client_as("sen"), client_as("admin")
+    c = env.cls[10]
+    q = lambda client, **p: client.get(V + "/classes/%d/risk-queue" % c, params=p).json()  # noqa: E731
+    assert sorted(x["name"] for x in q(admin)["queue"]) == ["Asha", "Bela", "Chitra"]
+    assert sorted(x["name"] for x in q(admin, section="A")["queue"]) == ["Asha", "Chitra"] and q(admin, section="A")["section"] == "A"
+    assert [x["name"] for x in q(rao, section="b")["queue"]] == ["Bela"]                       # case does not matter
+    assert q(sen, section="B")["queue"] == []                                                  # a section she does not teach: nothing
+    assert sorted(x["name"] for x in q(sen)["queue"]) == ["Asha", "Chitra"]                    # her scope applies without any filter
+    with env.Session() as s:
+        maths = s.scalar(select(Subject.subject_id).where(Subject.class_id == c, Subject.name == "Mathematics"))
+    h = lambda client, **p: client.get(V + "/classes/%d/topic-heatmap" % c, params=dict(subject_id=maths, **p)).json()  # noqa: E731
+    assert sorted(r["name"] for r in h(admin)["students"]) == ["Asha", "Bela", "Chitra"]
+    assert [r["name"] for r in h(admin, section="B")["students"]] == ["Bela"]
+    assert [r["name"] for r in h(sen, section="B")["students"]] == []
+    assert sorted(r["name"] for r in h(sen)["students"]) == ["Asha", "Chitra"]

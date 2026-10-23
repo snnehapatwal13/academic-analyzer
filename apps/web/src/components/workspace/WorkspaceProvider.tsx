@@ -20,6 +20,7 @@ interface Workspace {
   classId: number | null;
   section: string; // '' = every section I may see
   sections: string[];
+  subjects: { id: number; name: string }[];
   setClassId: (id: number) => void;
   setSection: (s: string) => void;
 }
@@ -63,6 +64,14 @@ export function WorkspaceProvider({ children, restrictToMine = true }: { childre
     queryFn: () => api('GET', `/academics/classes/${classId}/sections`),
     enabled: classId !== null,
   });
+  const subjectsQ = useQuery<{ id: number; name: string }[]>({
+    queryKey: ['workspace', 'subjects', classId],
+    queryFn: async () => {
+      const tree = await api<{ id: number; name: string }[]>('GET', `/curriculum/classes/${classId}`);
+      return Array.isArray(tree) ? tree.map((t) => ({ id: t.id, name: t.name })) : [];
+    },
+    enabled: classId !== null,
+  });
   const sections = useMemo(() => {
     const all = (secsQ.data ?? []).map((s) => s.name);
     if (!restrictToMine) return all;
@@ -88,6 +97,7 @@ export function WorkspaceProvider({ children, restrictToMine = true }: { childre
     classId,
     section: sections.includes(section) ? section : '',
     sections,
+    subjects: subjectsQ.data ?? [],
     setClassId,
     setSection,
   };

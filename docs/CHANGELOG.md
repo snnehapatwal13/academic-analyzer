@@ -8,6 +8,14 @@ Test counts are the totals reported at the time of each commit.
 
 ## Unreleased
 
+### M6 step 3: risk queue and topic heatmap
+- **Risk queue** (`/teacher/risk-queue`): every student of the chosen class or section with risk badge, predicted range and confidence, trend, gap to target (and the student's own target if set), focus topic and, where a rule escalated the risk, a "Why" list. Subject switch (Overall or one subject), risk filter buttons showing counts, search by name or admission number, sort (highest risk first, biggest gap, lowest predicted, name), ten per page with "Showing 11-20 of 23".
+- **Topic heatmap** (`/teacher/heatmap`): students against the topics of one subject, topics grouped under their domain, cells coloured by band (Strong, Average, Needs improvement, Weak), a dashed outline for provisional results, "-" where there is no result, tooltips with the percentage, band and number of assessments, a class average per topic and a legend. Each cell has a spoken label for screen readers.
+- **API:** `risk-queue` and `topic-heatmap` take an optional `section`, combined with the teacher's own scope.
+- The workspace now also carries the class's subject list; the menu gains "Risk queue" and "Topic heatmap".
+- Known gap: students at High risk only because of their range (not a rule) show no "Why"; the student report (next step) explains the range.
+- Next: M6 step 4, the student report.
+
 ### M6 steps 1-2: teacher workspace shell and dashboard
 - **Shell** (`app/teacher/layout.tsx`): every teacher page now shares one frame: the sign-in guard and header (school switcher, sign out), a sidebar with the class and section choice, the page menu and a help drawer. The class and section are remembered between visits (and the app works when the browser blocks storage); a teacher is offered only the classes and sections they teach, and the section list narrows to their own. The help drawer explains predicted range, risk, confidence, gap to target, bands, provisional, priority topics, the practice cycle, draft versus published marks and sections.
 - **Dashboard** (`/teacher`, replaces the placeholder home): cards (students, high/medium/low risk, predicted average, practice running, reassessments to mark), risk by subject, who needs attention (non-Low risk first: range, gap to target, focus topic), the schedule (upcoming assessments, marks overdue, practice due, reassessments to mark, linked to their sheets), recent activity, the class trend (Recharts line) and the weakest topics (class average, students under the "needs improvement" line).
