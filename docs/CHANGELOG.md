@@ -8,6 +8,31 @@ Test counts are the totals reported at the time of each commit.
 
 ## Unreleased
 
+### M8: Admin console
+
+#### M8.1 Users & roles (`/admin/users`)
+- **User list**: all members in the school with role, active/disabled/locked status, last-login date, failed-login count. Filterable by role and searchable by name or email.
+- **Deactivate / Activate**: sets membership status; cannot deactivate your own account; cross-school requests are rejected (404).
+- **Unlock**: clears `locked_until` and resets `failed_logins` for a user locked out by repeated failed sign-ins.
+- **Force password reset**: creates a `PasswordReset` token (60-minute, single-use) and returns the link so an admin can share it directly when email is not configured.
+- **API** (`/api/v1/people/users`, `…/deactivate`, `…/activate`, `…/unlock`, `…/force-reset`): admin-only; all scoped to the caller's school.
+
+#### M8.2 Settings — thresholds, rules, assessment types, student targets, config history
+- Already shipped in earlier milestones; ticked here for tracking.
+
+#### M8.3 Jobs, ERP sync & audit log (`/admin/jobs`)
+- **Jobs tab**: list of recent background jobs (label, status badge, enqueued/finished times); auto-refreshes every 5 s. ERP status card shows the configured source and whether it looks usable. Buttons to trigger a full ERP sync and a manual whole-school recompute.
+- **Audit log tab**: every state-changing request and auth event (who, what, when, HTTP status), newest first. Filterable by action string and actor email, paginated.
+- **API** (`GET /api/v1/audit-log?action=&actor=&page=`): admin-only; scoped to the caller's school.
+
+#### M8.4 School analytics (`/admin/analytics`)
+- **Risk by class**: stacked bar per class showing High (red) / Medium (amber) / Low (green) student counts from the latest official overall `PredictionRecord` per student.
+- **Weakest topics school-wide**: top 15 topics ordered by average percentage across all assessed students, minimum 3 students per topic (from `PerformanceRecord` at the topic level). Coloured red < 40%, amber < 60%, black otherwise.
+- **Prediction accuracy**: placeholder — populates automatically once Final exam marks are published at year-end.
+- **API** (`GET /api/v1/school-analytics`): admin-only; returns `class_risk` and `weak_topics`.
+- **Tests**: 15 new API tests (`test_admin_m8.py`), 10 new web tests (`admin-m8.test.tsx`).
+- **Test counts at this commit:** 184 web tests, 345 API tests.
+
 ### M7: Student app, parent app, PWA manifest
 
 #### M7.1 Student app (`/student`)

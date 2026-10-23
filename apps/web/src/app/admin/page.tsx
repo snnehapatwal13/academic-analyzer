@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import RoleShell, { ComingSoon } from '@/components/RoleShell';
+import RoleShell from '@/components/RoleShell';
 import { api } from '@/lib/api';
 
 const ROLES = [
@@ -118,10 +118,24 @@ export default function AdminHome() {
                   Rules and settings (thresholds, assessment types, targets, history)
                 </Link>
               </li>
+              <li>
+                <Link href="/admin/users" className="font-medium text-neutral-900 underline">
+                  Users &amp; roles (deactivate, unlock, force password reset)
+                </Link>
+              </li>
+              <li>
+                <Link href="/admin/jobs" className="font-medium text-neutral-900 underline">
+                  Jobs, ERP sync &amp; audit log
+                </Link>
+              </li>
+              <li>
+                <Link href="/admin/analytics" className="font-medium text-neutral-900 underline">
+                  School analytics (risk by class, weakest topics)
+                </Link>
+              </li>
             </ul>
           </section>
           <InviteForm />
-          <ComingSoon items={['Scoped views: teachers see assigned classes, parents see their children (M3, last step)', 'Thresholds, rules, audit log (M8)']} />
         </div>
       )}
     </RoleShell>

@@ -218,10 +218,10 @@ Shared shell: sidebar by role, class + section selector (teacher/admin), school 
 - Check: student sees only self; parent sees only linked children; e2e on phone viewport
 
 ### M8 — Admin console
-- [ ] 8.1 Users & roles, invitations, lockouts, force password reset
-- [ ] 8.2 Thresholds, rules, assessment types, student targets (config versions with diff view)
-- [ ] 8.3 Sync & jobs page (job history, retry), audit log viewer with filters
-- [ ] 8.4 School analytics: risk by class/section/subject, weakest topics school-wide, prediction accuracy after finals (actual vs predicted once Yearly marks exist)
+- [x] 8.1 Users & roles, invitations, lockouts, force password reset
+- [x] 8.2 Thresholds, rules, assessment types, student targets (config versions with diff view)
+- [x] 8.3 Sync & jobs page (job history, retry), audit log viewer with filters
+- [x] 8.4 School analytics: risk by class/section/subject, weakest topics school-wide, prediction accuracy after finals (actual vs predicted once Yearly marks exist)
 - Check: admin changes a threshold → new version → recompute job visible → numbers change; audit shows it
 
 ### M9 — Email and notifications

@@ -1,15 +1,19 @@
 """Students and enrolments, with CSV import. Staff read; the school admin changes. Served under /api/v1 only."""
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.deps import Ctx, admin_only, get_session, staff_only
+from app.models import Membership, PasswordReset, User
 from app.scope import allowed_student_ids, require_class
+from app.security import hash_token, new_token, RESET_MINUTES
 from app.services import assignments as asg
 from app.services import family as fam
 from app.services import people as svc
@@ -214,3 +218,79 @@ def invitations_preview(b: ImportIn, ctx: Ctx = Depends(admin_only), session: Se
 def invitations_send(b: ImportIn, ctx: Ctx = Depends(admin_only), session: Session = Depends(get_session)):
     """Sends an invitation (or links an existing parent) for every valid row; invalid rows are skipped and reported."""
     return _guard_fam(lambda: fam.run_bulk(session, ctx.school_id, _inviter(ctx, session), b.csv, send=True))
+
+
+# ----------------------------------------------------------------- M8.1 user management
+@router.get("/users")
+def list_users(role: Optional[str] = None, q: Optional[str] = None,
+               page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=100),
+               ctx: Ctx = Depends(admin_only), session: Session = Depends(get_session)):
+    """All members of this school with their status and last-login."""
+    stmt = (select(User, Membership)
+            .join(Membership, Membership.user_id == User.user_id)
+            .where(Membership.school_id == ctx.school_id))
+    if role:
+        stmt = stmt.where(Membership.role == role)
+    if q:
+        like = f"%{q}%"
+        stmt = stmt.where(or_(User.name.ilike(like), User.email.ilike(like)))
+    total = session.scalar(select(func.count()).select_from(stmt.subquery()))
+    rows = session.execute(stmt.order_by(User.name).offset((page - 1) * page_size).limit(page_size)).all()
+    now = datetime.utcnow()
+    return dict(total=total, items=[
+        dict(user_id=u.user_id, name=u.name, email=u.email, role=m.role,
+             user_status=u.status, membership_status=m.status, membership_id=m.membership_id,
+             locked=bool(u.locked_until and u.locked_until > now),
+             locked_until=u.locked_until.isoformat() if u.locked_until else None,
+             last_login=u.last_login_at.isoformat() if u.last_login_at else None,
+             failed_logins=u.failed_logins)
+        for u, m in rows
+    ])
+
+
+def _get_membership(session: Session, user_id: int, school_id: int) -> Membership:
+    m = session.scalars(select(Membership).where(Membership.user_id == user_id, Membership.school_id == school_id)).first()
+    if not m:
+        raise HTTPException(404, "User not found in this school")
+    return m
+
+
+@router.post("/users/{user_id}/deactivate")
+def deactivate_user(user_id: int, ctx: Ctx = Depends(admin_only), session: Session = Depends(get_session)):
+    if user_id == ctx.user_id:
+        raise HTTPException(400, "You cannot deactivate your own account")
+    _get_membership(session, user_id, ctx.school_id).status = "disabled"
+    return {"ok": True}
+
+
+@router.post("/users/{user_id}/activate")
+def activate_user(user_id: int, ctx: Ctx = Depends(admin_only), session: Session = Depends(get_session)):
+    _get_membership(session, user_id, ctx.school_id).status = "active"
+    return {"ok": True}
+
+
+@router.post("/users/{user_id}/unlock")
+def unlock_user(user_id: int, ctx: Ctx = Depends(admin_only), session: Session = Depends(get_session)):
+    _get_membership(session, user_id, ctx.school_id)
+    u = session.get(User, user_id)
+    if not u:
+        raise HTTPException(404, "User not found")
+    u.locked_until = None
+    u.failed_logins = 0
+    return {"ok": True}
+
+
+@router.post("/users/{user_id}/force-reset", status_code=201)
+def force_reset(user_id: int, ctx: Ctx = Depends(admin_only), session: Session = Depends(get_session)):
+    """Create a password-reset link for this user. The admin can share it directly if email is not configured."""
+    _get_membership(session, user_id, ctx.school_id)
+    u = session.get(User, user_id)
+    if not u:
+        raise HTTPException(404, "User not found")
+    session.execute(update(PasswordReset).where(PasswordReset.user_id == user_id, PasswordReset.used_at.is_(None))
+                    .values(used_at=datetime.utcnow()))
+    from datetime import timedelta
+    raw = new_token()
+    session.add(PasswordReset(user_id=user_id, token_hash=hash_token(raw),
+                              expires_at=datetime.utcnow() + timedelta(minutes=RESET_MINUTES)))
+    return {"token": raw, "link": f"/reset-password/{raw}"}

@@ -2,16 +2,16 @@ from __future__ import annotations
 
 from typing import Dict, List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.config import load_config, update_config
 from app.db import session_scope
 from app.deps import Ctx, admin_only, get_ctx, get_session, staff_only
 from app.scope import allowed_student_ids
-from app.models import AnalyticsConfig
+from app.models import AnalyticsConfig, AuditLog, Class, Domain, Enrolment, PerformanceRecord, PredictionRecord, Subject, Topic
 from app.services.erp_sources import ErpNotConfigured, describe_source, source_from_env
 from app.services.erp_sync import sync_school
 from app.services.jobs import get_runner, recompute_job
@@ -113,3 +113,85 @@ def put_config(body: ConfigIn, ctx: Ctx = Depends(admin_only), session: Session 
         sid = ctx.school_id
         jid = get_runner().enqueue("recompute after config v%d" % version, lambda: recompute_job(sid), sid)
     return dict(version=version, job_id=jid)
+
+
+# ----------------------------------------------------------------- M8.3 audit log
+@router.get("/audit-log")
+def audit_log(action: Optional[str] = None, actor: Optional[str] = None,
+              page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=100),
+              ctx: Ctx = Depends(admin_only), session: Session = Depends(get_session)):
+    stmt = select(AuditLog).where(AuditLog.school_id == ctx.school_id)
+    if action:
+        stmt = stmt.where(AuditLog.action.ilike(f"%{action}%"))
+    if actor:
+        stmt = stmt.where(AuditLog.actor.ilike(f"%{actor}%"))
+    total = session.scalar(select(func.count()).select_from(stmt.subquery()))
+    rows = session.scalars(stmt.order_by(AuditLog.at.desc()).offset((page - 1) * page_size).limit(page_size)).all()
+    return dict(total=total, items=[
+        dict(audit_id=r.audit_id, at=r.at.isoformat(), actor=r.actor, action=r.action, status=r.status)
+        for r in rows
+    ])
+
+
+# ----------------------------------------------------------------- M8.4 school analytics
+@router.get("/school-analytics")
+def school_analytics(ctx: Ctx = Depends(admin_only), session: Session = Depends(get_session)):
+    """Risk distribution by class (from latest overall PredictionRecord per student), weakest topics school-wide."""
+    sid = ctx.school_id
+
+    # latest overall prediction_id per student in this school
+    latest_sub = (
+        select(func.max(PredictionRecord.pred_id).label("pred_id"), PredictionRecord.student_id)
+        .where(PredictionRecord.school_id == sid, PredictionRecord.subject_id.is_(None),
+               PredictionRecord.scenario == "official")
+        .group_by(PredictionRecord.student_id)
+        .subquery()
+    )
+    latest_risk = dict(
+        session.execute(
+            select(PredictionRecord.student_id, PredictionRecord.risk)
+            .join(latest_sub, PredictionRecord.pred_id == latest_sub.c.pred_id)
+        ).all()
+    )
+
+    classes_q = session.execute(
+        select(Class.class_id, Class.grade, Class.academic_year)
+        .where(Class.school_id == sid)
+        .order_by(Class.grade, Class.academic_year)
+    ).all()
+
+    class_risk = []
+    for cls in classes_q:
+        enrolments = session.scalars(
+            select(Enrolment.student_id).where(Enrolment.class_id == cls.class_id, Enrolment.school_id == sid)
+        ).all()
+        if not enrolments:
+            continue
+        counts: dict = {"High": 0, "Medium": 0, "Low": 0}
+        for st_id in enrolments:
+            r = latest_risk.get(st_id)
+            if r in counts:
+                counts[r] += 1
+        class_risk.append(dict(class_id=cls.class_id, grade=cls.grade,
+                               academic_year=cls.academic_year, **counts, total=sum(counts.values())))
+
+    # weakest topics: average pct from PerformanceRecord at topic level, min 3 students assessed
+    topic_rows = session.execute(
+        select(PerformanceRecord.level_ref, Topic.name, Subject.name,
+               func.avg(PerformanceRecord.pct), func.count())
+        .join(Topic, Topic.topic_id == PerformanceRecord.level_ref)
+        .join(Domain, Domain.domain_id == Topic.domain_id)
+        .join(Subject, Subject.subject_id == Domain.subject_id)
+        .where(PerformanceRecord.school_id == sid, PerformanceRecord.level == "topic")
+        .group_by(PerformanceRecord.level_ref, Topic.name, Subject.name)
+        .having(func.count() >= 3)
+        .order_by(func.avg(PerformanceRecord.pct))
+        .limit(15)
+    ).all()
+
+    weak_topics = [
+        dict(topic_id=row[0], topic=row[1], subject=row[2], avg_pct=round(row[3], 1), n=row[4])
+        for row in topic_rows
+    ]
+
+    return dict(class_risk=class_risk, weak_topics=weak_topics)
