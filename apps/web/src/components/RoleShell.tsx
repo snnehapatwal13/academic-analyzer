@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { Me, ROLE_HOME, ROLE_LABEL, Role, useMe, useSession } from '@/lib/auth';
+import NotificationBell from '@/components/NotificationBell';
 
 /**
  * Wraps every signed-in area. Sends signed-out visitors to /login and people who wandered into another role's area back
@@ -52,6 +53,7 @@ export default function RoleShell({ allow, title, wide = false, children }: { al
               ))}
             </select>
           )}
+          <NotificationBell />
           <div className="text-right">
             <p className="text-sm font-medium">{data.user.name}</p>
             <p className="text-xs text-neutral-500">{ROLE_LABEL[data.role]}</p>

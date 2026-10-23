@@ -257,6 +257,25 @@ def create_request(b: RequestIn, ctx: Ctx = Depends(get_ctx), session: Session =
     if ctx.is_staff or ctx.student_id is None:
         raise HTTPException(403, "Students and parents send requests")
     r = _guard(lambda: requests_svc.create_request(session, ctx.school_id, ctx.student_id, b.topic_id, b.kind, b.message))
+    # notify the student's class teachers + admins
+    from app.services import notifications as notif_svc
+    from app.models import Enrolment
+    from sqlalchemy import select as _sel
+    enrolment = session.scalars(
+        _sel(Enrolment).where(Enrolment.student_id == ctx.student_id, Enrolment.school_id == ctx.school_id, Enrolment.status == "active")
+    ).first()
+    student_name = ctx.user or f"Student {ctx.student_id}"
+    msg = f"{student_name} sent a new {b.kind} request."
+    if b.message:
+        msg += ' “' + b.message[:120] + '”'
+    if enrolment:
+        notif_svc.notify_staff_for_class(session, ctx.school_id, enrolment.class_id,
+                                         "request", f"New request from {student_name}", msg,
+                                         "student_request", r.request_id)
+    else:
+        notif_svc.notify_admins(session, ctx.school_id, "request",
+                                f"New request from {student_name}", msg,
+                                "student_request", r.request_id)
     return dict(id=r.request_id, status=r.status)
 
 

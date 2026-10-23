@@ -388,3 +388,18 @@ class AuditLog(Base):
     action: Mapped[str] = mapped_column(String(100))                               # e.g. 'POST /interventions' or 'auth.login'
     status: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     detail: Mapped[Optional[Dict[str, Any]]] = mapped_column(JSON, nullable=True)
+
+
+class Notification(TenantMixin, Base):
+    """In-app notification. Created by backend events; the frontend polls for the unread count."""
+    __tablename__ = "notification"
+    notification_id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(Integer, index=True)
+    kind: Mapped[str] = mapped_column(String(40))                                  # request | risk_high | reassessment | marks_published
+    title: Mapped[str] = mapped_column(String(200))
+    body: Mapped[str] = mapped_column(String(1000))
+    entity_type: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
+    entity_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    read: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, index=True)
+    __table_args__ = (Index("ix_notif_school_user", "school_id", "user_id"),)

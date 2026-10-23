@@ -12,7 +12,9 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.deps import Ctx, get_session, staff_only
+from app.models import Assessment
 from app.services import marks as svc
+from app.services import notifications as notif_svc
 from app.services import sheets
 from app.services.jobs import get_runner, recompute_job
 
@@ -120,6 +122,16 @@ def publish(assessment_id: int, ctx: Ctx = Depends(staff_only), session: Session
     out = _guard(lambda: sheets.publish(session, ctx, assessment_id))
     session.commit()                                                          # the scores must be saved before the recompute starts
     sid, ids = ctx.school_id, out.pop("student_ids")
+    # notify class teachers that marks were published
+    a = session.get(Assessment, assessment_id)
+    if a:
+        notif_svc.notify_staff_for_class(
+            session, sid, a.class_id, "marks_published",
+            f"Marks published: {a.title}",
+            f"{len(ids)} student(s) affected. Predictions will update shortly.",
+            entity_type="assessment", entity_id=assessment_id, send_email=True,
+        )
+        session.commit()
     if out.get("loop"):                                                      # a reassessment: the student was already recomputed while closing the loop
         return dict(out, job_id=None)
     job_id = get_runner().enqueue("recompute: marks published (assessment %d)" % assessment_id, lambda: recompute_job(sid, ids), sid)

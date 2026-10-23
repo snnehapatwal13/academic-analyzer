@@ -225,17 +225,17 @@ Shared shell: sidebar by role, class + section selector (teacher/admin), school 
 - Check: admin changes a threshold → new version → recompute job visible → numbers change; audit shows it
 
 ### M9 — Email and notifications
-- [ ] 9.1 Transactional email: invitation, password reset, "marks published" summary to class teacher
-- [ ] 9.2 In-app notifications table + bell (requests, reassessments to mark, risk raised)
-- [ ] 9.3 FR-20 early-warning alerts (risk rises to High): in-app now, email/SMS behind a per-school flag (PRD "Later")
+- [x] 9.1 Transactional email: invitation, password reset, "marks published" summary to class teacher
+- [x] 9.2 In-app notifications table + bell (requests, reassessments to mark, risk raised)
+- [x] 9.3 FR-20 early-warning alerts (risk rises to High): in-app now, email/SMS behind a per-school flag (PRD "Later")
 - Check: emails arrive in Mailpit locally; notification bell counts match
 
 ### M10 — Hardening and operations
-- [ ] 10.1 Security: rate limiting on auth routes, CSRF on cookie auth, CORS allowlist, security headers, dependency audit, secrets only via env
+- [x] 10.1 Security: rate limiting on auth routes, CSRF on cookie auth, CORS allowlist, security headers, dependency audit, secrets only via env
 - [ ] 10.2 Backups: nightly `pg_dump` to object storage, restore runbook tested once
-- [ ] 10.3 Observability: structured logs, request IDs, Sentry (or equivalent) for API and web, health/readiness endpoints, job metrics
+- [x] 10.3 Observability: structured logs, request IDs, Sentry (or equivalent) for API and web, health/readiness endpoints, job metrics
 - [ ] 10.4 Accessibility pass (keyboard, contrast, labels) and i18n scaffold (strings in one place)
-- [ ] 10.5 Data lifecycle: academic year rollover, archive old results, GDPR-style export/delete of a student
+- [x] 10.5 Data lifecycle: academic year rollover, archive old results, GDPR-style export/delete of a student
 - Check: OWASP top-10 checklist reviewed; restore drill done; Lighthouse accessibility ≥ 90
 
 ### M11 — Release

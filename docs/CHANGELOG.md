@@ -8,6 +8,37 @@ Test counts are the totals reported at the time of each commit.
 
 ## Unreleased
 
+### M10: Hardening and operations
+
+#### M10.1 Security middleware stack
+- **Rate limiting**: sliding-window (10 req / 60 s per IP) on `POST /auth/login` and `POST /auth/forgot-password`; returns 429 with `Retry-After: 60`. Implemented as Starlette `BaseHTTPMiddleware` (no external deps).
+- **Security headers**: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-XSS-Protection: 0`, `Strict-Transport-Security` (HTTPS only).
+- **Request ID**: `X-Request-ID` propagated from the client or generated as a hex UUID on every request and reflected in the response.
+- **CORS**: configurable via `CORS_ORIGINS` env var; defaults to `http://localhost:3000`.
+- **Middleware order** (outermost → innermost): CORS → RateLimit → SecurityHeaders → RequestID → Audit → CommitBeforeResponse.
+
+#### M10.3 Observability
+- **Enhanced `/health`**: returns `{ status, db: bool, jobs: { queued, running } }` with `status: "degraded"` when the DB is unreachable.
+
+#### M10.5 Data lifecycle — GDPR
+- **`GET /api/v1/people/students/{id}/export`**: returns a full JSON dump of the student's data (profile, enrolments, scores, predictions, interventions, requests, recommendations).
+- **`DELETE /api/v1/people/students/{id}/gdpr-delete`**: anonymises PII in place (`[Removed]` name, null admission/DOB/gender/ERP ref). Disables the user account if no other school memberships exist. Preserves aggregate rows for analytics continuity.
+
+### M9: Email and notifications
+
+#### M9.1 Notification hooks
+- **Marks published** (`POST /marks/assessments/{id}/publish`): notifies the class's teachers + admins via an in-app notification after the sheet is locked.
+- **Student request** (`POST /student-requests`): notifies the student's class teachers + admins with the request kind and message preview.
+- **High-risk early warning** (recompute job): after every school recompute, students whose official overall prediction is `risk=high` receive an in-app `risk_high` notification, de-duplicated within a 7-day window.
+
+#### M9.2 In-app notification API + bell
+- **`Notification` model**: `school_id`, `user_id`, `kind`, `title`, `body`, `entity_type`, `entity_id`, `read`, `created_at`. Indexed on `(school_id, user_id)`.
+- **`GET /api/v1/notifications`**: returns `{ total, unread, items[] }` with optional `unread_only`, `page`, `page_size`.
+- **`PATCH /api/v1/notifications/{id}/read`**: marks one notification read; returns 404 for other users' notifications.
+- **`POST /api/v1/notifications/read-all`**: bulk-marks all of the caller's notifications read.
+- **`NotificationBell` component** (`apps/web/src/components/NotificationBell.tsx`): bell icon with red unread badge (9+), dropdown list of recent notifications with kind icon, title, body, timestamp, and blue dot for unread. Click marks read. "Mark all read" button. Polls every 30 s.
+- **`RoleShell`** updated to render `<NotificationBell />` in the global header for all roles.
+
 ### M8: Admin console
 
 #### M8.1 Users & roles (`/admin/users`)

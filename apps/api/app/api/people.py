@@ -11,7 +11,7 @@ from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.deps import Ctx, admin_only, get_session, staff_only
-from app.models import Membership, PasswordReset, User
+from app.models import Enrolment, Intervention, Membership, PasswordReset, Recommendation, Score, StudentRequest, User
 from app.scope import allowed_student_ids, require_class
 from app.security import hash_token, new_token, RESET_MINUTES
 from app.services import assignments as asg
@@ -294,3 +294,64 @@ def force_reset(user_id: int, ctx: Ctx = Depends(admin_only), session: Session =
     session.add(PasswordReset(user_id=user_id, token_hash=hash_token(raw),
                               expires_at=datetime.utcnow() + timedelta(minutes=RESET_MINUTES)))
     return {"token": raw, "link": f"/reset-password/{raw}"}
+
+
+# ----------------------------------------------------------------- M10.5 GDPR export / delete
+@router.get("/students/{student_id}/export")
+def export_student(student_id: int, ctx: Ctx = Depends(admin_only), session: Session = Depends(get_session)):
+    """Export all data held for a student as JSON (admin only)."""
+    from app.models import (Assessment, Enrolment, Guardian, Intervention, PerformanceRecord,
+                             PredictionRecord, Recommendation, Score, Student, StudentRequest, Membership as Mbr)
+    st = session.get(Student, student_id)
+    if not st or st.school_id != ctx.school_id:
+        raise HTTPException(404)
+    enrolments = session.scalars(select(Enrolment).where(Enrolment.student_id == student_id)).all()
+    perf = session.scalars(select(PerformanceRecord).where(PerformanceRecord.student_id == student_id, PerformanceRecord.school_id == ctx.school_id)).all()
+    preds = session.scalars(select(PredictionRecord).where(PredictionRecord.student_id == student_id, PredictionRecord.school_id == ctx.school_id)).all()
+    recs = session.scalars(select(Recommendation).where(Recommendation.student_id == student_id, Recommendation.school_id == ctx.school_id)).all()
+    ints = session.scalars(select(Intervention).where(Intervention.student_id == student_id, Intervention.school_id == ctx.school_id)).all()
+    reqs = session.scalars(select(StudentRequest).where(StudentRequest.student_id == student_id, StudentRequest.school_id == ctx.school_id)).all()
+    scores = session.scalars(select(Score).where(Score.student_id == student_id, Score.school_id == ctx.school_id)).all()
+    guardians = session.scalars(select(Guardian).where(Guardian.student_id == student_id, Guardian.school_id == ctx.school_id)).all()
+    return dict(
+        student=dict(id=st.student_id, name=st.name, admission_no=st.admission_no,
+                     dob=st.dob.isoformat() if st.dob else None, gender=st.gender, erp_ref=st.erp_student_ref),
+        enrolments=[dict(class_id=e.class_id, section=e.section, year=e.academic_year, status=e.status) for e in enrolments],
+        scores=[dict(id=s.score_id, assessment_id=s.assessment_id, topic_id=s.topic_id, obtained=s.obtained, max=s.max_marks) for s in scores],
+        performance=[dict(id=p.perf_id, level=p.level, ref=p.level_ref, pct=p.pct, band=p.band, as_of=p.as_of.isoformat()) for p in perf],
+        predictions=[dict(id=p.pred_id, subject_id=p.subject_id, P=p.predicted, low=p.low, high=p.high, risk=p.risk, as_of=p.as_of.isoformat()) for p in preds],
+        recommendations=[dict(id=r.rec_id, topic_id=r.topic_id, action=r.action_type, status=r.status, as_of=r.as_of.isoformat()) for r in recs],
+        interventions=[dict(id=i.intervention_id, rec_id=i.rec_id, status=i.status, start=i.start_date.isoformat() if i.start_date else None) for i in ints],
+        requests=[dict(id=r.request_id, kind=r.kind, message=r.message, status=r.status, at=r.created_at.isoformat()) for r in reqs],
+        guardians=[dict(user_id=g.user_id, relationship=g.relationship) for g in guardians],
+    )
+
+
+@router.delete("/students/{student_id}/gdpr-delete", status_code=200)
+def gdpr_delete(student_id: int, ctx: Ctx = Depends(admin_only), session: Session = Depends(get_session)):
+    """Anonymise all PII for a student (name, admission number, linked login). Marks, scores and analytics
+    records are kept for aggregate statistics but carry no identifiable information after this call."""
+    from app.models import Guardian, Membership as Mbr
+    st = session.get(Student, student_id)
+    if not st or st.school_id != ctx.school_id:
+        raise HTTPException(404)
+    # anonymise the student record
+    st.name = "[Removed]"
+    st.admission_no = None
+    st.dob = None
+    st.gender = None
+    st.erp_student_ref = f"gdpr-{student_id}"
+    # disable any user memberships linked to this student
+    for m in session.scalars(select(Mbr).where(Mbr.student_id == student_id, Mbr.school_id == ctx.school_id)).all():
+        m.status = "disabled"
+        # blank the user's name/email if this is their only school
+        u = session.get(User, m.user_id)
+        if u:
+            other = session.scalars(select(Mbr).where(Mbr.user_id == u.user_id, Mbr.membership_id != m.membership_id)).first()
+            if not other:
+                u.name = "[Removed]"
+                u.email = f"gdpr-{u.user_id}@removed.invalid"
+    # remove guardian links
+    for g in session.scalars(select(Guardian).where(Guardian.student_id == student_id, Guardian.school_id == ctx.school_id)).all():
+        session.delete(g)
+    return {"ok": True, "student_id": student_id}

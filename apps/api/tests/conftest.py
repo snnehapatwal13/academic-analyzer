@@ -39,3 +39,18 @@ def _inline_audit(monkeypatch):
     """Audit rows are written inline in tests (see audit_middleware.INLINE)."""
     from app import audit_middleware
     monkeypatch.setattr(audit_middleware, "INLINE", True)
+
+
+@pytest.fixture(autouse=True)
+def _reset_rate_limiter():
+    """Clear the in-memory rate-limit buckets between tests so login calls never bleed over."""
+    from app.main import app as _app
+    from app.rate_limit_middleware import RateLimitMiddleware
+    # Walk the middleware stack to find the RateLimitMiddleware instance
+    node = getattr(_app, "middleware_stack", None)
+    while node is not None:
+        if isinstance(node, RateLimitMiddleware):
+            node._hits.clear()
+            break
+        node = getattr(node, "app", None)
+    yield

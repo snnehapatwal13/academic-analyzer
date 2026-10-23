@@ -46,7 +46,7 @@ def api(tmp_path, monkeypatch):
 
 def test_health_and_me(api):
     c, _ = api
-    assert c.get("/health").json() == {"status": "ok"}
+    assert c.get("/health").json()["status"] == "ok"
     assert c.get("/me", headers=STAFF).json()["role"] == "teacher"
 
 
@@ -201,7 +201,7 @@ def test_recompute_job_and_sync_endpoints(api):
 
 def test_versioned_api_prefix_serves_the_same_routes(api):
     c, i = api
-    assert c.get("/api/v1/health").json() == {"status": "ok"}
+    assert c.get("/api/v1/health").json()["status"] == "ok"
     a = c.get("/api/v1/students/%d/predictions" % i["a"], headers=STAFF).json()
     b = c.get("/students/%d/predictions" % i["a"], headers=STAFF).json()
     assert a == b
