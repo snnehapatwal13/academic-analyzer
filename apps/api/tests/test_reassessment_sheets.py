@@ -136,3 +136,17 @@ def test_only_the_teacher_of_that_students_section_reaches_the_sheet(env):
     assert sen.get(M + "/assessments").json()["total"] == 0 and rao.get(M + "/assessments").json()["total"] == 1
     assert rao.get(M + "/assessments").json()["items"][0]["for_student"] == "Bela"
     assert rao.put(M + "/assessments/%d/sheet" % aid, json=dict(cells=[dict(student_id=stu(env, "Asha"), topic_id=env.topics["Mathematics"][0], marks=3)]), headers=H).status_code == 422
+
+
+def test_the_report_lists_practice_with_its_subject_and_the_result_once_reassessed(api):
+    c, i = api
+    ivs = start_loop(c, i, ("Circles",))
+    row = c.get("/students/%d/report" % i["a"], headers=STAFF).json()["interventions"][0]
+    assert (row["topic"], row["subject"], row["status"], row["result"]) == ("Circles", "Mathematics", "in_progress", None)
+    aid = complete(c, ivs)["Circles"]
+    enter(c, aid, 10.5)
+    c.post(V + "/assessments/%d/publish" % aid, headers=STAFF)
+    row = c.get("/students/%d/report" % i["a"], headers=STAFF).json()["interventions"][0]
+    assert row["status"] == "reassessed" and row["result"]["topic_after"] is not None and row["result"]["after"]["low"] <= row["result"]["after"]["high"]
+    listed = c.get("/interventions?class_id=%d" % i["cls"], headers=STAFF).json()[0]
+    assert listed["result"] == row["result"]

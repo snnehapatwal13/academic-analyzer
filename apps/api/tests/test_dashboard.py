@@ -143,3 +143,20 @@ def test_the_risk_queue_and_heatmap_can_be_narrowed_to_a_section(env):
     assert [r["name"] for r in h(admin, section="B")["students"]] == ["Bela"]
     assert [r["name"] for r in h(sen, section="B")["students"]] == []
     assert sorted(r["name"] for r in h(sen)["students"]) == ["Asha", "Chitra"]
+
+
+def test_the_intervention_tracker_returns_results_and_can_be_narrowed_to_a_section(env):
+    result = dict(topic_before=48.5, topic_after=70.0, before=dict(predicted=61, low=58, high=66, risk="Medium", confidence="Medium"),
+                  after=dict(predicted=66, low=63, high=70, risk="Low", confidence="Medium"), shift=1.5)
+    with env.Session() as s:
+        iv = s.get(Intervention, env.iv["Bela"])
+        iv.status, iv.result = "reassessed", result
+        s.commit()
+    admin, sen, rao = client_as("admin"), client_as("sen"), client_as("rao")
+    rows = {r["student"]: r for r in admin.get(V + "/interventions", params=dict(class_id=env.cls[10])).json()}
+    assert set(rows) == {"Asha", "Bela", "Chitra"} and rows["Bela"]["result"] == result and rows["Asha"]["result"] is None
+    assert set(r["student"] for r in admin.get(V + "/interventions", params=dict(class_id=env.cls[10], section="A")).json()) == {"Asha", "Chitra"}
+    assert [r["student"] for r in rao.get(V + "/interventions", params=dict(class_id=env.cls[10], section="b")).json()] == ["Bela"]
+    assert sen.get(V + "/interventions", params=dict(class_id=env.cls[10], section="B")).json() == []        # a section she does not teach
+    assert set(r["student"] for r in sen.get(V + "/interventions", params=dict(class_id=env.cls[10])).json()) == {"Asha", "Chitra"}
+    assert len(admin.get(V + "/interventions").json()) == 4                                                   # without a class: the whole school, as before

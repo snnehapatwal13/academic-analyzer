@@ -172,7 +172,8 @@ def student_detail(session: Session, school_id: int, student_id: int) -> dict:
                          topics=[names[t].name for t in e.topic_ids]) for e in recs.extras],
             blocked_by_limit=recs.blocked_by_limit),
         interventions=[dict(id=i.intervention_id, rec_id=i.rec_id, topic=names[r.topic_id].name if r.topic_id else None, subject_id=domains[names[r.topic_id].domain_id].subject_id if r.topic_id else None,
-                            status=i.status, start=iso(i.start_date), due=iso(i.due_date), completed_at=iso(i.completed_at), reassessment_id=i.reassessment_id,
+                            status=i.status, start=iso(i.start_date), due=iso(i.due_date), completed_at=iso(i.completed_at), reassessment_id=i.reassessment_id, result=i.result,
+                            subject=subjects[domains[names[r.topic_id].domain_id].subject_id].name if r.topic_id else None,
                             rule_id=r.action_type, action=rules[r.action_type].action if r.action_type in rules else None) for i, r in ivs])
 
 

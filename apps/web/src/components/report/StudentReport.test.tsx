@@ -49,13 +49,23 @@ const base = (extra: Partial<Report> = {}): Report => ({
     extras: [{ kind: 'coverage', subject_id: 6, subject: 'Science', rule_id: 'cov', action: 'Schedule an assessment on untested high-weight topics', load: 'Once', why: 'Coverage 69%', topics: ['Carbon Compounds', 'Heredity'] }],
     blocked_by_limit: false,
   },
-  interventions: [{ id: 1, rec_id: 4, topic: 'Quadratics', subject: 'Mathematics', status: 'in_progress' }],
+  interventions: [{ id: 1, rec_id: 4, topic: 'Quadratics', subject: 'Mathematics', status: 'in_progress', start: '2026-10-01', due: '2026-10-15', reassessment_id: null, result: null }],
   ...extra,
 });
-const view = (r: Report | Response = base()) => {
+const view = (r: Report | Response = base(), canManage = false) => {
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(r instanceof Response ? r : respond(200, r));
-  return renderWithClient(<StudentReport studentId={1} />);
+  return renderWithClient(<StudentReport studentId={1} canManage={canManage} />);
 };
+const manage = (r: Report | Response = base(), extra?: (url: string, init?: RequestInit) => Response | undefined) => {
+  const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+    const custom = extra?.(String(input), init);
+    if (custom) return custom;
+    return r instanceof Response ? r : respond(200, r);
+  });
+  renderWithClient(<StudentReport studentId={1} canManage />);
+  return spy;
+};
+const calls = (spy: ReturnType<typeof manage>, method: string) => spy.mock.calls.filter((c) => (c[1] as RequestInit | undefined)?.method === method);
 
 it('shows who the student is and the overall prediction as a range, with their own target', async () => {
   view();
@@ -173,7 +183,7 @@ it('lists what to work on with the recommended action, extras and the practice s
   expect(work).toHaveTextContent('Science: Schedule an assessment on untested high-weight topics');
   expect(work).toHaveTextContent('Coverage 69%; e.g. Carbon Compounds, Heredity');
   expect(screen.getByLabelText('Practice')).toHaveTextContent('Quadratics');
-  expect(screen.getByLabelText('Practice')).toHaveTextContent('in progress');
+  expect(screen.getByLabelText('Practice')).toHaveTextContent('In progress');
 });
 
 it('warns when the student is at the limit of topics', async () => {
@@ -186,4 +196,97 @@ it('warns when the student is at the limit of topics', async () => {
 it('shows the server message when the report cannot be opened', async () => {
   view(respond(403, { detail: 'This student is not in one of your classes.' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('This student is not in one of your classes.');
+});
+
+// ------------------------------------------------------------------------ practice (6.5)
+const withPractice = (status: string, extra: Record<string, unknown> = {}) => {
+  const r = base();
+  r.interventions = [{ id: 1, rec_id: 4, topic: 'Quadratics', subject: 'Mathematics', status, start: '2026-10-01', due: '2026-10-15', reassessment_id: null, result: null, ...extra }];
+  return r;
+};
+
+it('offers to assign practice for a recommended topic, with a start date and an optional due date', async () => {
+  const spy = manage(base(), (url, init) => (init?.method === 'POST' && url.endsWith('/interventions') ? respond(201, { id: 9 }) : undefined));
+  await userEvent.click(await screen.findByRole('button', { name: 'Assign practice for Quadratics' }));
+  const form = screen.getByRole('form', { name: 'Assign practice for Quadratics' });
+  await userEvent.type(within(form).getByLabelText('Due (optional)'), '2026-12-20');
+  await userEvent.click(within(form).getByRole('button', { name: 'Assign' }));
+  await vi.waitFor(() => expect(calls(spy, 'POST')).toHaveLength(1));
+  const body = JSON.parse((calls(spy, 'POST')[0][1] as RequestInit).body as string);
+  expect(body).toMatchObject({ rec_id: 4, due_date: '2026-12-20' });
+  expect(body.start_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  await vi.waitFor(() => expect(screen.queryByRole('form', { name: 'Assign practice for Quadratics' })).not.toBeInTheDocument());
+});
+
+it('a blank due date is not sent, so the school’s cycle length applies', async () => {
+  const spy = manage(base(), (url, init) => (init?.method === 'POST' ? respond(201, { id: 9 }) : undefined));
+  await userEvent.click(await screen.findByRole('button', { name: 'Assign practice for Quadratics' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Assign' }));
+  await vi.waitFor(() => expect(calls(spy, 'POST')).toHaveLength(1));
+  expect(JSON.parse((calls(spy, 'POST')[0][1] as RequestInit).body as string)).not.toHaveProperty('due_date');
+});
+
+it('shows why assigning was refused, such as the limit of three topics', async () => {
+  manage(base(), (url, init) => (init?.method === 'POST' ? respond(409, { detail: 'The student already has 3 active topics. Finish one first.' }) : undefined));
+  await userEvent.click(await screen.findByRole('button', { name: 'Assign practice for Quadratics' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Assign' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('The student already has 3 active topics. Finish one first.');
+});
+
+it('disables assigning when the student is at the limit of three topics', async () => {
+  const blocked = base();
+  blocked.recommendations.blocked_by_limit = true;
+  manage(blocked);
+  expect(await screen.findByRole('button', { name: 'Assign practice for Quadratics' })).toBeDisabled();
+  expect(screen.getByText(/already works on the maximum number of topics/)).toBeInTheDocument();
+});
+
+it('a read-only viewer sees the practice but no buttons', async () => {
+  view(withPractice('in_progress'));
+  expect(await screen.findByLabelText('Practice')).toHaveTextContent('Quadratics');
+  expect(screen.queryByRole('button', { name: /Assign practice/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Mark practice completed' })).not.toBeInTheDocument();
+});
+
+it('moves a practice cycle forward: start, then complete, then go to the reassessment sheet', async () => {
+  let status = 'assigned';
+  const spy = manage(withPractice('assigned'), (url, init) => {
+    if (init?.method === 'PATCH') {
+      const action = JSON.parse(init.body as string).action;
+      status = action === 'start' ? 'in_progress' : 'completed';
+      return respond(200, action === 'complete' ? { id: 1, status, reassessment_id: 33 } : { id: 1, status });
+    }
+    return undefined;
+  });
+  await userEvent.click(await screen.findByRole('button', { name: 'Start practice' }));
+  await vi.waitFor(() => expect(JSON.parse((calls(spy, 'PATCH')[0][1] as RequestInit).body as string)).toEqual({ action: 'start' }));
+  expect(status).toBe('in_progress');
+});
+
+it('completing practice offers the reassessment sheet', async () => {
+  const spy = manage(withPractice('in_progress'), (url, init) => (init?.method === 'PATCH' ? respond(200, { id: 1, status: 'completed', reassessment_id: 33 }) : undefined));
+  await userEvent.click(await screen.findByRole('button', { name: 'Mark practice completed' }));
+  await vi.waitFor(() => expect(calls(spy, 'PATCH')).toHaveLength(1));
+  expect(await screen.findByRole('link', { name: 'Enter reassessment marks' })).toHaveAttribute('href', '/teacher/assessments/33');
+});
+
+it('a completed practice links straight to its reassessment sheet', async () => {
+  manage(withPractice('completed', { reassessment_id: 41 }));
+  expect(await screen.findByRole('link', { name: 'Enter reassessment marks' })).toHaveAttribute('href', '/teacher/assessments/41');
+  expect(screen.getByLabelText('Stage: To reassess (3 of 4)')).toBeInTheDocument();
+});
+
+it('a reassessed practice shows the topic and the prediction before and after, and no more buttons', async () => {
+  manage(withPractice('reassessed', { reassessment_id: 41, result: { topic_before: 48.5, topic_after: 70, before: { predicted: 62, low: 58, high: 66, risk: 'Medium' }, after: { predicted: 67, low: 63, high: 71, risk: 'Low' } } }));
+  const practice = await screen.findByLabelText('Practice');
+  expect(practice).toHaveTextContent('Topic 48.5% → 70%');
+  expect(practice).toHaveTextContent('Mathematics 58–66% Medium → 63–71% Low');
+  expect(within(practice).queryByRole('button')).not.toBeInTheDocument();
+  expect(within(practice).queryByRole('link')).not.toBeInTheDocument();
+});
+
+it('shows the server message when a step is refused', async () => {
+  manage(withPractice('assigned'), (url, init) => (init?.method === 'PATCH' ? respond(409, { detail: 'Cannot move an intervention from assigned to completed' }) : undefined));
+  await userEvent.click(await screen.findByRole('button', { name: 'Start practice' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Cannot move an intervention');
 });

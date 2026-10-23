@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.deps import Ctx, get_ctx, get_session, staff_only
 from app.scope import allowed_student_ids, require_class, require_student
+from app.services.dashboard import scoped_ids
 from app.models import Domain, Enrolment, Intervention, Recommendation, Student, Subject, Topic
 from app.services import interventions as svc
 
@@ -33,11 +34,11 @@ def _row(session: Session, i: Intervention, rec: Recommendation, stu: Student, t
     return dict(id=i.intervention_id, rec_id=i.rec_id, student_id=i.student_id, student=stu.name, topic_id=rec.topic_id, topic=topic.name if topic else None,
                 subject=subj.name if subj else None, rule_id=rec.action_type, status=i.status, assigned_by=i.assigned_by,
                 start_date=i.start_date.isoformat() if i.start_date else None, due_date=i.due_date.isoformat() if i.due_date else None,
-                completed_at=i.completed_at.isoformat() if i.completed_at else None, reassessment_id=i.reassessment_id)
+                completed_at=i.completed_at.isoformat() if i.completed_at else None, reassessment_id=i.reassessment_id, result=i.result)
 
 
 @router.get("")
-def list_interventions(class_id: Optional[int] = Query(None), status: Optional[str] = None, ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
+def list_interventions(class_id: Optional[int] = Query(None), status: Optional[str] = None, section: Optional[str] = Query(None, description="only this section of the class"), ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
     q = (select(Intervention, Recommendation, Student, Topic, Subject)
          .join(Recommendation, Recommendation.rec_id == Intervention.rec_id).join(Student, Student.student_id == Intervention.student_id)
          .outerjoin(Topic, Topic.topic_id == Recommendation.topic_id).outerjoin(Domain, Domain.domain_id == Topic.domain_id)
@@ -45,7 +46,7 @@ def list_interventions(class_id: Optional[int] = Query(None), status: Optional[s
     if class_id is not None:
         require_class(session, ctx, class_id)
         q = q.join(Enrolment, Enrolment.student_id == Student.student_id).where(Enrolment.class_id == class_id)
-    mine = allowed_student_ids(session, ctx)            # a teacher: only their own students' interventions
+    mine = scoped_ids(session, ctx, class_id, section) if class_id is not None else allowed_student_ids(session, ctx)      # a teacher: only their own students'
     if mine is not None:
         q = q.where(Intervention.student_id.in_(mine)) if mine else q.where(Intervention.student_id == -1)
     if status:

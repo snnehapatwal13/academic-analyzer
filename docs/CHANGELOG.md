@@ -8,6 +8,15 @@ Test counts are the totals reported at the time of each commit.
 
 ## Unreleased
 
+### M6 step 5: interventions (the practice cycle)
+- **Assign practice** from a student's report: each priority topic with an open recommendation gets an "Assign practice" button (start date, optional due date; blank = the school's cycle length). The server's rules are shown as they are: for example "The student already has 3 active topics. Finish one first." The button is disabled when the student is at the limit.
+- **Move a cycle forward** with the next step for its stage (`PracticeActions`): Start practice -> Mark practice completed (creates the one-student reassessment sheet) -> Enter reassessment marks (link to the sheet). Publishing the sheet closes the loop (M4 step 6).
+- **Practice card on the report**: every cycle with a four-step stage indicator, dates, the next step, and for finished cycles the topic before -> after and the subject prediction range and risk before -> after. Only teachers (`canManage`) see buttons; the same component will be read-only for students and parents in M7.
+- **Practice tracker** (`/teacher/interventions`): the class's cycles with student, topic, stage, dates, an "overdue" flag, before -> after, and the next step. Ordered by what needs the teacher: reassessments to mark first, then overdue practice, then the rest, finished cycles last. Filter by stage (with counts), search by student or topic, ten per page.
+- **API:** `GET /interventions` now also returns each cycle's `result` and takes a `section`; the report's practice list gains `result` and `subject`.
+- Checked on a real server with the PRD's Student A: three cycles assigned, started, completed, reassessed in the grid and published; the tracker and report show the before/after and Mathematics lands on 72-80 Low.
+- Next: M6 step 6, reports with CSV download.
+
 ### M6 step 4: the student report
 - **Page** `/teacher/students/{id}` (names in the dashboard, risk queue and heatmap now link to it), built as a shared component (`components/report/StudentReport.tsx`) that the student and parent apps will reuse in M7. It uses the existing `GET /students/{id}/report`; no API change.
 - **Overall prediction** as a range with a **range track** (a 0-100 bar with the range highlighted, a tick at the best estimate and a marker at the student's own target), risk, confidence and trend, with a plain "an estimate, not a promise" note.

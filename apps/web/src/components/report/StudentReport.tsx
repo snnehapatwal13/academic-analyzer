@@ -1,9 +1,10 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import Modal from '@/components/workspace/Modal';
+import { PracticeActions, ResultSummary, Stage } from '@/components/workspace/practice';
 import { BAND_STYLE, RISK_BADGE } from '@/components/workspace/risk';
 import { api } from '@/lib/api';
 import RangeTrack from './RangeTrack';
@@ -208,7 +209,36 @@ function SubjectPanel({ subject, target }: { subject: SubjectReport; target: num
 }
 
 // ------------------------------------------------------------------- the whole report
-export default function StudentReport({ studentId }: { studentId: number }) {
+const input = 'rounded-lg border border-neutral-300 px-2 py-1 text-sm';
+const todayISO = () => new Date().toISOString().slice(0, 10);
+
+/** Start a practice cycle for one recommendation. A blank due date uses the school's cycle length. */
+function AssignPractice({ recId, topic, disabled, onDone }: { recId: number; topic: string; disabled: boolean; onDone: () => void }) {
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [start, setStart] = useState(todayISO());
+  const [due, setDue] = useState('');
+  const assign = useMutation({
+    mutationFn: () => api('POST', '/interventions', { rec_id: recId, start_date: start, ...(due ? { due_date: due } : {}) }),
+    onSuccess: () => {
+      for (const k of ['report', 'interventions', 'dashboard']) qc.invalidateQueries({ queryKey: [k] });
+      setOpen(false);
+      onDone();
+    },
+  });
+  if (!open) return <button className={small} disabled={disabled} onClick={() => setOpen(true)} aria-label={`Assign practice for ${topic}`}>Assign practice</button>;
+  return (
+    <form className="mt-2 flex flex-wrap items-end gap-2 rounded-lg bg-neutral-50 p-2" onSubmit={(e) => { e.preventDefault(); assign.mutate(); }} aria-label={`Assign practice for ${topic}`}>
+      <label className="text-xs font-medium">Start<input type="date" required value={start} onChange={(e) => setStart(e.target.value)} className={`${input} mt-0.5 block`} /></label>
+      <label className="text-xs font-medium">Due (optional)<input type="date" min={start} value={due} onChange={(e) => setDue(e.target.value)} className={`${input} mt-0.5 block`} /></label>
+      <button className="rounded-lg bg-neutral-900 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40" disabled={assign.isPending}>{assign.isPending ? 'Assigning…' : 'Assign'}</button>
+      <button type="button" className={small} onClick={() => setOpen(false)}>Cancel</button>
+      {assign.isError && <p role="alert" className="w-full text-xs text-red-700">{(assign.error as Error).message}</p>}
+    </form>
+  );
+}
+
+export default function StudentReport({ studentId, canManage = false }: { studentId: number; canManage?: boolean }) {
   const q = useQuery<Report>({ queryKey: ['report', studentId], queryFn: () => api('GET', `/students/${studentId}/report`) });
   const [tab, setTab] = useState<number | null>(null);
   if (q.isError) return <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{(q.error as Error).message}</p>;
@@ -268,6 +298,7 @@ export default function StudentReport({ studentId }: { studentId: number }) {
                 <li key={p.topic_id} className="text-sm">
                   <span className="font-medium">#{p.rank} {p.topic}</span> <span className="text-neutral-500">{p.subject} · {pct(p.pct)} · {Math.round(p.exam_weight * 100)}% of the exam · {p.trend}</span>
                   {rec && <span className="block text-neutral-700">{rec.action} <span className="text-neutral-500">({rec.load})</span></span>}
+                  {canManage && rec?.rec_id != null && <AssignPractice recId={rec.rec_id} topic={p.topic} disabled={r.recommendations.blocked_by_limit} onDone={() => undefined} />}
                 </li>
               );
             })}
@@ -283,7 +314,18 @@ export default function StudentReport({ studentId }: { studentId: number }) {
         <div className={card} aria-label="Practice">
           <h2 className="text-sm font-semibold">Practice</h2>
           <ul className="mt-2 divide-y divide-neutral-100 text-sm">
-            {r.interventions.map((i) => <li key={i.id} className="flex flex-wrap gap-x-3 py-1.5"><span className="font-medium">{i.topic ?? 'Practice'}</span><span className="text-neutral-500">{i.subject}</span><Badge text={i.status.replace('_', ' ')} /></li>)}
+            {r.interventions.map((i) => (
+              <li key={i.id} className="space-y-1.5 py-2">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="font-medium">{i.topic ?? 'Practice'}</span>
+                  <span className="text-neutral-500">{i.subject}</span>
+                  <Stage status={i.status} />
+                  <span className="text-xs tabular-nums text-neutral-500">{i.start ?? '—'} → {i.due ?? '—'}</span>
+                </div>
+                {i.status === 'reassessed' && <ResultSummary result={i.result} subject={i.subject} />}
+                {canManage && <PracticeActions practice={i} />}
+              </li>
+            ))}
           </ul>
         </div>
       )}

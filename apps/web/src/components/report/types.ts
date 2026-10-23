@@ -1,3 +1,5 @@
+import type { PracticeResult } from '@/components/workspace/practice';
+
 /** The shape of GET /students/{id}/report (see apps/api/app/services/views.py: student_detail). */
 export interface Point {
   assessment_id: number;
@@ -114,5 +116,5 @@ export interface Report {
     extras: { kind: string; subject_id: number; subject: string; rule_id: string; action: string; load: string; why: string; topics: string[] }[];
     blocked_by_limit: boolean;
   };
-  interventions: { id: number; rec_id: number; topic: string | null; subject: string | null; status: string; due_date?: string | null; result?: unknown }[];
+  interventions: { id: number; rec_id: number; topic: string | null; subject: string | null; status: string; start: string | null; due: string | null; reassessment_id: number | null; result: PracticeResult | null }[];
 }

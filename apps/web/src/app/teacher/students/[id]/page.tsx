@@ -11,7 +11,7 @@ export default function TeacherStudentPage() {
       <Link href="/teacher/risk-queue" className="text-sm text-neutral-500 hover:underline">
         ← Risk queue
       </Link>
-      <StudentReport studentId={Number(id)} />
+      <StudentReport studentId={Number(id)} canManage />
     </div>
   );
 }
