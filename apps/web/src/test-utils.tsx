@@ -3,9 +3,11 @@ import { render } from '@testing-library/react';
 import { vi } from 'vitest';
 
 export const replace = vi.fn();
+export const pathname = { current: '/teacher' };
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace, push: vi.fn() }),
   useParams: () => ({ token: 'tok123', id: '7' }),
+  usePathname: () => pathname.current,
 }));
 
 export function renderWithClient(ui: React.ReactElement) {

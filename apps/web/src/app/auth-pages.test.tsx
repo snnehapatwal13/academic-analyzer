@@ -5,7 +5,7 @@ import { me, renderWithClient, replace, respond } from '@/test-utils';
 import LoginPage from './(auth)/login/page';
 import InvitePage from './(auth)/invite/[token]/page';
 import ForgotPasswordPage from './(auth)/forgot-password/page';
-import TeacherHome from './teacher/page';
+import TeacherLayout from './teacher/layout';
 import Home from './page';
 
 beforeEach(() => replace.mockClear());
@@ -64,13 +64,13 @@ it('invitation page explains a dead link', async () => {
 
 it('a signed-out visitor to a private page is sent to /login', async () => {
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(respond(401, { detail: 'Sign in to continue.' }));
-  renderWithClient(<TeacherHome />);
+  renderWithClient(<TeacherLayout><p>page</p></TeacherLayout>);
   await waitFor(() => expect(replace).toHaveBeenCalledWith('/login'));
 });
 
 it("a student who opens the teacher page is sent to their own home", async () => {
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(respond(200, me('student')));
-  renderWithClient(<TeacherHome />);
+  renderWithClient(<TeacherLayout><p>page</p></TeacherLayout>);
   await waitFor(() => expect(replace).toHaveBeenCalledWith('/student'));
 });
 
@@ -80,9 +80,20 @@ it('the front door routes by role', async () => {
   await waitFor(() => expect(replace).toHaveBeenCalledWith('/admin'));
 });
 
-it('the teacher home greets the teacher and offers sign out', async () => {
-  vi.spyOn(globalThis, 'fetch').mockResolvedValue(respond(200, me('teacher')));
-  renderWithClient(<TeacherHome />);
-  expect(await screen.findByText('Welcome, Kavita Rao')).toBeInTheDocument();
+it('the teacher frame shows the teacher, the school, sign out and the page inside it', async () => {
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+    const url = String(input);
+    if (url.endsWith('/classes')) return respond(200, []);
+    if (url.endsWith('/people/my-assignments')) return respond(200, []);
+    return respond(200, me('teacher'));
+  });
+  renderWithClient(
+    <TeacherLayout>
+      <p>inside the frame</p>
+    </TeacherLayout>,
+  );
+  expect(await screen.findByText('inside the frame')).toBeInTheDocument();
+  expect(screen.getByText('Kavita Rao')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
+  expect(await screen.findByText(/no classes assigned yet/)).toBeInTheDocument();
 });

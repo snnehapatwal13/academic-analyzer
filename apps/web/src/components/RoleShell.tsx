@@ -8,7 +8,7 @@ import { Me, ROLE_HOME, ROLE_LABEL, Role, useMe, useSession } from '@/lib/auth';
  * Wraps every signed-in area. Sends signed-out visitors to /login and people who wandered into another role's area back
  * to their own home. The server enforces access too; this only keeps the screens tidy.
  */
-export default function RoleShell({ allow, title, children }: { allow: Role[]; title: string; children: (me: Me) => React.ReactNode }) {
+export default function RoleShell({ allow, title, wide = false, children }: { allow: Role[]; title: string; wide?: boolean; children: (me: Me) => React.ReactNode }) {
   const router = useRouter();
   const me = useMe();
   const session = useSession();
@@ -61,7 +61,7 @@ export default function RoleShell({ allow, title, children }: { allow: Role[]; t
           </button>
         </div>
       </header>
-      <main className="mx-auto max-w-4xl p-6">{children(data)}</main>
+      <main className={`mx-auto p-6 ${wide ? 'max-w-7xl' : 'max-w-4xl'}`}>{children(data)}</main>
     </div>
   );
 }

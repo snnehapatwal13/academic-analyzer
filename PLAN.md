@@ -202,8 +202,8 @@ Shared shell: sidebar by role, class + section selector (teacher/admin), school 
 - Check: all golden tests green on Postgres; load test passes the SLA
 
 ### M6 — Teacher workspace (FR-16)
-- [ ] 6.1 Shell: sidebar, class + section selector, school switcher, help drawer
-- [ ] 6.2 Dashboard: cards, risk by subject, needs attention, schedule, activity (from audit log), class trend, weakest topics
+- [x] 6.1 Shell: sidebar, class + section selector, school switcher, help drawer
+- [x] 6.2 Dashboard: cards, risk by subject, needs attention, schedule, activity (from audit log), class trend, weakest topics
 - [ ] 6.3 Risk queue (search, filters, paging, sort High → gap), topic heatmap (bands, provisional outline)
 - [ ] 6.4 Student report: subject → domain → topic drill-down, range tracks, source modals (assessments behind every number), factors, prediction history, progress chart (Recharts)
 - [ ] 6.5 Interventions: recommended → assign → start → complete → reassess; limit of 3; tracker with before/after

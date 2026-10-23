@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api import academics, admin, auth, classes, curriculum, interventions, marks, people, platform, settings, setup, students
+from app.api import academics, admin, auth, classes, curriculum, interventions, marks, people, platform, settings, setup, students, workspace
 from app.db import get_engine, init_db
 from app.audit_middleware import AuditMiddleware
 from app.deps import Ctx, get_ctx
@@ -46,6 +46,7 @@ v1.include_router(academics.router)
 v1.include_router(curriculum.router)
 v1.include_router(marks.router)
 v1.include_router(people.router)
+v1.include_router(workspace.router)
 v1.include_router(settings.router)
 v1.include_router(platform.router)        # platform owner only; not mounted at the legacy root
 # accounts exist only under the versioned API           # the product API: the Next.js app reaches it as /api/* (see apps/web/next.config.ts)

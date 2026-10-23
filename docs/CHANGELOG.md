@@ -8,6 +8,14 @@ Test counts are the totals reported at the time of each commit.
 
 ## Unreleased
 
+### M6 steps 1-2: teacher workspace shell and dashboard
+- **Shell** (`app/teacher/layout.tsx`): every teacher page now shares one frame: the sign-in guard and header (school switcher, sign out), a sidebar with the class and section choice, the page menu and a help drawer. The class and section are remembered between visits (and the app works when the browser blocks storage); a teacher is offered only the classes and sections they teach, and the section list narrows to their own. The help drawer explains predicted range, risk, confidence, gap to target, bands, provisional, priority topics, the practice cycle, draft versus published marks and sections.
+- **Dashboard** (`/teacher`, replaces the placeholder home): cards (students, high/medium/low risk, predicted average, practice running, reassessments to mark), risk by subject, who needs attention (non-Low risk first: range, gap to target, focus topic), the schedule (upcoming assessments, marks overdue, practice due, reassessments to mark, linked to their sheets), recent activity, the class trend (Recharts line) and the weakest topics (class average, students under the "needs improvement" line).
+- **API:** `GET /api/v1/workspace/classes/{id}/dashboard?section=` returns all of it in one call from stored results (nothing is recomputed). It follows the M3 scope rules: a teacher gets only their classes and sections; an unknown section is empty, not an error. A teacher's activity feed shows their own actions; an admin's shows the school's. Autosaves and refused requests are not shown as activity. The trend counts each student with their latest prediction up to each day.
+- Next.js only allows a page file to export certain names; a shared constant was moved to `components/workspace/risk.ts` after the type check caught it.
+- Tests that used the old teacher home to check the sign-in guard now test the layout.
+- Next: M6 step 3, the risk queue and topic heatmap.
+
 ### M4 step 6: reassessment sheets reuse the grid (M4 complete)
 - **Schema:** `assessment.for_student_id` (Alembic `0009`): a reassessment sheet belongs to one student.
 - **Loop:** completing a practice now creates a proper **draft sheet**: type Reassessment, the one topic tagged (15 marks by default), only that student on the roster, in the student's section so the right teacher can reach it. The teacher enters the mark in the normal grid and publishes; publishing writes the score, **closes the loop** (practice reassessed, recommendation done), recomputes that student at once and stores the topic and prediction before and after. The response carries `loop` and `job_id: null`.
