@@ -12,6 +12,7 @@ export const NAV: { href: string; label: string }[] = [
   { href: '/teacher/heatmap', label: 'Topic heatmap' },
   { href: '/teacher/interventions', label: 'Practice tracker' },
   { href: '/teacher/reports', label: 'Reports' },
+  { href: '/teacher/what-if', label: 'What-if' },
   { href: '/teacher/assessments', label: 'Assessments' },
 ];
 

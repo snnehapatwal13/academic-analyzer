@@ -8,6 +8,18 @@ Test counts are the totals reported at the time of each commit.
 
 ## Unreleased
 
+### M6 step 7: what-if simulator
+- **Page** `/teacher/what-if`, reached from the sidebar nav.
+- **Flow:** pick a student from the class, pick a subject, then choose a scenario or set custom topic percentages.
+- **Three modes:**
+  - **Custom topics** — a table of every topic with its current percentage; the teacher edits the expected percentage for any topic; changed rows are highlighted in blue.
+  - **+10 on weak topics** — the server raises every topic flagged as a weakness by 10 points.
+  - **After recommended practice** — the server models the recommended practice topics as completed at the school's target.
+- **Estimate display:** the current range and the "with changes" range side by side, the point-estimate delta (`+7 pts`), the risk badge, and the list of topics that were modelled (`Quadratic Equations: 42% → 60%`).
+- **Nothing is stored.** The result carries `"stored": false` and the disclaimer from the API.
+- The existing `POST /students/{id}/what-if` endpoint handles all three modes; no backend changes needed.
+- **Tests** (`app/teacher/what-if/page.test.tsx`, 8 tests): page heading, student list, subject buttons after picking a student, topic table, scenario buttons, estimate display, delta, topics-modelled list, error alert, NAV presence.
+
 ### Fix found by a real-server run: "OK" was sent before the change was saved
 - **The bug:** the installed FastAPI (0.128) runs the clean-up of the `get_session` dependency, which commits, **after** the response has been sent. A client was told "200 OK" for a change that was not saved yet. A second request a few milliseconds later could read the old data (a real run: *start practice* answered 200 and the next *mark completed* was refused with "cannot move from assigned to completed", in 3 of 4 runs), and if the final commit ever failed the user had already been told it worked. The test client hides this because it waits for everything to finish.
 - **The fix** (`app/commit_middleware.py`): a small piece of middleware commits the request's session just before a **successful** response (status below 400) starts. Error responses are deliberately left alone, so their behaviour is unchanged (the dependency still rolls back on an exception, and the endpoints that return an error response themselves, such as a refused token refresh, still have their changes committed by the dependency). If the commit fails the response has not started, so the client gets a 500 instead of a false success. It works the same on older and newer FastAPI versions.
@@ -19,7 +31,7 @@ Test counts are the totals reported at the time of each commit.
 - **API:** `GET /api/v1/workspace/reports` (the list), `GET /workspace/classes/{id}/reports/{report}?section=` (columns and rows), and `.../csv` (a download named like `class-10-A-perf.csv`).
 - **CSV:** UTF-8 with a byte-order mark so Excel shows characters such as the en dash correctly; any cell that starts with `=`, `+`, `@` or a non-numeric `-` (a student's name, say) is prefixed with an apostrophe so a spreadsheet cannot run it as a formula, while genuine negative numbers stay numbers.
 - **Screen:** the ten reports as cards, a preview table (first 50 rows, with a note that the file has all of them), a row and student count, empty cells shown as a dash, and a Download CSV button that carries the section.
-- Next: M6 step 7, the what-if simulator.
+- Next: M6 step 7 (what-if simulator) is done; M6 is complete.
 
 ### M6 step 5: interventions (the practice cycle)
 - **Assign practice** from a student's report: each priority topic with an open recommendation gets an "Assign practice" button (start date, optional due date; blank = the school's cycle length). The server's rules are shown as they are: for example "The student already has 3 active topics. Finish one first." The button is disabled when the student is at the limit.
