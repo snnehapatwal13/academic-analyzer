@@ -48,6 +48,7 @@ interface Assessment {
   topics: { topic_id: number; name: string; marks: number }[];
   students: number;
   editable: boolean;
+  for_student?: string | null;
 }
 
 const PAGE_SIZE = 10;
@@ -260,7 +261,10 @@ export default function AssessmentsManager({ isAdmin }: { isAdmin: boolean }) {
             <tbody>
               {list.data?.items.map((a) => (
                 <tr key={a.id} className="border-t border-neutral-100 align-top">
-                  <td className="py-2 pr-3 font-medium">{a.title}</td>
+                  <td className="py-2 pr-3 font-medium">
+                    {a.title}
+                    {a.for_student && <span className="ml-2 rounded bg-blue-100 px-1.5 py-0.5 text-xs font-semibold text-blue-800">for {a.for_student}</span>}
+                  </td>
                   <td className="pr-3">Class {a.grade}{a.sections ? ` · ${a.sections.join(', ')}` : ''}</td>
                   <td className="pr-3">{a.subject}</td>
                   <td className="pr-3">{a.type}</td>

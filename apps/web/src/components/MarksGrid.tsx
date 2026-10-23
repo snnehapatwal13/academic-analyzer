@@ -6,11 +6,25 @@ import { api } from '@/lib/api';
 import MarksImport from './MarksImport';
 
 interface Sheet {
-  assessment: { id: number; title: string; subject: string; type: string; grade: number; date: string; max_marks: number; sections: string[] | null; status: string };
+  assessment: { id: number; title: string; subject: string; type: string; grade: number; date: string; max_marks: number; sections: string[] | null; status: string; for_student?: string | null };
+  // (a reassessment sheet belongs to one student)
   topics: { topic_id: number; name: string; max_marks: number }[];
   students: { student_id: number; name: string; admission_no: string | null; section: string | null; absent: boolean; marks: Record<string, number | null> }[];
   summary: { students: number; absent: number; cells: number; entered: number; complete: boolean };
   locked: boolean;
+}
+interface Pred {
+  predicted: number;
+  low: number;
+  high: number;
+  risk: string;
+}
+interface Loop {
+  topic: string;
+  topic_before: number | null;
+  topic_after: number | null;
+  before: Pred | null;
+  after: Pred | null;
 }
 type Status = { kind: 'saved' } | { kind: 'saving' } | { kind: 'error'; message: string } | { kind: 'idle' };
 
@@ -18,6 +32,8 @@ const DEBOUNCE_MS = 700;
 const key = (sid: number, tid: number) => `${sid}:${tid}`;
 const num = (v: string | undefined) => (v === undefined || v.trim() === '' ? null : Number(v));
 const round2 = (n: number) => Math.round(n * 100) / 100;
+
+const a_subject = (d: Sheet | undefined) => d?.assessment.subject ?? 'Subject';
 
 export default function MarksGrid({ assessmentId }: { assessmentId: number }) {
   const qc = useQueryClient();
@@ -34,6 +50,7 @@ export default function MarksGrid({ assessmentId }: { assessmentId: number }) {
   const [publishing, setPublishing] = useState(false);
   const [publishError, setPublishError] = useState<string | null>(null);
   const [jobId, setJobId] = useState<number | null>(null);
+  const [loop, setLoop] = useState<Loop | null>(null);
   const job = useQuery<{ status: string; seconds: number | null; error: string | null }>({
     queryKey: ['job', jobId],
     queryFn: () => api('GET', `/jobs/${jobId}`),
@@ -148,8 +165,9 @@ export default function MarksGrid({ assessmentId }: { assessmentId: number }) {
     try {
       await flush();
       if (pending.current.size || pendingAbsent.current.size) throw new Error('Some marks have not been saved yet. Fix the problem shown above, then publish.');
-      const res = await api<{ job_id: number }>('POST', `/marks/assessments/${assessmentId}/publish`);
+      const res = await api<{ job_id: number | null; loop?: Loop | null }>('POST', `/marks/assessments/${assessmentId}/publish`);
       setJobId(res.job_id);
+      setLoop(res.loop ?? null);
       await qc.invalidateQueries({ queryKey: ['sheet', assessmentId] });
       qc.invalidateQueries({ queryKey: ['assessments'] });
     } catch (e) {
@@ -184,6 +202,7 @@ export default function MarksGrid({ assessmentId }: { assessmentId: number }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
         <p className="text-sm text-neutral-600">
+          {a.for_student && <strong className="mr-2 text-neutral-900">For {a.for_student}</strong>}
           {a.subject} · {a.type} · Class {a.grade}{a.sections ? ` (${a.sections.join(', ')})` : ''} · {a.date} · out of {a.max_marks}
         </p>
         <p role="status" aria-label="Save status" className={`ml-auto text-sm font-medium ${status.kind === 'error' ? 'text-red-700' : status.kind === 'saved' ? 'text-green-700' : 'text-neutral-500'}`}>
@@ -215,6 +234,15 @@ export default function MarksGrid({ assessmentId }: { assessmentId: number }) {
       )}
       {!locked && showImport && <MarksImport assessmentId={assessmentId} beforeUpload={flush} onApplied={reloadFromServer} />}
       {publishError && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{publishError}</p>}
+      {loop && (
+        <p role="status" aria-label="Publish result" className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">
+          Reassessment recorded and the practice cycle closed.{' '}
+          <strong>{loop.topic}</strong>: {loop.topic_before ?? '—'}% → {loop.topic_after ?? '—'}%.
+          {loop.before && loop.after && (
+            <> {a_subject(q.data)} prediction {loop.before.low}–{loop.before.high} → <strong>{loop.after.low}–{loop.after.high}</strong> ({loop.after.risk} risk).</>
+          )}
+        </p>
+      )}
       {jobId !== null && (
         <p role="status" aria-label="Publish result" className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">
           Marks published and locked.{' '}

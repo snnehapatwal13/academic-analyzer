@@ -17,7 +17,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.deps import Ctx
-from app.models import Assessment, Enrolment, MarkDraft, Score, Student, Topic
+from app.models import Assessment, Enrolment, MarkDraft, Recommendation, Score, Student, Topic
 from app.scope import can_mark, marking_sections
 from app.services.marks import MarksError, _load, to_json
 
@@ -34,6 +34,8 @@ def _fail(status: int, message: str):
 def _roster_stmt(a: Assessment):
     stmt = (select(Student, Enrolment.section).join(Enrolment, Enrolment.student_id == Student.student_id)
             .where(Enrolment.school_id == a.school_id, Enrolment.class_id == a.class_id, Enrolment.status == "active"))
+    if a.for_student_id:                                                         # a reassessment sheet is for one student
+        stmt = stmt.where(Student.student_id == a.for_student_id)
     if a.sections:
         stmt = stmt.where(func.lower(func.coalesce(Enrolment.section, "")).in_([x.lower() for x in a.sections]))
     return stmt
@@ -188,10 +190,15 @@ def publish(session: Session, ctx: Ctx, assessment_id: int) -> dict:
         _fail(409, "This assessment has no tagged topics.")
     if session.scalar(select(func.count()).select_from(Score).where(Score.assessment_id == assessment_id)):
         _fail(409, "This assessment already has scores. Ask an administrator to look at it.")
+    from app.services import interventions                                       # the improvement loop
+    loop = interventions.loop_for_sheet(session, a.school_id, assessment_id)
+    before = interventions._latest(session, a.school_id, loop.student_id, a.subject_id) if loop is not None else None
     roster = [s for s, _ in session.execute(_roster_stmt(a).order_by(Student.name)).all()]          # the WHOLE sheet, not only the caller's sections
     if not roster:
         _fail(409, "There are no students on this sheet, so there is nothing to publish.")
     drafts = _drafts(session, assessment_id)
+    if loop is not None and any(drafts.get((st.student_id, t)) is not None and drafts[(st.student_id, t)].absent for st in roster for t, _ in plan):
+        _fail(409, "The student is marked absent, so this reassessment cannot be published. Leave it as a draft until the student sits it.")
     missing: List[Tuple[str, int]] = []
     absent_ids: List[int] = []
     for st in roster:
@@ -215,9 +222,14 @@ def publish(session: Session, ctx: Ctx, assessment_id: int) -> dict:
     now = datetime.utcnow()
     a.status, a.published_at, a.published_by = "published", now, ctx.user
     session.flush()
+    loop_out = None
+    if loop is not None:
+        rec = session.get(Recommendation, loop.rec_id)
+        closed = interventions.close_loop(session, a.school_id, loop, rec, a, before)
+        loop_out = dict(topic=session.get(Topic, rec.topic_id).name, **closed["result"])
     auth_svc.audit(session, "assessment.published", None, a.school_id, 200, dict(assessment_id=assessment_id, title=a.title, students=len(roster), scores=written, by=ctx.user),
                    actor=ctx.email or ctx.user)
-    return dict(published_at=now.isoformat(), students=len(roster), absent=len(absent_ids), scores=written, student_ids=[st.student_id for st in roster])
+    return dict(published_at=now.isoformat(), students=len(roster), absent=len(absent_ids), scores=written, student_ids=[st.student_id for st in roster], loop=loop_out)
 
 
 # ------------------------------------------------------------ CSV import

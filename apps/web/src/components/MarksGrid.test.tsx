@@ -185,3 +185,22 @@ it('a failed prediction update is reported, not hidden', async () => {
   await userEvent.click(await screen.findByRole('button', { name: 'Publish marks' }));
   await waitFor(() => expect(screen.getByLabelText('Publish result')).toHaveTextContent('The prediction update failed (boom)'));
 });
+
+it('a reassessment sheet says who it is for, and publishing shows the before-and-after of the practice', async () => {
+  vi.spyOn(window, 'confirm').mockReturnValue(true);
+  const data = complete({ assessment: { ...sheet().assessment, type: 'Reassessment', title: 'Reassessment · Circles', max_marks: 15, for_student: 'Asha' } });
+  mockApi(data, undefined, (url, init) =>
+    init?.method === 'POST' && url.endsWith('/publish')
+      ? respond(200, {
+          job_id: null,
+          loop: { topic: 'Circles', topic_before: 48.5, topic_after: 70, before: { predicted: 61, low: 58, high: 66, risk: 'Medium', confidence: 'Medium' }, after: { predicted: 66, low: 63, high: 70, risk: 'Low', confidence: 'Medium' } },
+        })
+      : undefined);
+  renderWithClient(<MarksGrid assessmentId={7} />);
+  expect(await screen.findByText('For Asha')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Publish marks' }));
+  const result = await screen.findByLabelText('Publish result');
+  expect(result).toHaveTextContent('Reassessment recorded and the practice cycle closed.');
+  expect(result).toHaveTextContent('Circles: 48.5% → 70%.');
+  expect(result).toHaveTextContent('Mathematics prediction 58–66 → 63–70 (Low risk).');
+});

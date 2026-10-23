@@ -190,7 +190,7 @@ Shared shell: sidebar by role, class + section selector (teacher/admin), school 
 - [x] 4.3 Publish: locks the sheet, writes `score` rows, enqueues recompute for affected students (5-minute SLA)
 - [x] 4.4 CSV import of marks (template download, mapping, errors)
 - [x] 4.5 ERP adapter: keep `erp_sync.py` behind an `ErpSource` interface; CSV adapter now, MySQL adapter stub documented
-- [ ] 4.6 Reassessment sheets reuse the same grid (one topic, created by the loop)
+- [x] 4.6 Reassessment sheets reuse the same grid (one topic, created by the loop)
 - Check: teacher enters a class test for 40 students in the grid, publishes, predictions update within 5 minutes; import rejects bad rows without losing good ones
 
 ### M5 — Analytics engines on the new platform (FR-05..FR-15)

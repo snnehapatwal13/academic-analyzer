@@ -115,12 +115,15 @@ def save_sheet(assessment_id: int, b: SheetIn, ctx: Ctx = Depends(staff_only), s
 
 @router.post("/assessments/{assessment_id}/publish")
 def publish(assessment_id: int, ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
-    """Locks the sheet, writes the marks as scores and queues a recompute for the students on it. Poll /jobs/{job_id} to see the predictions update."""
+    """Locks the sheet, writes the marks as scores and queues a recompute for the students on it. Poll /jobs/{job_id} to see the predictions update.
+    A reassessment sheet also closes the improvement loop at once and returns `loop` (the topic and prediction before and after); `job_id` is then null."""
     out = _guard(lambda: sheets.publish(session, ctx, assessment_id))
     session.commit()                                                          # the scores must be saved before the recompute starts
     sid, ids = ctx.school_id, out.pop("student_ids")
+    if out.get("loop"):                                                      # a reassessment: the student was already recomputed while closing the loop
+        return dict(out, job_id=None)
     job_id = get_runner().enqueue("recompute: marks published (assessment %d)" % assessment_id, lambda: recompute_job(sid, ids), sid)
-    return dict(out, job_id=job_id)
+    return dict(out, job_id=job_id, loop=None)
 
 
 # ------------------------------------------------------------- CSV import of marks

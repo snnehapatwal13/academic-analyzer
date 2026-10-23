@@ -147,6 +147,7 @@ class Assessment(TenantMixin, Base):
     created_by: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     published_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     published_by: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    for_student_id: Mapped[Optional[int]] = _fk("student.student_id", nullable=True)   # a reassessment sheet belongs to one student (the improvement loop)
 
 
 class MarkDraft(TenantMixin, Base):

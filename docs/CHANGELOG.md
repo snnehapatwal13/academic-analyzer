@@ -8,6 +8,15 @@ Test counts are the totals reported at the time of each commit.
 
 ## Unreleased
 
+### M4 step 6: reassessment sheets reuse the grid (M4 complete)
+- **Schema:** `assessment.for_student_id` (Alembic `0009`): a reassessment sheet belongs to one student.
+- **Loop:** completing a practice now creates a proper **draft sheet**: type Reassessment, the one topic tagged (15 marks by default), only that student on the roster, in the student's section so the right teacher can reach it. The teacher enters the mark in the normal grid and publishes; publishing writes the score, **closes the loop** (practice reassessed, recommendation done), recomputes that student at once and stores the topic and prediction before and after. The response carries `loop` and `job_id: null`.
+- **The golden test passes through the grid:** Student A's three practice cycles entered in the grid give the same predictions as the one-call path (Mathematics 72-80 Low, Science 58-72 Medium). The old one-call result endpoint still works and now leaves a consistent published sheet.
+- **Rules:** a reassessment cannot be published with the student absent (it would lock with no marks and the practice could never be re-tested; leave the draft until they sit it); the sheet cannot be deleted or re-typed; marks are capped by the grid at the topic's maximum.
+- **Web:** the grid header says who the reassessment is for; publishing shows "Reassessment recorded and the practice cycle closed. Circles: 48.5% -> 70%. Mathematics prediction 58-66 -> 63-70 (Low risk)."; the assessments list tags them "for <student>".
+- Fix found on the way: the generated migration had an unnamed foreign key that could not be dropped on downgrade; it is now named.
+- **M4 is complete:** assessments, marks grid, publish, CSV import, ERP adapter, reassessment sheets.
+
 ### M4 step 5: the ERP adapter interface
 - **Contract:** the four tables an ERP source must supply (students, enrolments, exams, marks) with required and optional columns, written out in `docs/ERP-ADAPTER.md` (for whoever connects a school's ERP) and enforced in code (`CONTRACT` in `erp_sync.py`). Every source is wrapped so a missing file, a missing column or a database error becomes a plain-language `ErpContractError` ("The ERP 'students' data is missing the column 'name'. It has: erp_student_ref, full_name.") instead of a `KeyError` mid-sync; each table is read once.
 - **Choice by environment** (`app/services/erp_sources.py`): `ERP_SOURCE=csv` (default, `ERP_DIR`), `mysql` (read-only SQL: `MYSQL_*` plus one `students/enrolments/exams/marks.sql` per table in `ERP_SQL_DIR`, SELECT only) or `none`. `GET /api/v1/erp/status` says which is configured and whether it looks usable; `POST /sync` now answers 409 with the reason when no ERP is connected, and a broken source fails the job with a readable message.

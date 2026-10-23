@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.deps import Ctx
 from app.engines.evidence import REASSESSMENT
-from app.models import Assessment, AssessmentType, Class, Domain, Enrolment, Section, Subject, Topic
+from app.models import Assessment, AssessmentType, Class, Domain, Enrolment, Intervention, Section, Student, Subject, Topic
 from app.scope import can_mark, class_ids, overlaps
 
 TOL = 1e-6
@@ -85,8 +85,10 @@ def _check_type(session: Session, school_id: int, type_id: int) -> AssessmentTyp
     return t
 
 
-def _students_for(session: Session, school_id: int, class_id: int, sections: Optional[List[str]]) -> int:
+def _students_for(session: Session, school_id: int, class_id: int, sections: Optional[List[str]], for_student_id: Optional[int] = None) -> int:
     stmt = select(func.count()).select_from(Enrolment).where(Enrolment.school_id == school_id, Enrolment.class_id == class_id, Enrolment.status == "active")
+    if for_student_id:
+        stmt = stmt.where(Enrolment.student_id == for_student_id)
     if sections:
         stmt = stmt.where(func.lower(func.coalesce(Enrolment.section, "")).in_([x.lower() for x in sections]))
     return session.scalar(stmt)
@@ -98,7 +100,8 @@ def to_json(session: Session, ctx: Ctx, a: Assessment, cls: Class, subject: Subj
     return dict(id=a.assessment_id, title=a.title, date=a.date.isoformat(), class_id=cls.class_id, grade=cls.grade, academic_year=cls.academic_year,
                 subject_id=subject.subject_id, subject=subject.name, type_id=typ.type_id, type=typ.name, max_marks=a.max_marks, sections=a.sections,
                 status=a.status, source="erp" if a.erp_exam_ref else "school", topics=topics, created_by=a.created_by,
-                published_at=a.published_at.isoformat() if a.published_at else None, students=_students_for(session, a.school_id, a.class_id, a.sections),
+                published_at=a.published_at.isoformat() if a.published_at else None, students=_students_for(session, a.school_id, a.class_id, a.sections, a.for_student_id),
+                for_student_id=a.for_student_id, for_student=session.get(Student, a.for_student_id).name if a.for_student_id else None,
                 editable=a.status == "draft" and not a.erp_exam_ref and can_mark(session, ctx, a.class_id, a.subject_id, a.sections))
 
 
@@ -179,6 +182,8 @@ def update_assessment(session: Session, ctx: Ctx, assessment_id: int, title: Opt
     if on is not None:
         a.date = on
     if type_id is not None and type_id != a.type_id:
+        if a.for_student_id:
+            raise MarksError(422, "A reassessment keeps its type.")
         typ = _check_type(session, ctx.school_id, type_id)
         a.type_id = typ.type_id
     if sections_given:
@@ -201,5 +206,7 @@ def update_assessment(session: Session, ctx: Ctx, assessment_id: int, title: Opt
 def delete_assessment(session: Session, ctx: Ctx, assessment_id: int) -> None:
     from app.services.sheets import delete_for_assessment
     a, _, _, _ = _draft_for_edit(session, ctx, assessment_id)
+    if a.for_student_id or session.scalar(select(func.count()).select_from(Intervention).where(Intervention.reassessment_id == assessment_id)):
+        raise MarksError(409, "This reassessment belongs to a practice cycle, so it cannot be deleted.")
     delete_for_assessment(session, assessment_id)
     session.delete(a)
