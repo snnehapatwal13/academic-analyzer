@@ -10,6 +10,16 @@ import type { Report } from '@/components/report/types';
 
 const card = 'rounded-2xl border border-neutral-200 bg-white p-5';
 
+/** Shorten common assessment names so they fit on a narrow X-axis. */
+function shortLabel(s: string) {
+  return s
+    .replace(/periodic\s+test/gi, 'PT')
+    .replace(/unit\s+test/gi, 'UT')
+    .replace(/half[\s-]yearly/gi, 'Half Yearly')
+    .replace(/final\s+exam/gi, 'Final')
+    .replace(/terminal\s+exam/gi, 'Terminal');
+}
+
 export default function StudentProgressPage() {
   const me = useMe();
   const studentId = me.data?.student_id;
@@ -31,8 +41,8 @@ export default function StudentProgressPage() {
     </div>
   );
 
-  const chartData = (selected?.points ?? []).map((p) => ({ date: p.date.slice(5), score: Math.round(p.pct * 10) / 10 }));
-  const histData = (selected?.history ?? []).map((h) => ({ date: h.date.slice(5), low: h.low, high: h.high, P: h.P }));
+  const chartData = (selected?.points ?? []).map((p) => ({ label: p.title, score: Math.round(p.pct * 10) / 10 }));
+  const histData = (selected?.history ?? []).map((h) => ({ label: h.event, low: h.low, high: h.high, P: h.P }));
 
   return (
     <div className="space-y-6">
@@ -90,13 +100,13 @@ export default function StudentProgressPage() {
           {/* Score chart */}
           {chartData.length > 1 && (
             <section className={card} aria-label="Assessment scores">
-              <h2 className="mb-3 text-sm font-semibold">Your assessment scores over time</h2>
+              <h2 className="mb-3 text-sm font-semibold">Your assessment scores</h2>
               <ResponsiveContainer width="100%" height={180}>
                 <LineChart data={chartData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                  <XAxis dataKey="date" tick={{ fontSize: 11 }} />
+                  <XAxis dataKey="label" tick={{ fontSize: 10 }} tickFormatter={shortLabel} interval={0} />
                   <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} unit="%" />
-                  <Tooltip formatter={(v) => [`${v}%`, 'Score']} />
+                  <Tooltip formatter={(v) => [`${v}%`, 'Score']} labelFormatter={(l) => l} />
                   <Line type="monotone" dataKey="score" stroke="#0ea5e9" strokeWidth={2} dot={{ r: 3 }} />
                 </LineChart>
               </ResponsiveContainer>
@@ -110,9 +120,9 @@ export default function StudentProgressPage() {
               <ResponsiveContainer width="100%" height={180}>
                 <LineChart data={histData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                  <XAxis dataKey="date" tick={{ fontSize: 11 }} />
+                  <XAxis dataKey="label" tick={{ fontSize: 10 }} tickFormatter={shortLabel} interval={0} />
                   <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} unit="%" />
-                  <Tooltip formatter={(v, name) => [`${v}%`, name === 'P' ? 'Estimate' : name === 'low' ? 'Low' : 'High']} />
+                  <Tooltip formatter={(v, name) => [`${v}%`, name === 'P' ? 'Estimate' : name === 'low' ? 'Low' : 'High']} labelFormatter={(l) => l} />
                   <Line type="monotone" dataKey="high" stroke="#d1d5db" strokeWidth={1} dot={false} name="High" />
                   <Line type="monotone" dataKey="P" stroke="#6366f1" strokeWidth={2} dot={{ r: 3 }} name="P" />
                   <Line type="monotone" dataKey="low" stroke="#d1d5db" strokeWidth={1} dot={false} name="Low" />
