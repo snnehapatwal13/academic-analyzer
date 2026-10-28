@@ -9,9 +9,13 @@ export const metadata: Metadata = {
   title: 'Academic Analyzer',
   description: 'Explainable student analytics and final-exam prediction ranges.',
   manifest: '/manifest.webmanifest',
-  themeColor: '#171717',
   appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'Academic Analyzer' },
-  viewport: { width: 'device-width', initialScale: 1 },
+};
+
+export const viewport = {
+  themeColor: '#171717',
+  width: 'device-width',
+  initialScale: 1,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
