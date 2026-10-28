@@ -11,7 +11,7 @@ const small = 'rounded-lg border border-neutral-300 px-2.5 py-1 text-xs font-sem
 const primary = 'rounded-lg bg-neutral-900 px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-40';
 const card = 'rounded-2xl border border-neutral-200 bg-white p-6';
 
-interface Job { job_id: number; label: string; status: string; enqueued: string; started?: string; finished?: string; result?: Record<string, unknown> }
+interface Job { id: number; name: string; status: string; queued_at: string; seconds?: number | null; result?: Record<string, unknown>; error?: string | null }
 interface ErpStatus { source: string; usable: boolean; detail: string }
 interface AuditRow { audit_id: number; at: string; actor: string | null; action: string; status: number | null }
 interface AuditList { total: number; items: AuditRow[] }
@@ -62,17 +62,17 @@ function JobsTab() {
         ) : (
           <table className="mt-4 w-full text-left text-sm">
             <thead className="text-xs uppercase text-neutral-500">
-              <tr><th className="py-2">Label</th><th>Status</th><th>Enqueued</th><th>Finished</th></tr>
+              <tr><th className="py-2">Label</th><th>Status</th><th>Enqueued</th><th>Duration</th></tr>
             </thead>
             <tbody>
               {jobs.data?.map((j) => (
-                <tr key={j.job_id} className="border-t border-neutral-100">
-                  <td className="py-2 font-medium">{j.label}</td>
+                <tr key={j.id} className="border-t border-neutral-100">
+                  <td className="py-2 font-medium">{j.name}</td>
                   <td>
                     <span className={`rounded px-1.5 py-0.5 text-xs font-semibold ${STATUS_CLS[j.status] ?? 'bg-neutral-100 text-neutral-600'}`}>{j.status}</span>
                   </td>
-                  <td className="text-neutral-500">{new Date(j.enqueued).toLocaleString()}</td>
-                  <td className="text-neutral-500">{j.finished ? new Date(j.finished).toLocaleString() : '—'}</td>
+                  <td className="text-neutral-500">{new Date(j.queued_at).toLocaleString()}</td>
+                  <td className="text-neutral-500">{j.seconds != null ? `${j.seconds}s` : '—'}</td>
                 </tr>
               ))}
             </tbody>

@@ -26,7 +26,7 @@ class JobRunner:
 
     def enqueue(self, name: str, fn: Callable[[], dict], school_id: int) -> int:
         jid = next(self._ids)
-        job = dict(id=jid, name=name, school_id=school_id, status="queued", queued_at=datetime.utcnow().isoformat(), seconds=None, result=None, error=None)
+        job = dict(id=jid, name=name, school_id=school_id, status="queued", queued_at=datetime.utcnow().isoformat() + "Z", seconds=None, result=None, error=None)
         with self._lock:
             self._jobs[jid] = job
 

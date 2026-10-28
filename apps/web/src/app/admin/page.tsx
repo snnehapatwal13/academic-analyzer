@@ -74,67 +74,87 @@ function InviteForm() {
   );
 }
 
+const SETUP_STEPS = [
+  {
+    step: '1',
+    href: '/admin/academics',
+    label: 'Set up academic years, classes & sections',
+    desc: 'Create the current academic year, add classes (e.g. Class 10) and their sections (A, B, C).',
+  },
+  {
+    step: '2',
+    href: '/admin/curriculum',
+    label: 'Add subjects, domains and topics',
+    desc: 'Define what is taught — subjects break into domains, domains into topics. Each topic gets an exam weight.',
+  },
+  {
+    step: '3',
+    href: '/admin/students',
+    label: 'Add students',
+    desc: 'Add students one by one, or import a CSV file. Each student is enrolled in a class and section.',
+  },
+  {
+    step: '4',
+    href: '/admin/teachers',
+    label: 'Assign teachers to classes',
+    desc: 'A teacher only sees students in their assigned classes. Assign at least one teacher per class.',
+  },
+  {
+    step: '5',
+    href: '/admin/assessments',
+    label: 'Create assessments',
+    desc: 'Plan tests and tag each question to a topic. Marks entered by teachers feed the predictions.',
+  },
+];
+
+const MANAGE_LINKS = [
+  { href: '/admin/invitations', label: 'Bulk-invite students & parents', desc: 'Upload a CSV to send login invitations to many people at once.' },
+  { href: '/admin/settings', label: 'Prediction settings', desc: 'Set risk thresholds, pass marks, assessment type weights, and per-student targets.' },
+  { href: '/admin/users', label: 'Users & access control', desc: 'Deactivate accounts, unlock locked users, or force a password reset.' },
+  { href: '/admin/jobs', label: 'Background jobs & audit log', desc: 'Trigger a data sync or recompute, and see a full log of who changed what.' },
+  { href: '/admin/analytics', label: 'School analytics', desc: 'Risk distribution by class and the weakest topics across the whole school.' },
+];
+
 export default function AdminHome() {
   return (
     <RoleShell allow={['school_admin']} title="School admin">
       {(me) => (
-        <div className="space-y-5">
-          <h1 className="text-xl font-semibold">Welcome, {me.user.name}</h1>
+        <div className="space-y-6">
+          <div>
+            <h1 className="text-xl font-semibold">Welcome, {me.user.name.split(' ')[0]}</h1>
+            <p className="mt-1 text-sm text-neutral-500">You are the school administrator for <strong>{me.school}</strong>.</p>
+          </div>
+
+          {/* Setup steps */}
           <section className="rounded-2xl border border-neutral-200 bg-white p-6">
-            <h2 className="text-sm font-semibold">Set up your school</h2>
-            <ul className="mt-2 space-y-1 text-sm">
-              <li>
-                <Link href="/admin/academics" className="font-medium text-neutral-900 underline">
-                  Academic years, classes and sections
-                </Link>
-              </li>
-              <li>
-                <Link href="/admin/curriculum" className="font-medium text-neutral-900 underline">
-                  Subjects, domains, topics and exam weights
-                </Link>
-              </li>
-              <li>
-                <Link href="/admin/students" className="font-medium text-neutral-900 underline">
-                  Students (add one by one or import a CSV file)
-                </Link>
-              </li>
-              <li>
-                <Link href="/admin/invitations" className="font-medium text-neutral-900 underline">
-                  Invite many students and parents at once (CSV)
-                </Link>
-              </li>
-              <li>
-                <Link href="/admin/teachers" className="font-medium text-neutral-900 underline">
-                  Teachers and their class assignments
-                </Link>
-              </li>
-              <li>
-                <Link href="/admin/assessments" className="font-medium text-neutral-900 underline">
-                  Assessments (create and tag topics with marks)
-                </Link>
-              </li>
-              <li>
-                <Link href="/admin/settings" className="font-medium text-neutral-900 underline">
-                  Rules and settings (thresholds, assessment types, targets, history)
-                </Link>
-              </li>
-              <li>
-                <Link href="/admin/users" className="font-medium text-neutral-900 underline">
-                  Users &amp; roles (deactivate, unlock, force password reset)
-                </Link>
-              </li>
-              <li>
-                <Link href="/admin/jobs" className="font-medium text-neutral-900 underline">
-                  Jobs, ERP sync &amp; audit log
-                </Link>
-              </li>
-              <li>
-                <Link href="/admin/analytics" className="font-medium text-neutral-900 underline">
-                  School analytics (risk by class, weakest topics)
-                </Link>
-              </li>
+            <h2 className="font-semibold">Getting started — follow these steps in order</h2>
+            <p className="mt-1 text-sm text-neutral-500">Complete all five steps before teachers can enter marks and predictions can run.</p>
+            <ol className="mt-4 space-y-3">
+              {SETUP_STEPS.map((s) => (
+                <li key={s.href} className="flex gap-3">
+                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-neutral-900 text-xs font-bold text-white">{s.step}</span>
+                  <div>
+                    <Link href={s.href} className="text-sm font-semibold text-neutral-900 underline underline-offset-2 hover:text-neutral-600">{s.label}</Link>
+                    <p className="mt-0.5 text-xs text-neutral-500">{s.desc}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          {/* Manage section */}
+          <section className="rounded-2xl border border-neutral-200 bg-white p-6">
+            <h2 className="font-semibold">Manage</h2>
+            <ul className="mt-3 divide-y divide-neutral-100">
+              {MANAGE_LINKS.map((l) => (
+                <li key={l.href} className="py-2.5">
+                  <Link href={l.href} className="text-sm font-semibold text-neutral-900 underline underline-offset-2 hover:text-neutral-600">{l.label}</Link>
+                  <p className="mt-0.5 text-xs text-neutral-500">{l.desc}</p>
+                </li>
+              ))}
             </ul>
           </section>
+
           <InviteForm />
         </div>
       )}

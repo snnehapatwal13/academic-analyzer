@@ -6,14 +6,14 @@ import { useEffect, useState } from 'react';
 import { HELP } from './helpContent';
 import { useWorkspace } from './WorkspaceProvider';
 
-export const NAV: { href: string; label: string }[] = [
+export const NAV: { href: string; label: string; hint?: string }[] = [
   { href: '/teacher', label: 'Dashboard' },
-  { href: '/teacher/risk-queue', label: 'Risk queue' },
-  { href: '/teacher/heatmap', label: 'Topic heatmap' },
-  { href: '/teacher/interventions', label: 'Practice tracker' },
-  { href: '/teacher/reports', label: 'Reports' },
-  { href: '/teacher/what-if', label: 'What-if' },
-  { href: '/teacher/assessments', label: 'Assessments' },
+  { href: '/teacher/risk-queue', label: 'At-risk students', hint: 'Students flagged as medium or high risk' },
+  { href: '/teacher/heatmap', label: 'Topic heatmap', hint: 'See which topics the class struggles with most' },
+  { href: '/teacher/interventions', label: 'Practice tasks', hint: 'Assign and track practice for individual students' },
+  { href: '/teacher/reports', label: 'Reports', hint: 'Download class performance reports' },
+  { href: '/teacher/what-if', label: 'Grade simulator', hint: 'Explore how mark changes affect predicted grades' },
+  { href: '/teacher/assessments', label: 'Assessments', hint: 'Create assessments and enter marks' },
 ];
 
 const select = 'w-full rounded-lg border border-neutral-300 bg-white px-2 py-1.5 text-sm';
@@ -88,19 +88,22 @@ export default function TeacherWorkspace({ children }: { children: React.ReactNo
             </>
           )}
         </div>
-        <nav className="mt-3 flex gap-1 overflow-x-auto md:flex-col" aria-label="Pages">
+        <nav className="relative mt-3 flex gap-1 overflow-x-auto md:flex-col" aria-label="Pages">
+          <div className="pointer-events-none absolute right-0 top-0 hidden h-full w-6 bg-gradient-to-l from-white md:hidden" aria-hidden />
           {NAV.map((n) => (
             <Link
               key={n.href}
               href={n.href}
+              title={n.hint}
               aria-current={active(n.href) ? 'page' : undefined}
-              className={`rounded-lg px-3 py-2 text-sm font-medium ${active(n.href) ? 'bg-neutral-900 text-white' : 'text-neutral-700 hover:bg-neutral-100'}`}
+              className={`group flex shrink-0 flex-col rounded-lg px-3 py-2 text-sm font-medium md:shrink ${active(n.href) ? 'bg-neutral-900 text-white' : 'text-neutral-700 hover:bg-neutral-100'}`}
             >
-              {n.label}
+              <span className="whitespace-nowrap">{n.label}</span>
+              {n.hint && <span className={`mt-0.5 hidden text-xs font-normal leading-tight md:block ${active(n.href) ? 'text-neutral-300' : 'text-neutral-400'}`}>{n.hint}</span>}
             </Link>
           ))}
-          <button className="rounded-lg px-3 py-2 text-left text-sm font-medium text-neutral-700 hover:bg-neutral-100" onClick={() => setHelp(true)}>
-            Help
+          <button className="shrink-0 rounded-lg border border-dashed border-neutral-300 px-3 py-2 text-left text-sm font-medium text-neutral-500 hover:bg-neutral-50 md:shrink" onClick={() => setHelp(true)}>
+            ? Glossary &amp; help
           </button>
         </nav>
       </aside>

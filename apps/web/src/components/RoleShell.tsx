@@ -22,7 +22,17 @@ export default function RoleShell({ allow, title, wide = false, children }: { al
   }, [me.isLoading, data, allow, router]);
 
   if (me.isLoading || !data || !allow.includes(data.role)) {
-    return <p className="p-8 text-sm text-neutral-500">Loading…</p>;
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-neutral-50">
+        <div className="flex flex-col items-center gap-3 text-neutral-400">
+          <svg className="h-8 w-8 animate-spin" viewBox="0 0 24 24" fill="none">
+            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+          </svg>
+          <p className="text-sm">Loading…</p>
+        </div>
+      </div>
+    );
   }
 
   async function signOut() {
@@ -32,38 +42,40 @@ export default function RoleShell({ allow, title, wide = false, children }: { al
 
   return (
     <div className="min-h-screen bg-neutral-50">
-      <header className="flex items-center gap-3 border-b border-neutral-200 bg-white px-5 py-3">
-        <span className="grid h-8 w-8 place-items-center rounded-lg bg-neutral-900 text-sm font-bold text-white">m</span>
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold">{title}</p>
-          <p className="truncate text-xs text-neutral-500">{data.school ?? 'All schools'}</p>
-        </div>
-        <div className="ml-auto flex items-center gap-3">
-          {data.memberships.length > 1 && (
-            <select
-              aria-label="School"
-              value={data.school_id ?? ''}
-              onChange={(e) => session.switchSchool(Number(e.target.value)).then((m) => router.replace(ROLE_HOME[m.role]))}
-              className="rounded-lg border border-neutral-300 px-2 py-1 text-xs"
-            >
-              {data.memberships.map((m) => (
-                <option key={`${m.school_id}-${m.role}`} value={m.school_id}>
-                  {m.school} · {ROLE_LABEL[m.role]}
-                </option>
-              ))}
-            </select>
-          )}
-          <NotificationBell />
-          <div className="text-right">
-            <p className="text-sm font-medium">{data.user.name}</p>
-            <p className="text-xs text-neutral-500">{ROLE_LABEL[data.role]}</p>
+      <header className="border-b border-neutral-200 bg-white px-4 py-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-neutral-900 text-sm font-bold text-white" title="Academic Analyzer">A</span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold leading-tight">{title}</p>
+            <p className="truncate text-xs text-neutral-500">{data.school ?? 'All schools'}</p>
           </div>
-          <button onClick={signOut} className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold hover:bg-neutral-100">
-            Sign out
-          </button>
+          <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+            {data.memberships.length > 1 && (
+              <select
+                aria-label="Switch school"
+                value={data.school_id ?? ''}
+                onChange={(e) => session.switchSchool(Number(e.target.value)).then((m) => router.replace(ROLE_HOME[m.role]))}
+                className="rounded-lg border border-neutral-300 px-2 py-1 text-xs"
+              >
+                {data.memberships.map((m) => (
+                  <option key={`${m.school_id}-${m.role}`} value={m.school_id}>
+                    {m.school} · {ROLE_LABEL[m.role]}
+                  </option>
+                ))}
+              </select>
+            )}
+            <NotificationBell />
+            <div className="text-right">
+              <p className="max-w-[140px] truncate text-sm font-medium">{data.user.name}</p>
+              <p className="text-xs text-neutral-500">{ROLE_LABEL[data.role]}</p>
+            </div>
+            <button onClick={signOut} className="shrink-0 rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold hover:bg-neutral-100">
+              Sign out
+            </button>
+          </div>
         </div>
       </header>
-      <main className={`mx-auto p-6 ${wide ? 'max-w-7xl' : 'max-w-4xl'}`}>{children(data)}</main>
+      <main className={`mx-auto px-4 py-5 sm:px-6 sm:py-6 ${wide ? 'max-w-7xl' : 'max-w-4xl'}`}>{children(data)}</main>
     </div>
   );
 }
