@@ -302,7 +302,7 @@ function ClassesPanel({ years }: { years: Year[] }) {
 export default function AcademicsPage() {
   const years = useQuery<Year[]>({ queryKey: ['academics', 'years'], queryFn: () => api('GET', '/academics/years') });
   return (
-    <RoleShell allow={['school_admin']} title="School admin">
+    <RoleShell allow={['school_admin']} title="School admin" wide>
       {() => (
         <div className="space-y-5">
           <div className="flex items-center gap-3">

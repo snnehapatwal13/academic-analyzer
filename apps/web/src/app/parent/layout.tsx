@@ -52,7 +52,7 @@ function ParentSidebar() {
 
 export default function ParentLayout({ children }: { children: React.ReactNode }) {
   return (
-    <RoleShell allow={['parent']} title="Parent view">
+    <RoleShell allow={['parent']} title="Parent view" wide>
       {(me) => (
         <ChildProvider items={me.children}>
           <div className="flex flex-col gap-6 md:flex-row">

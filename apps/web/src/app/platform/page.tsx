@@ -187,7 +187,7 @@ function SchoolsTable() {
 
 export default function PlatformHome() {
   return (
-    <RoleShell allow={['super_admin']} title="Platform">
+    <RoleShell allow={['super_admin']} title="Platform" wide>
       {() => (
         <div className="space-y-5">
           <CreateSchoolForm />

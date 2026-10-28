@@ -48,7 +48,7 @@ export default function UsersPage() {
   const pages = Math.max(1, Math.ceil((list.data?.total ?? 0) / 20));
 
   return (
-    <RoleShell allow={['school_admin']} title="School admin">
+    <RoleShell allow={['school_admin']} title="School admin" wide>
       {() => (
         <div className="space-y-5">
           <div className="flex items-center gap-3">

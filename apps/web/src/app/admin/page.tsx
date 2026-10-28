@@ -117,7 +117,7 @@ const MANAGE_LINKS = [
 
 export default function AdminHome() {
   return (
-    <RoleShell allow={['school_admin']} title="School admin">
+    <RoleShell allow={['school_admin']} title="School admin" wide>
       {(me) => (
         <div className="space-y-6">
           <div>
@@ -125,37 +125,42 @@ export default function AdminHome() {
             <p className="mt-1 text-sm text-neutral-500">You are the school administrator for <strong>{me.school}</strong>.</p>
           </div>
 
-          {/* Setup steps */}
-          <section className="rounded-2xl border border-neutral-200 bg-white p-6">
-            <h2 className="font-semibold">Getting started — follow these steps in order</h2>
-            <p className="mt-1 text-sm text-neutral-500">Complete all five steps before teachers can enter marks and predictions can run.</p>
-            <ol className="mt-4 space-y-3">
-              {SETUP_STEPS.map((s) => (
-                <li key={s.href} className="flex gap-3">
-                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-neutral-900 text-xs font-bold text-white">{s.step}</span>
-                  <div>
-                    <Link href={s.href} className="text-sm font-semibold text-neutral-900 underline underline-offset-2 hover:text-neutral-600">{s.label}</Link>
-                    <p className="mt-0.5 text-xs text-neutral-500">{s.desc}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </section>
+          {/* Two-column grid on large screens */}
+          <div className="grid gap-6 lg:grid-cols-2">
+            {/* Left — Setup steps */}
+            <section className="rounded-2xl border border-neutral-200 bg-white p-6">
+              <h2 className="font-semibold">Getting started — follow these steps in order</h2>
+              <p className="mt-1 text-sm text-neutral-500">Complete all five steps before teachers can enter marks and predictions can run.</p>
+              <ol className="mt-4 space-y-3">
+                {SETUP_STEPS.map((s) => (
+                  <li key={s.href} className="flex gap-3">
+                    <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-neutral-900 text-xs font-bold text-white">{s.step}</span>
+                    <div>
+                      <Link href={s.href} className="text-sm font-semibold text-neutral-900 underline underline-offset-2 hover:text-neutral-600">{s.label}</Link>
+                      <p className="mt-0.5 text-xs text-neutral-500">{s.desc}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </section>
 
-          {/* Manage section */}
-          <section className="rounded-2xl border border-neutral-200 bg-white p-6">
-            <h2 className="font-semibold">Manage</h2>
-            <ul className="mt-3 divide-y divide-neutral-100">
-              {MANAGE_LINKS.map((l) => (
-                <li key={l.href} className="py-2.5">
-                  <Link href={l.href} className="text-sm font-semibold text-neutral-900 underline underline-offset-2 hover:text-neutral-600">{l.label}</Link>
-                  <p className="mt-0.5 text-xs text-neutral-500">{l.desc}</p>
-                </li>
-              ))}
-            </ul>
-          </section>
+            {/* Right — Manage links + Invite */}
+            <div className="flex flex-col gap-6">
+              <section className="rounded-2xl border border-neutral-200 bg-white p-6">
+                <h2 className="font-semibold">Manage</h2>
+                <ul className="mt-3 divide-y divide-neutral-100">
+                  {MANAGE_LINKS.map((l) => (
+                    <li key={l.href} className="py-2.5">
+                      <Link href={l.href} className="text-sm font-semibold text-neutral-900 underline underline-offset-2 hover:text-neutral-600">{l.label}</Link>
+                      <p className="mt-0.5 text-xs text-neutral-500">{l.desc}</p>
+                    </li>
+                  ))}
+                </ul>
+              </section>
 
-          <InviteForm />
+              <InviteForm />
+            </div>
+          </div>
         </div>
       )}
     </RoleShell>

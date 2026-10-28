@@ -36,7 +36,7 @@ function StudentNav() {
 
 export default function StudentLayout({ children }: { children: React.ReactNode }) {
   return (
-    <RoleShell allow={['student']} title="My academics">
+    <RoleShell allow={['student']} title="My academics" wide>
       {() => (
         <div className="flex flex-col gap-6 md:flex-row">
           <aside className="md:w-48 md:shrink-0">

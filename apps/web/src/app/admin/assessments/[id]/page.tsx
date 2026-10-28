@@ -8,7 +8,7 @@ import RoleShell from '@/components/RoleShell';
 export default function MarksPage() {
   const { id } = useParams<{ id: string }>();
   return (
-    <RoleShell allow={['school_admin']} title="School admin">
+    <RoleShell allow={['school_admin']} title="School admin" wide>
       {() => (
         <div className="space-y-5">
           <div className="flex items-center gap-3">

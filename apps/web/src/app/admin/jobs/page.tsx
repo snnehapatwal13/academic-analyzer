@@ -146,7 +146,7 @@ const TABS = [['jobs', 'Jobs & sync'], ['audit', 'Audit log']] as const;
 export default function JobsPage() {
   const [tab, setTab] = useState<(typeof TABS)[number][0]>('jobs');
   return (
-    <RoleShell allow={['school_admin']} title="School admin">
+    <RoleShell allow={['school_admin']} title="School admin" wide>
       {() => (
         <div className="space-y-5">
           <div className="flex items-center gap-3">

@@ -267,7 +267,7 @@ const TABS = [['thresholds', 'Thresholds'], ['types', 'Assessment types'], ['rul
 export default function SettingsPage() {
   const [tab, setTab] = useState<(typeof TABS)[number][0]>('thresholds');
   return (
-    <RoleShell allow={['school_admin']} title="School admin">
+    <RoleShell allow={['school_admin']} title="School admin" wide>
       {() => (
         <div className="space-y-5">
           <div className="flex items-center gap-3">

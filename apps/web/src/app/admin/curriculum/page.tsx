@@ -212,7 +212,7 @@ export default function CurriculumPage() {
   const classes = useQuery<{ items: ClassRow[] }>({ queryKey: ['academics', 'classes', 'all'], queryFn: () => api('GET', '/academics/classes?page_size=100') });
   const classId = picked ?? classes.data?.items[0]?.id ?? null;
   return (
-    <RoleShell allow={['school_admin']} title="School admin">
+    <RoleShell allow={['school_admin']} title="School admin" wide>
       {() => (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center gap-3">

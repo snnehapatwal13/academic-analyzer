@@ -63,12 +63,27 @@ function TopicSources({ topic, onClose }: { topic: Topic; onClose: () => void })
 }
 
 // ------------------------------------------------------------------ progress chart
+function shortLabel(s: string) {
+  return s
+    .replace(/periodic\s+test/gi, 'PT')
+    .replace(/unit\s+test/gi, 'UT')
+    .replace(/half[\s-]yearly/gi, 'HY')
+    .replace(/final\s+exam/gi, 'Final')
+    .replace(/terminal\s+exam/gi, 'Terminal')
+    .replace(/^after\s+/i, '');
+}
+
 function Progress({ subject }: { subject: SubjectReport }) {
   const data = useMemo(() => {
-    const rows = new Map<string, { date: string; score?: number; predicted?: number }>();
-    const row = (d: string) => rows.get(d) ?? rows.set(d, { date: d }).get(d)!;
-    subject.points.forEach((p) => (row(p.date).score = p.pct));
-    subject.history.forEach((h) => (row(h.date).predicted = h.P));
+    const rows = new Map<string, { date: string; label: string; score?: number; predicted?: number }>();
+    subject.points.forEach((p) => {
+      if (!rows.has(p.date)) rows.set(p.date, { date: p.date, label: p.title });
+      rows.get(p.date)!.score = p.pct;
+    });
+    subject.history.forEach((h) => {
+      if (!rows.has(h.date)) rows.set(h.date, { date: h.date, label: h.event.replace(/^after\s+/i, '') });
+      rows.get(h.date)!.predicted = h.P;
+    });
     return [...rows.values()].sort((a, b) => a.date.localeCompare(b.date));
   }, [subject]);
   if (data.length < 2) return <p className="text-sm text-neutral-500">The progress chart appears after two assessments.</p>;
@@ -77,7 +92,7 @@ function Progress({ subject }: { subject: SubjectReport }) {
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 5, right: 10, bottom: 0, left: -20 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#e5e5e5" />
-          <XAxis dataKey="date" tick={{ fontSize: 11 }} />
+          <XAxis dataKey="label" tick={{ fontSize: 10 }} tickFormatter={shortLabel} interval={0} />
           <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} />
           <Tooltip />
           <Legend />
