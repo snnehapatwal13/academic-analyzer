@@ -220,13 +220,13 @@ function Domains({ domains }: { domains: Domain[] }) {
 }
 
 // ─── subject panel ───────────────────────────────────────────────────────────
-function SubjectPanel({ subject, target }: { subject: SubjectReport; target: number | null }) {
+function SubjectPanel({ subject, target, tabId, labelledBy }: { subject: SubjectReport; target: number | null; tabId?: string; labelledBy?: string }) {
   const [sources, setSources] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const p = subject.prediction;
 
   return (
-    <div className="space-y-5" role="tabpanel" aria-label={subject.name}>
+    <div className="space-y-5" role="tabpanel" id={tabId} aria-labelledby={labelledBy}>
 
       {/* Prediction + Chart side by side on large screens */}
       <div className="grid gap-5 lg:grid-cols-2">
@@ -389,7 +389,7 @@ export default function StudentReport({ studentId, canManage = false }: { studen
   const [tab, setTab] = useState<number | null>(null);
 
   if (q.isError) return <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{(q.error as Error).message}</p>;
-  if (!q.data) return <p className="text-sm text-neutral-500">Loading…</p>;
+  if (!q.data) return <p role="status" className="text-sm text-neutral-500">Loading…</p>;
 
   const r = q.data;
   const subject = r.subjects.find((s) => s.id === tab) ?? r.subjects[0];
@@ -440,10 +440,10 @@ export default function StudentReport({ studentId, canManage = false }: { studen
             <ul className="space-y-2">
               {r.subjects.map((s) => (
                 <li key={s.id} className="flex items-center gap-2.5 text-sm">
-                  <div className={`h-2.5 w-2.5 flex-shrink-0 rounded-full ${s.prediction ? RISK_DOT[s.prediction.risk] ?? 'bg-neutral-300' : 'bg-neutral-200'}`} />
+                  <div className={`h-2.5 w-2.5 flex-shrink-0 rounded-full ${s.prediction ? RISK_DOT[s.prediction.risk] ?? 'bg-neutral-300' : 'bg-neutral-200'}`} aria-hidden="true" />
                   <span className="min-w-0 flex-1 truncate font-medium">{s.name}</span>
                   {s.prediction
-                    ? <span className="flex-shrink-0 tabular-nums text-xs text-neutral-500">{s.prediction.low}–{s.prediction.high}%</span>
+                    ? <span className="flex-shrink-0 tabular-nums text-xs text-neutral-500" aria-label={`${s.prediction.low}–${s.prediction.high}%, ${s.prediction.risk} risk`}>{s.prediction.low}–{s.prediction.high}%</span>
                     : <span className="flex-shrink-0 text-xs text-neutral-300">no data</span>}
                 </li>
               ))}
@@ -463,18 +463,20 @@ export default function StudentReport({ studentId, canManage = false }: { studen
                 <button
                   key={s.id}
                   role="tab"
+                  id={`tab-${s.id}`}
                   aria-selected={active}
+                  aria-controls={`tabpanel-${s.id}`}
                   onClick={() => setTab(s.id)}
                   className={`flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
                     active ? 'bg-neutral-900 text-white' : 'border border-neutral-300 bg-white hover:bg-neutral-50'
                   }`}
                 >
                   {riskDot && (
-                    <span className={`h-2 w-2 flex-shrink-0 rounded-full ${active ? 'opacity-70' : ''} ${riskDot}`} />
+                    <span className={`h-2 w-2 flex-shrink-0 rounded-full ${active ? 'opacity-70' : ''} ${riskDot}`} aria-hidden="true" />
                   )}
                   <span>{s.name}</span>
                   {s.prediction && (
-                    <span className={`text-xs ${active ? 'opacity-60' : 'text-neutral-400'}`}>
+                    <span className={`text-xs ${active ? 'opacity-60' : 'text-neutral-400'}`} aria-label={`${s.prediction.low}–${s.prediction.high}%`}>
                       {s.prediction.low}–{s.prediction.high}
                     </span>
                   )}
@@ -483,7 +485,7 @@ export default function StudentReport({ studentId, canManage = false }: { studen
             })}
           </div>
 
-          <SubjectPanel key={subject.id} subject={subject} target={target} />
+          <SubjectPanel key={subject.id} subject={subject} target={target} tabId={`tabpanel-${subject.id}`} labelledBy={`tab-${subject.id}`} />
         </>
       )}
 
@@ -514,7 +516,7 @@ export default function StudentReport({ studentId, canManage = false }: { studen
                       <span>Current: <strong className="tabular-nums">{pct(p.pct)}</strong></span>
                       <span>Exam wt: {Math.round(p.exam_weight * 100)}%</span>
                     </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-neutral-200">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-neutral-200" role="img" aria-label={`Score ${pct(p.pct)}`}>
                       <div
                         className={`h-1.5 rounded-full transition-all ${barColor(p.pct)}`}
                         style={{ width: `${Math.max(0, Math.min(100, p.pct ?? 0))}%` }}

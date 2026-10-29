@@ -23,9 +23,9 @@ export default function RoleShell({ allow, title, wide = false, children }: { al
 
   if (me.isLoading || !data || !allow.includes(data.role)) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-neutral-50">
+      <div className="flex min-h-screen items-center justify-center bg-neutral-50" role="status" aria-label="Loading">
         <div className="flex flex-col items-center gap-3 text-neutral-400">
-          <svg className="h-8 w-8 animate-spin" viewBox="0 0 24 24" fill="none">
+          <svg className="h-8 w-8 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
           </svg>
@@ -42,9 +42,12 @@ export default function RoleShell({ allow, title, wide = false, children }: { al
 
   return (
     <div className="min-h-screen bg-neutral-50">
-      <header className="border-b border-neutral-200 bg-white px-4 py-3">
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-neutral-900 focus:px-3 focus:py-1.5 focus:text-sm focus:font-semibold focus:text-white">
+        Skip to content
+      </a>
+      <header className="border-b border-neutral-200 bg-white px-4 py-3" aria-label="Site header">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-neutral-900 text-sm font-bold text-white" title="Academic Analyzer">A</span>
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-neutral-900 text-sm font-bold text-white" aria-label="Academic Analyzer" role="img">A</span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold leading-tight">{title}</p>
             <p className="truncate text-xs text-neutral-500">{data.school ?? 'All schools'}</p>
@@ -75,7 +78,7 @@ export default function RoleShell({ allow, title, wide = false, children }: { al
           </div>
         </div>
       </header>
-      <main className={`mx-auto px-4 py-5 sm:px-6 sm:py-6 ${wide ? 'max-w-7xl' : 'max-w-4xl'}`}>{children(data)}</main>
+      <main id="main-content" className={`mx-auto px-4 py-5 sm:px-6 sm:py-6 ${wide ? 'max-w-7xl' : 'max-w-4xl'}`}>{children(data)}</main>
     </div>
   );
 }

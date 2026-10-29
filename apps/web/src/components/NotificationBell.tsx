@@ -40,11 +40,18 @@ export default function NotificationBell() {
   });
 
   useEffect(() => {
-    function handler(e: MouseEvent) {
+    function mouseHandler(e: MouseEvent) {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     }
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
+    function keyHandler(e: KeyboardEvent) {
+      if (e.key === 'Escape') setOpen(false);
+    }
+    document.addEventListener('mousedown', mouseHandler);
+    document.addEventListener('keydown', keyHandler);
+    return () => {
+      document.removeEventListener('mousedown', mouseHandler);
+      document.removeEventListener('keydown', keyHandler);
+    };
   }, []);
 
   const unread = q.data?.unread ?? 0;
@@ -53,6 +60,8 @@ export default function NotificationBell() {
     <div ref={ref} className="relative">
       <button
         aria-label={`Notifications${unread > 0 ? `, ${unread} unread` : ''}`}
+        aria-expanded={open}
+        aria-haspopup="dialog"
         onClick={() => setOpen((v) => !v)}
         className="relative flex h-8 w-8 items-center justify-center rounded-lg hover:bg-neutral-100"
       >
@@ -67,7 +76,7 @@ export default function NotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-10 z-50 w-80 rounded-2xl border border-neutral-200 bg-white shadow-lg">
+        <div role="dialog" aria-modal="true" aria-label="Notifications" className="absolute right-0 top-10 z-50 w-80 rounded-2xl border border-neutral-200 bg-white shadow-lg">
           <div className="flex items-center justify-between border-b border-neutral-100 px-4 py-3">
             <h2 className="text-sm font-semibold">Notifications</h2>
             {unread > 0 && (
@@ -76,21 +85,25 @@ export default function NotificationBell() {
               </button>
             )}
           </div>
-          <ul className="max-h-80 overflow-y-auto">
+          <ul className="max-h-80 overflow-y-auto" aria-label="Notification list">
             {q.data?.items.length === 0 && (
               <li className="px-4 py-6 text-center text-sm text-neutral-500">No notifications yet.</li>
             )}
             {q.data?.items.map((n) => (
-              <li key={n.id}
-                className={`flex cursor-pointer gap-3 border-b border-neutral-50 px-4 py-3 text-sm transition-colors hover:bg-neutral-50 ${n.read ? 'opacity-60' : ''}`}
-                onClick={() => { if (!n.read) markRead.mutate(n.id); setOpen(false); }}>
-                <span className="mt-0.5 text-base" aria-hidden>{KIND_ICON[n.kind] ?? '🔔'}</span>
-                <div className="min-w-0 flex-1">
-                  <p className={`truncate text-xs font-semibold ${n.read ? 'text-neutral-500' : 'text-neutral-900'}`}>{n.title}</p>
-                  <p className="mt-0.5 line-clamp-2 text-xs text-neutral-500">{n.body}</p>
-                  <p className="mt-1 text-[10px] text-neutral-400">{new Date(n.created_at).toLocaleString()}</p>
-                </div>
-                {!n.read && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-blue-500" />}
+              <li key={n.id} className="border-b border-neutral-50">
+                <button
+                  className={`flex w-full gap-3 px-4 py-3 text-left text-sm transition-colors hover:bg-neutral-50 ${n.read ? 'opacity-60' : ''}`}
+                  onClick={() => { if (!n.read) markRead.mutate(n.id); setOpen(false); }}
+                  aria-label={`${n.title}${!n.read ? ', unread' : ''}`}
+                >
+                  <span className="mt-0.5 text-base" aria-hidden="true">{KIND_ICON[n.kind] ?? '🔔'}</span>
+                  <div className="min-w-0 flex-1 text-left">
+                    <p className={`truncate text-xs font-semibold ${n.read ? 'text-neutral-500' : 'text-neutral-900'}`}>{n.title}</p>
+                    <p className="mt-0.5 line-clamp-2 text-xs text-neutral-500">{n.body}</p>
+                    <p className="mt-1 text-[10px] text-neutral-400">{new Date(n.created_at).toLocaleString()}</p>
+                  </div>
+                  {!n.read && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-blue-500" aria-hidden="true" />}
+                </button>
               </li>
             ))}
           </ul>

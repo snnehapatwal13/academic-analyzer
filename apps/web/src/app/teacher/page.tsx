@@ -67,10 +67,10 @@ export default function TeacherDashboard() {
     enabled: ws.classId !== null,
   });
 
-  if (ws.loading) return <p className="text-sm text-neutral-500">Loading…</p>;
+  if (ws.loading) return <p role="status" className="text-sm text-neutral-500">Loading…</p>;
   if (ws.classId === null) return <div className={card}><h1 className="text-lg font-semibold">Welcome</h1><p className="mt-2 text-sm text-neutral-600">You have no classes assigned yet. Ask your school administrator to assign you on the Teachers page.</p></div>;
   if (q.isError) return <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{(q.error as Error).message}</p>;
-  if (!q.data) return <p className="text-sm text-neutral-500">Loading…</p>;
+  if (!q.data) return <p role="status" className="text-sm text-neutral-500">Loading…</p>;
   const d = q.data;
   const s = d.summary;
   const noResults = d.trend.length === 0;
@@ -129,7 +129,7 @@ export default function TeacherDashboard() {
               {d.trend.length < 2 ? (
                 <p className="mt-3 text-sm text-neutral-500">{d.trend.length === 1 ? `Predicted average ${d.trend[0].predicted_average}%. The trend appears after the next update.` : 'No predictions yet.'}</p>
               ) : (
-                <div className="mt-3 h-52">
+                <div className="mt-3 h-52" role="img" aria-label="Class predicted average trend over time">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={d.trend} margin={{ top: 5, right: 10, bottom: 0, left: -20 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#e5e5e5" />
