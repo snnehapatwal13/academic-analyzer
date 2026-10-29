@@ -88,14 +88,14 @@ it('marks the current page in the menu', async () => {
   mockApi([{ class_id: 5, section: null }]);
   pathname.current = '/teacher/assessments/9';
   view();
-  expect(await screen.findByRole('link', { name: 'Assessments' })).toHaveAttribute('aria-current', 'page');
-  expect(screen.getByRole('link', { name: 'Dashboard' })).not.toHaveAttribute('aria-current');
+  expect(await screen.findByRole('link', { name: /Assessments/ })).toHaveAttribute('aria-current', 'page');
+  expect(screen.getByRole('link', { name: /Dashboard/ })).not.toHaveAttribute('aria-current');
 });
 
 it('the help drawer explains the words and closes with Escape', async () => {
   mockApi([{ class_id: 5, section: null }]);
   view();
-  await userEvent.click(await screen.findByRole('button', { name: 'Help' }));
+  await userEvent.click(await screen.findByRole('button', { name: /Glossary/ }));
   const drawer = screen.getByRole('dialog', { name: 'Help' });
   expect(drawer).toHaveTextContent('Predicted range');
   expect(drawer).toHaveTextContent('Practice cycle');

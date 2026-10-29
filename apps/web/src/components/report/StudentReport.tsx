@@ -186,12 +186,12 @@ function Domains({ domains }: { domains: Domain[] }) {
                               {t.band && <Badge text={t.band} style={BAND_STYLE[t.band]} />}
                               {t.reassessed_pct != null && (
                                 <span className="block text-xs text-purple-700">
-                                  {pct(t.pct_before_reassessment)} → {pct(t.reassessed_pct)}
+                                  {pct(t.pct_before_reassessment)} → {pct(t.reassessed_pct)} after reassessment
                                 </span>
                               )}
                             </>
                           ) : (
-                            <span className="text-neutral-300">—</span>
+                            <span className="text-xs text-neutral-400">not assessed yet</span>
                           )}
                         </td>
                         <td className="py-2 text-xs text-neutral-500 pr-2">{t.trend ?? '—'}</td>
@@ -220,13 +220,13 @@ function Domains({ domains }: { domains: Domain[] }) {
 }
 
 // ─── subject panel ───────────────────────────────────────────────────────────
-function SubjectPanel({ subject, target, tabId, labelledBy }: { subject: SubjectReport; target: number | null; tabId?: string; labelledBy?: string }) {
+function SubjectPanel({ subject, target, tabId }: { subject: SubjectReport; target: number | null; tabId?: string }) {
   const [sources, setSources] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const p = subject.prediction;
 
   return (
-    <div className="space-y-5" role="tabpanel" id={tabId} aria-labelledby={labelledBy}>
+    <div className="space-y-5" role="tabpanel" id={tabId} aria-label={subject.name}>
 
       {/* Prediction + Chart side by side on large screens */}
       <div className="grid gap-5 lg:grid-cols-2">
@@ -301,7 +301,7 @@ function SubjectPanel({ subject, target, tabId, labelledBy }: { subject: Subject
             <div className="mt-3 overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead className="text-xs uppercase text-neutral-400">
-                  <tr><th className="py-1 pr-3">After</th><th className="pr-3">Predicted</th><th className="pr-3">Risk</th></tr>
+                  <tr><th className="py-1 pr-3">After</th><th className="pr-3">Predicted</th><th className="pr-3">Risk</th><th /></tr>
                 </thead>
                 <tbody>
                   {subject.history.map((h, i) => (
@@ -309,6 +309,7 @@ function SubjectPanel({ subject, target, tabId, labelledBy }: { subject: Subject
                       <td className="py-1.5 pr-3 text-xs text-neutral-600">{h.event}</td>
                       <td className="pr-3 tabular-nums text-xs">{h.low}–{h.high}% <span className="text-neutral-400">(~{h.P}%)</span></td>
                       <td className="pr-3"><Badge text={h.risk} style={RISK_BADGE[h.risk]} /></td>
+                      <td>{h.kind === 'reassessment' && <Badge text="reassessment" style="bg-purple-100 text-purple-800" />}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -485,12 +486,12 @@ export default function StudentReport({ studentId, canManage = false }: { studen
             })}
           </div>
 
-          <SubjectPanel key={subject.id} subject={subject} target={target} tabId={`tabpanel-${subject.id}`} labelledBy={`tab-${subject.id}`} />
+          <SubjectPanel key={subject.id} subject={subject} target={target} tabId={`tabpanel-${subject.id}`} />
         </>
       )}
 
       {/* Priority topics */}
-      <div className={card} aria-label="What to work on">
+      <div className={card} aria-label="What to work on next">
         <h2 className="text-sm font-semibold">What to work on next</h2>
         {r.priorities.length === 0 ? (
           <p className="mt-2 text-sm text-neutral-500">No priority topics yet.</p>

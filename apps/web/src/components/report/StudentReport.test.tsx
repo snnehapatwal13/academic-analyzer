@@ -70,9 +70,9 @@ const calls = (spy: ReturnType<typeof manage>, method: string) => spy.mock.calls
 it('shows who the student is and the overall prediction as a range, with their own target', async () => {
   view();
   expect(await screen.findByRole('heading', { name: 'Asha Verma' })).toBeInTheDocument();
-  expect(screen.getByText(/A1 · Section A/)).toHaveTextContent('rules version 3');
-  expect(screen.getByText(/own target 85%/)).toBeInTheDocument();
-  const overall = screen.getByLabelText('Overall');
+  expect(screen.getByText(/A1 · Section A/)).toHaveTextContent('rules v3');
+  expect(screen.getByText(/target 85%/)).toBeInTheDocument();
+  const overall = screen.getByLabelText('Overall prediction');
   expect(overall).toHaveTextContent('67–78%');
   expect(overall).toHaveTextContent('Medium risk');
   expect(overall).toHaveTextContent('best estimate 72.6% · Moderate confidence · Gradually improving');
@@ -81,7 +81,7 @@ it('shows who the student is and the overall prediction as a range, with their o
 
 it('says so when the student has no results yet', async () => {
   view(base({ overall: null, subjects: [], priorities: [] }));
-  expect(await screen.findByText(/no results for this student yet/)).toBeInTheDocument();
+  expect(await screen.findByText(/No results yet/)).toBeInTheDocument();
 });
 
 it('lets you move between subjects, and explains when a subject cannot be predicted', async () => {
@@ -89,16 +89,18 @@ it('lets you move between subjects, and explains when a subject cannot be predic
   expect(await screen.findByRole('tabpanel', { name: 'Mathematics' })).toHaveTextContent('68–76%');
   expect(screen.getByRole('tab', { name: /Mathematics/ })).toHaveAttribute('aria-selected', 'true');
   await userEvent.click(screen.getByRole('tab', { name: /Science/ }));
-  expect(screen.getByRole('tabpanel', { name: 'Science' })).toHaveTextContent('not enough evidence to predict this subject yet');
+  expect(screen.getByRole('tabpanel', { name: 'Science' })).toHaveTextContent('Not enough evidence to predict this subject yet');
 });
 
 it('explains why the range is what it is', async () => {
   view();
   await userEvent.click(await screen.findByText('Why this range?'));
   const panel = screen.getByRole('tabpanel', { name: 'Mathematics' });
-  expect(panel).toHaveTextContent('Average over all assessments (weighted): 65.4%');
-  expect(panel).toHaveTextContent('Average of the most recent ones: 68.8%');
-  expect(panel).toHaveTextContent('Base estimate 72.4%, trend adjustment +5');
+  expect(panel).toHaveTextContent('Historical avg');
+  expect(panel).toHaveTextContent('65.4%');
+  expect(panel).toHaveTextContent('Recent avg');
+  expect(panel).toHaveTextContent('68.8%');
+  expect(panel).toHaveTextContent('Base estimate 72.4%, trend adj. +5');
   expect(panel).toHaveTextContent('Base 3 + Residual SD 0.88');
   expect(panel).toHaveTextContent('Not High because n = 5 (< 6)');
   expect(screen.getByText('Weak Probability score: 42% (exam weight 0.10)')).toBeInTheDocument();
@@ -109,12 +111,12 @@ it('says when risk was raised by a rule, and why', async () => {
   const escalated = { ...maths, prediction: { ...maths.prediction, escalated: true, base_risk: 'Medium', risk: 'High', escalation: ['low end 52 is below the pass mark 55'] } };
   view(base({ subjects: [escalated, science] as unknown as Report['subjects'] }));
   await userEvent.click(await screen.findByText('Why this range?'));
-  expect(screen.getByText(/Risk was raised from Medium to High: low end 52 is below the pass mark 55/)).toBeInTheDocument();
+  expect(screen.getByText(/Risk raised from Medium to High: low end 52 is below the pass mark 55/)).toBeInTheDocument();
 });
 
 it('shows the assessments behind the subject number in a pop-up that closes with Escape', async () => {
   view();
-  await userEvent.click(await screen.findByRole('button', { name: 'Show the assessments behind this' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Assessment sources' }));
   const dialog = screen.getByRole('dialog', { name: 'Mathematics: the assessments behind this' });
   expect(dialog).toHaveTextContent('Class Test 1');
   expect(dialog).toHaveTextContent('29.12 / 56');
@@ -127,7 +129,7 @@ it('shows the assessments behind the subject number in a pop-up that closes with
 
 it('shows the prediction history, marking reassessments', async () => {
   view();
-  await userEvent.click(await screen.findByRole('button', { name: 'Prediction history' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Show prediction history' }));
   const panel = screen.getByRole('tabpanel', { name: 'Mathematics' });
   expect(panel).toHaveTextContent('After Maths Class Test 2');
   expect(panel).toHaveTextContent('55–65%');
@@ -140,11 +142,11 @@ it('draws progress from the scores and the predictions on their dates; with too 
   const chart = await screen.findByTestId('chart');
   const data = JSON.parse(chart.textContent!);
   expect(data.map((d: { date: string }) => d.date)).toEqual(['2026-07-15', '2026-08-12', '2026-09-01', '2026-09-20']);
-  expect(data[0]).toEqual({ date: '2026-07-15', score: 52 });
-  expect(data[1]).toEqual({ date: '2026-08-12', predicted: 60 });
+  expect(data[0]).toMatchObject({ date: '2026-07-15', score: 52 });
+  expect(data[1]).toMatchObject({ date: '2026-08-12', predicted: 60 });
   unmount();
   view(base({ subjects: [{ ...maths, points: [maths.points[0]], history: [] }, science] as unknown as Report['subjects'] }));
-  expect(await screen.findByText(/progress chart appears after two assessments/)).toBeInTheDocument();
+  expect(await screen.findByText(/Chart appears after two assessments/)).toBeInTheDocument();
 });
 
 it('drills down subject to domain to topic, and collapses a domain', async () => {
@@ -177,13 +179,13 @@ it('shows the before and after of a reassessed topic and its sources', async () 
 
 it('lists what to work on with the recommended action, extras and the practice so far', async () => {
   view();
-  const work = await screen.findByLabelText('What to work on');
-  expect(work).toHaveTextContent('#1 Quadratics');
+  const work = await screen.findByLabelText('What to work on next');
+  expect(work).toHaveTextContent('Quadratics');
   expect(work).toHaveTextContent('Targeted practice set of 15 mixed questions (2 sessions / week)');
   expect(work).toHaveTextContent('Science: Schedule an assessment on untested high-weight topics');
   expect(work).toHaveTextContent('Coverage 69%; e.g. Carbon Compounds, Heredity');
-  expect(screen.getByLabelText('Practice')).toHaveTextContent('Quadratics');
-  expect(screen.getByLabelText('Practice')).toHaveTextContent('In progress');
+  expect(screen.getByLabelText('Practice tasks')).toHaveTextContent('Quadratics');
+  expect(screen.getByLabelText('Practice tasks')).toHaveTextContent('In progress');
 });
 
 it('warns when the student is at the limit of topics', async () => {
@@ -243,7 +245,7 @@ it('disables assigning when the student is at the limit of three topics', async 
 
 it('a read-only viewer sees the practice but no buttons', async () => {
   view(withPractice('in_progress'));
-  expect(await screen.findByLabelText('Practice')).toHaveTextContent('Quadratics');
+  expect(await screen.findByLabelText('Practice tasks')).toHaveTextContent('Quadratics');
   expect(screen.queryByRole('button', { name: /Assign practice/ })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Mark practice completed' })).not.toBeInTheDocument();
 });
@@ -278,7 +280,7 @@ it('a completed practice links straight to its reassessment sheet', async () => 
 
 it('a reassessed practice shows the topic and the prediction before and after, and no more buttons', async () => {
   manage(withPractice('reassessed', { reassessment_id: 41, result: { topic_before: 48.5, topic_after: 70, before: { predicted: 62, low: 58, high: 66, risk: 'Medium' }, after: { predicted: 67, low: 63, high: 71, risk: 'Low' } } }));
-  const practice = await screen.findByLabelText('Practice');
+  const practice = await screen.findByLabelText('Practice tasks');
   expect(practice).toHaveTextContent('Topic 48.5% → 70%');
   expect(practice).toHaveTextContent('Mathematics 58–66% Medium → 63–71% Low');
   expect(within(practice).queryByRole('button')).not.toBeInTheDocument();

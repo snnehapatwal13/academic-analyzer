@@ -28,8 +28,8 @@ const LOCKED_USERS = {
 };
 
 const JOBS = [
-  { job_id: 1, label: 'recompute: marks published', status: 'done', enqueued: '2026-10-22T09:00:00', finished: '2026-10-22T09:01:00' },
-  { job_id: 2, label: 'sync full', status: 'running', enqueued: '2026-10-22T10:00:00' },
+  { id: 1, name: 'recompute: marks published', status: 'done', queued_at: '2026-10-22T09:00:00', seconds: 60 },
+  { id: 2, name: 'sync full', status: 'running', queued_at: '2026-10-22T10:00:00', seconds: null },
 ];
 
 const ERP = { source: 'csv', usable: true, detail: 'CSV directory is configured' };

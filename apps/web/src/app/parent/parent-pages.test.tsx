@@ -76,7 +76,7 @@ function wrap(child: React.ReactNode) {
 it('parent layout shows the child switcher with both children', async () => {
   mockFetch();
   wrap(<p>page content</p>);
-  expect(await screen.findByRole('combobox', { name: 'Child' })).toBeInTheDocument();
+  expect(await screen.findByRole('combobox', { name: 'Select child' })).toBeInTheDocument();
   expect(screen.getByRole('option', { name: 'Asha Verma' })).toBeInTheDocument();
   expect(screen.getByRole('option', { name: 'Raj Verma' })).toBeInTheDocument();
 });
@@ -84,7 +84,7 @@ it('parent layout shows the child switcher with both children', async () => {
 it('parent layout shows a message when there are no children linked', async () => {
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(respond(200, me('parent', { children: [] })));
   wrap(<p>page content</p>);
-  expect(await screen.findByText(/No children linked/)).toBeInTheDocument();
+  expect(await screen.findByText(/No students linked/)).toBeInTheDocument();
 });
 
 // --------------------------------------------------------- Report

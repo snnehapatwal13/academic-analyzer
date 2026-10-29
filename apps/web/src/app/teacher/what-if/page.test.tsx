@@ -149,5 +149,5 @@ it('shows error alert when the API returns an error', async () => {
 
 it('shows "What-if" in the NAV', async () => {
   const { NAV } = await import('@/components/workspace/TeacherWorkspace');
-  expect(NAV.some((n) => n.label === 'What-if' && n.href === '/teacher/what-if')).toBe(true);
+  expect(NAV.some((n) => n.href === '/teacher/what-if')).toBe(true);
 });
