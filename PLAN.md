@@ -164,7 +164,7 @@ Shared shell: sidebar by role, class + section selector (teacher/admin), school 
 - [x] 1.6 `get_ctx` reads the token and re-checks the membership on every request (removing someone takes effect at once); roles teacher / admin / student / parent; parent sees linked children only; CSRF header required for cookie writes. The old header stub survives only behind `AUTH_ALLOW_HEADER_STUB=1` for the v1 prototype page
 - [x] 1.7 School switcher: `POST /auth/switch-school` + selector in the app header (shown when a user belongs to several schools)
 - [x] 1.8 Audit log: every state-changing request (who, what, status) plus every sign-in event; request bodies are never stored
-- [ ] 1.9 PostgreSQL row-level security on result tables. **Blocked on a Postgres instance** (needs Docker Desktop or a Homebrew Postgres); the school_id filters and tests already enforce isolation
+- [x] 1.9 PostgreSQL row-level security on the tables holding student data and results (score, performance/prediction records, recommendation, intervention, student_request, mark_draft, notification). Migration `0011`; `app/rls.py`; each request/job is bound to its school, an unbound session sees nothing; 8 tests (`tests/test_rls.py`, run by `make test-pg`) including a mutation check that they fail with the policy off. The school_id filters stay as the first lock
 - [x] 1.10 Next.js: `/login`, `/forgot-password`, `/reset-password/[token]`, `/invite/[token]`, role home pages with a guard, cookie middleware, silent refresh with retry in the API client, admin "Invite someone" form
 - Check (done): all four demo roles sign in through the Next.js proxy; teacher gets 403 on admin routes; student and parent are limited to their own records; signed-out visitors are redirected to /login. 129 API tests, 14 web tests.
 - Not yet done in M1: super-admin "choose a school" (arrives with school creation in M2), TOTP for admins (later), rate limiting by IP (M10)
@@ -197,7 +197,7 @@ Shared shell: sidebar by role, class + section selector (teacher/admin), school 
 - [x] 5.1 Port engines unchanged; adapt `evidence.py` loaders to new models (sections, marks_sheet state: only published marks count). Both score loaders now filter `Assessment.status == 'published'`; a test proves a draft zero changes nothing and counts once published. Sections need no engine change: engines work per student
 - [ ] 5.2 Pipeline on RQ: per-student jobs, per-school nightly full recompute, retry + dead-letter, job status API
 - [x] 5.3 Config versions drive recompute (same as v1); results append-only; replay by `as_of`. New read-only `GET /students/{id}/replay?as_of=&config_version=`; tests cover replay vs stored, earlier dates, old settings versions, nothing written, append-only recompute
-- [ ] 5.4 Golden tests re-run on PostgreSQL (Student A table, priorities, loop 72.4 → 76.4)
+- [x] 5.4 Golden tests re-run on PostgreSQL (Student A table, priorities, loop 72.4 → 76.4). `make test-pg` runs the whole API suite on PostgreSQL 16 with RLS on: 366 + RLS tests pass
 - [ ] 5.5 Performance: 1,000 students × 5 subjects recompute under 5 minutes on one worker; add indexes from EXPLAIN
 - Check: all golden tests green on Postgres; load test passes the SLA
 

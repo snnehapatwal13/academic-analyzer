@@ -53,9 +53,14 @@ def init_db(engine: Engine | None = None) -> Engine:
 
 
 @contextmanager
-def session_scope(engine: Engine | None = None) -> Iterator[Session]:
+def session_scope(engine: Engine | None = None, school_id: int | None = None, bypass: bool = False) -> Iterator[Session]:
+    """A unit of work. Give the school it works for (row-level security on PostgreSQL), or bypass=True for a tool that spans schools."""
+    from app import rls
+
     engine = engine or get_engine()
     session = sessionmaker(engine, expire_on_commit=False)()
+    if school_id is not None or bypass:
+        rls.bind(session, school_id, bypass)
     try:
         yield session
         session.commit()

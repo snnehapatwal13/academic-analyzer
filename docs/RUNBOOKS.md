@@ -22,6 +22,21 @@ All settings are environment variables on the API (`infra/.env` for Docker Compo
 
 Docker Compose also uses `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`.
 
+## PostgreSQL
+
+Use PostgreSQL 16 for anything real. Create a normal login role that owns the database, then migrate and seed:
+
+```bash
+createuser --pwprompt academic            # no --superuser; never grant BYPASSRLS
+createdb --owner=academic academic
+export DB_URL=postgresql+psycopg://academic:PASSWORD@localhost:5432/academic
+make migrate
+```
+
+**Row-level security** (migration `0011`) makes the database itself refuse another school's rows in score, performance_record, prediction_record, recommendation, intervention, student_request, mark_draft and notification. Each web request and each background job tells the database which school it is working for (`app.school_id`, per transaction). A connection that has not said gets no rows at all. `make seed` and `scripts/run_pipeline` are tools that span schools and opt out explicitly. Superusers and `BYPASSRLS` roles ignore RLS, so if your isolation seems missing, check `select rolsuper, rolbypassrls from pg_roles where rolname = current_user;`.
+
+Run the same tests on PostgreSQL with `make test-pg` (each test gets its own schema in the `academic_test` database).
+
 ## Start, stop, check
 
 ```bash
@@ -96,4 +111,4 @@ SQLite (local only): copy `apps/api/analytics.db` while the API is stopped. Prac
 - `AUTH_ALLOW_HEADER_STUB` is unset and `APP_ENV=production`.
 - `CORS_ORIGINS` lists only your web address.
 - Demo accounts (`*@demo.school`, `owner@demo.platform`) do not exist.
-- PostgreSQL row-level security (PLAN.md 1.9) is not yet in place; isolation between schools currently relies on application-level `school_id` filters.
+- The API connects to PostgreSQL as an **ordinary role** (not a superuser, no `BYPASSRLS`): row-level security is skipped for those. See *PostgreSQL* below.

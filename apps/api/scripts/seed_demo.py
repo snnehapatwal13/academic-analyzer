@@ -59,7 +59,7 @@ def main(reset: bool = False, n_students: int = 11) -> None:
         Base.metadata.drop_all(engine)
     init_db(engine)
     write_csvs(ERP_DIR, merge_rows(build_rows(n_random=n_students, grade=10), build_rows(n_random=8, grade=9)))
-    with session_scope(engine) as session:
+    with session_scope(engine, bypass=True) as session:      # one tool, several schools: no single school to bind to
         for grade in (9, 10):                      # a class is a grade in an academic year; sections are only a filter
             if session.scalar(select(Class).where(Class.school_id == SCHOOL_ID, Class.grade == grade)) is None:
                 clone_template_to_school(session, SCHOOL_ID, "CBSE", grade=grade, academic_year="2026-27", school_name="Demo School")

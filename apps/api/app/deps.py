@@ -17,6 +17,7 @@ from fastapi import Depends, Header, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
+from app import rls
 from app import security as sec
 from app.db import get_engine, init_db
 from app.models import Guardian, Membership, User
@@ -89,7 +90,7 @@ def current_user(request: Request, session: Session = Depends(get_session)) -> O
     return user if user is not None and user.status == "active" else None
 
 
-def get_ctx(request: Request, session: Session = Depends(get_session), x_school_id: Optional[int] = Header(None), x_role: Optional[str] = Header(None),
+def _get_ctx(request: Request, session: Session = Depends(get_session), x_school_id: Optional[int] = Header(None), x_role: Optional[str] = Header(None),
             x_user: Optional[str] = Header(None), x_student_id: Optional[int] = Header(None)) -> Ctx:
     token, from_cookie = _token_from(request)
     claims = sec.read_access_token(token) if token else None
@@ -129,6 +130,14 @@ def get_ctx(request: Request, session: Session = Depends(get_session), x_school_
         elif len(children) == 1:
             student_id = next(iter(children))
     return Ctx(school_id, ctx_role, user.name, student_id, user.user_id, user.email, children)
+
+
+def get_ctx(request: Request, session: Session = Depends(get_session), x_school_id: Optional[int] = Header(None), x_role: Optional[str] = Header(None),
+            x_user: Optional[str] = Header(None), x_student_id: Optional[int] = Header(None)) -> Ctx:
+    """Who is asking, and for which school. Also tells the database (row-level security on PostgreSQL) which school this request may see."""
+    ctx = _get_ctx(request, session, x_school_id, x_role, x_user, x_student_id)
+    rls.bind(session, ctx.school_id)
+    return ctx
 
 
 def _stub_ctx(x_school_id, x_role, x_user, x_student_id) -> Ctx:

@@ -72,7 +72,7 @@ def set_runner(r: Optional[JobRunner]) -> None:
 def recompute_job(school_id: int, student_ids: Optional[List[int]] = None) -> dict:
     from sqlalchemy import select as _sel
     from app.models import Student as _Student
-    with session_scope() as session:
+    with session_scope(school_id=school_id) as session:
         rep = run_school(session, school_id, student_ids)
         # after recompute, send in-app notifications for newly High-risk students
         try:

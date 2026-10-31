@@ -12,7 +12,7 @@ from app.services.pipeline import run_school
 
 def main(school_id: int = 1, student_ids=None) -> None:
     init_db()
-    with session_scope() as session:
+    with session_scope(school_id=school_id) as session:
         rep = run_school(session, school_id, student_ids)
     print("recomputed %d students in %.1fs (config v%d), errors %d" % (rep.students, rep.seconds, rep.config_version, len(rep.errors)))
     for e in rep.errors:

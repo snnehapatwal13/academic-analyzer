@@ -35,6 +35,7 @@ if _PG.startswith("postgresql"):
     def _create_engine(url, *a, **kw):
         return _pg_engine(**{k: v for k, v in kw.items() if k in ("poolclass",)}) if _is_memory(url) else _real_create_engine(url, *a, **kw)
 
+    os.environ["RLS_DEFAULT_BYPASS"] = "1"       # fixtures that insert through a plain session; request sessions are still bound to their school and enforced
     sqlalchemy.create_engine = _create_engine          # before any test module does `from sqlalchemy import create_engine`
     import sqlalchemy.engine as _sa_engine
     _sa_engine.create_engine = _create_engine
@@ -42,6 +43,18 @@ if _PG.startswith("postgresql"):
     _appdb.create_engine = _create_engine
     _real_make_engine = _appdb.make_engine
     _appdb.make_engine = lambda url=None: _pg_engine() if url and _is_memory(url) else _real_make_engine(url)
+
+    _real_init_db = _appdb.init_db
+
+    def _init_db_with_rls(engine=None):
+        engine = _real_init_db(engine)
+        if engine.dialect.name == "postgresql":      # the schema a test sees has the same row-level security as a migrated database
+            from app import rls
+            with engine.begin() as conn:
+                rls.enable_rls(conn)
+        return engine
+
+    _appdb.init_db = _init_db_with_rls
 
 
 def pytest_sessionfinish(session, exitstatus):

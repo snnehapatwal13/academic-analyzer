@@ -72,7 +72,7 @@ def sync(body: SyncIn = SyncIn(), ctx: Ctx = Depends(admin_only)):
         raise HTTPException(409, str(e))
 
     def work() -> dict:
-        with session_scope() as session:
+        with session_scope(school_id=sid) as session:
             res = sync_school(session, sid, source, refs)
             changed = sorted(res.changed_student_ids)
         out = dict(students_added=res.students_added, students_linked=res.students_linked, sections_added=res.sections_added,
