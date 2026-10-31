@@ -86,4 +86,8 @@ Risk distribution by class and the weakest topics across the school.
 
 ## 10. Notifications
 
-The bell in the header shows in-app notifications: marks published, student requests, and a high-risk early warning when a student's official overall prediction becomes High. There is no screen yet for deciding student requests; staff use `PATCH /student-requests/{id}` (see the [API reference](./API-REFERENCE.md)).
+The bell in the header shows in-app notifications: marks published, student requests, and a high-risk early warning when a student's official overall prediction becomes High.
+
+## 11. Student requests (`/admin/requests`)
+
+Parents ask for help with a topic or a short topic test. Admins see every request in the school; teachers see their own students'. **Approve** assigns the practice through the normal rules (at most three active topics per student); **Decline** needs a reason that the family can read.

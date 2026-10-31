@@ -2,7 +2,7 @@
  * Parent app: layout with child switcher, child's report (read-only),
  * plan, progress and the "send a request" page.
  */
-import { screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { me, renderWithClient, respond } from '@/test-utils';
 import ParentLayout from './layout';
@@ -124,7 +124,7 @@ it('parent request page shows the topic dropdown and send button', async () => {
   mockFetch();
   wrap(<ParentRequestPage />);
   expect(await screen.findByRole('heading', { name: /Send a request/ })).toBeInTheDocument();
-  expect(await screen.findByLabelText('Topic (optional)')).toBeInTheDocument();
+  expect(await screen.findByLabelText('Topic')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Send request' })).toBeInTheDocument();
 });
 
@@ -134,4 +134,19 @@ it('parent request page populates the topic dropdown from report priorities', as
   await screen.findByRole('heading', { name: /Send a request/ });
   // After the report loads, priority topics appear as options
   expect(await screen.findByText(/Quadratic Equations \(Mathematics\)/)).toBeInTheDocument();
+});
+
+it('parent request page sends a topic and a kind the API accepts', async () => {
+  const spy = mockFetch();
+  wrap(<ParentRequestPage />);
+  const send = await screen.findByRole('button', { name: 'Send request' });
+  expect(send).toBeDisabled(); // a topic is required
+  const topic = await screen.findByLabelText('Topic');
+  await screen.findByText(/Quadratic Equations \(Mathematics\)/);
+  fireEvent.change(topic, { target: { value: (topic as HTMLSelectElement).options[1].value } });
+  fireEvent.click(send);
+  await waitFor(() => expect(spy.mock.calls.some(([, i]) => i?.method === 'POST')).toBe(true));
+  const body = JSON.parse(String(spy.mock.calls.find(([, i]) => i?.method === 'POST')![1]!.body));
+  expect(typeof body.topic_id).toBe('number');
+  expect(body.kind).toBe('Help with this topic');
 });

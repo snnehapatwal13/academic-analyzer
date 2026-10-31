@@ -110,6 +110,7 @@ const SETUP_STEPS = [
 const MANAGE_LINKS = [
   { href: '/admin/invitations', label: 'Bulk-invite students & parents', desc: 'Upload a CSV to send login invitations to many people at once.' },
   { href: '/admin/settings', label: 'Prediction settings', desc: 'Set risk thresholds, pass marks, assessment type weights, and per-student targets.' },
+  { href: '/admin/requests', label: 'Student requests', desc: 'Approve or decline requests for help from students and parents.' },
   { href: '/admin/users', label: 'Users & access control', desc: 'Deactivate accounts, unlock locked users, or force a password reset.' },
   { href: '/admin/jobs', label: 'Background jobs & audit log', desc: 'Trigger a data sync or recompute, and see a full log of who changed what.' },
   { href: '/admin/analytics', label: 'School analytics', desc: 'Risk distribution by class and the weakest topics across the whole school.' },

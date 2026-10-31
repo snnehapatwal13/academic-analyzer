@@ -35,4 +35,4 @@ A parent with several children at the school sees a child selector. A parent can
 
 ## Requests (parents)
 
-Student accounts do not have a request page yet. Parents use **Send a request** to ask the school for something, for example a re-check. Your teachers and the school admin are notified, and the decision shows under previous requests.
+Student accounts do not have a request page yet. Parents use **Send a request**: choose a topic your child has been assessed on, then either **Help with this topic** or **A short topic test**, and add a message if you like. The teachers and school admin are notified. The decision, with the reason if it was declined, shows under previous requests.

@@ -51,7 +51,12 @@ Class performance summary, Subject performance, Risk distribution, Topic weaknes
 
 ## 9. Student requests
 
-Parents can send requests from their page, and teachers and admins are notified. There is no screen yet for approving or declining a request; staff decide it through the API (`PATCH /student-requests/{id}`), and the parent sees the outcome under previous requests. A screen for this is still to be built.
+Parents can ask for help with a topic or a short topic test, and you are notified. Open **Student requests** in the sidebar (`/teacher/requests`):
+
+- **Approve and assign practice** puts the topic into the student's practice loop through the usual rules (at most three active topics). It is refused if the topic is already being practised.
+- **Decline** needs a reason, which the family sees under previous requests.
+
+Decided requests are kept under a collapsed **Decided** list. Students can't send requests yet; only parents can.
 
 ## 10. Notifications
 

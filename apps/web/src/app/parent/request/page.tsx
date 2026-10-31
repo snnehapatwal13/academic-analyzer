@@ -24,11 +24,11 @@ export default function ParentRequestPage() {
   });
 
   const [topicId, setTopicId] = useState('');
-  const [kind, setKind] = useState('extra_practice');
+  const [kind, setKind] = useState('Help with this topic');
   const [message, setMessage] = useState('');
 
   const mut = useMutation({
-    mutationFn: () => api('POST', '/student-requests', { topic_id: topicId ? Number(topicId) : null, kind, message: message || null }),
+    mutationFn: () => api('POST', '/student-requests', { topic_id: Number(topicId), kind, message: message || null }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['student-requests', child?.id] });
       setMessage('');
@@ -53,18 +53,17 @@ export default function ParentRequestPage() {
         <h2 className="mb-4 text-sm font-semibold">New request</h2>
         <div className="space-y-3">
           <div>
-            <label htmlFor="req-topic" className="block text-xs font-semibold uppercase text-neutral-500 mb-1">Topic (optional)</label>
+            <label htmlFor="req-topic" className="block text-xs font-semibold uppercase text-neutral-500 mb-1">Topic</label>
             <select id="req-topic" className={inp} value={topicId} onChange={(e) => setTopicId(e.target.value)}>
-              <option value="">— No specific topic —</option>
+              <option value="">— Choose a topic —</option>
               {topics.map((t) => <option key={t.topic_id} value={t.topic_id}>{t.topic} ({t.subject})</option>)}
             </select>
           </div>
           <div>
             <label className="block text-xs font-semibold uppercase text-neutral-500 mb-1">Kind</label>
             <select aria-label="Request kind" className={inp} value={kind} onChange={(e) => setKind(e.target.value)}>
-              <option value="extra_practice">Extra practice</option>
-              <option value="clarification">Clarification / extra help</option>
-              <option value="reassessment">Reassessment</option>
+              <option value="Help with this topic">Help with this topic</option>
+              <option value="A short topic test">A short topic test</option>
             </select>
           </div>
           <div>
@@ -73,7 +72,7 @@ export default function ParentRequestPage() {
           </div>
           {mut.isError && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{(mut.error as Error).message}</p>}
           {mut.isSuccess && <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">Request sent. The teacher will be in touch.</p>}
-          <button disabled={mut.isPending} onClick={() => mut.mutate()} className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-700 disabled:opacity-40">
+          <button disabled={mut.isPending || !topicId} onClick={() => mut.mutate()} className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-700 disabled:opacity-40">
             {mut.isPending ? 'Sending…' : 'Send request'}
           </button>
         </div>
@@ -88,7 +87,7 @@ export default function ParentRequestPage() {
               <li key={r.id} className="rounded-xl border border-neutral-200 p-3">
                 <div className="flex items-start gap-3">
                   <div className="min-w-0 flex-1">
-                    <p className="font-medium">{r.topic ?? 'General'} · {r.kind.replace(/_/g, ' ')}</p>
+                    <p className="font-medium">{r.topic ?? 'General'} · {r.kind}</p>
                     {r.message && <p className="mt-0.5 text-neutral-600">{r.message}</p>}
                     {r.reason && <p className="mt-0.5 text-xs text-neutral-500">Response: {r.reason}</p>}
                   </div>

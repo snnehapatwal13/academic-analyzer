@@ -11,6 +11,7 @@ export const NAV: { href: string; label: string; hint?: string }[] = [
   { href: '/teacher/risk-queue', label: 'At-risk students', hint: 'Students flagged as medium or high risk' },
   { href: '/teacher/heatmap', label: 'Topic heatmap', hint: 'See which topics the class struggles with most' },
   { href: '/teacher/interventions', label: 'Practice tasks', hint: 'Assign and track practice for individual students' },
+  { href: '/teacher/requests', label: 'Student requests', hint: 'Approve or decline requests for help from students and parents' },
   { href: '/teacher/reports', label: 'Reports', hint: 'Download class performance reports' },
   { href: '/teacher/what-if', label: 'Grade simulator', hint: 'Explore how mark changes affect predicted grades' },
   { href: '/teacher/assessments', label: 'Assessments', hint: 'Create assessments and enter marks' },
