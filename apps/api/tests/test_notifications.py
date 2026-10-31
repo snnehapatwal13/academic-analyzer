@@ -76,10 +76,10 @@ def test_list_notifications_empty(env):
 def test_list_notifications_returns_own_only(env):
     with env() as s:
         teacher = s.execute(
-            sqlalchemy.text("SELECT u.user_id FROM user u JOIN membership m ON u.user_id=m.user_id WHERE u.email='teacher@g.test'")
+            sqlalchemy.text("SELECT u.user_id FROM \"user\" u JOIN membership m ON u.user_id=m.user_id WHERE u.email='teacher@g.test'")
         ).first()
         admin = s.execute(
-            sqlalchemy.text("SELECT u.user_id FROM user u JOIN membership m ON u.user_id=m.user_id WHERE u.email='admin@g.test'")
+            sqlalchemy.text("SELECT u.user_id FROM \"user\" u JOIN membership m ON u.user_id=m.user_id WHERE u.email='admin@g.test'")
         ).first()
     _seed_notif(env, teacher[0], 2)
     _seed_notif(env, admin[0], 1)
@@ -95,7 +95,7 @@ def test_list_notifications_returns_own_only(env):
 def test_list_unread_only_filter(env):
     with env() as s:
         uid = s.execute(
-            sqlalchemy.text("SELECT u.user_id FROM user u WHERE u.email='teacher@g.test'")
+            sqlalchemy.text("SELECT u.user_id FROM \"user\" u WHERE u.email='teacher@g.test'")
         ).scalar()
     _seed_notif(env, uid, 2, read=False)
     _seed_notif(env, uid, 1, read=True)
@@ -109,7 +109,7 @@ def test_list_unread_only_filter(env):
 # ------------------------------------------------------------------ mark read
 def test_mark_single_read(env):
     with env() as s:
-        uid = s.execute(sqlalchemy.text("SELECT user_id FROM user WHERE email='teacher@g.test'")).scalar()
+        uid = s.execute(sqlalchemy.text("SELECT user_id FROM \"user\" WHERE email='teacher@g.test'")).scalar()
     _seed_notif(env, uid, 1)
 
     c = _client("teacher@g.test")
@@ -125,7 +125,7 @@ def test_mark_single_read(env):
 
 def test_mark_other_users_notification_forbidden(env):
     with env() as s:
-        admin_id = s.execute(sqlalchemy.text("SELECT user_id FROM user WHERE email='admin@g.test'")).scalar()
+        admin_id = s.execute(sqlalchemy.text("SELECT user_id FROM \"user\" WHERE email='admin@g.test'")).scalar()
     _seed_notif(env, admin_id, 1)
 
     # teacher tries to mark admin's notification
@@ -140,7 +140,7 @@ def test_mark_other_users_notification_forbidden(env):
 # ------------------------------------------------------------------ mark all read
 def test_mark_all_read(env):
     with env() as s:
-        uid = s.execute(sqlalchemy.text("SELECT user_id FROM user WHERE email='teacher@g.test'")).scalar()
+        uid = s.execute(sqlalchemy.text("SELECT user_id FROM \"user\" WHERE email='teacher@g.test'")).scalar()
     _seed_notif(env, uid, 5)
 
     c = _client("teacher@g.test")
@@ -155,7 +155,7 @@ def test_mark_all_read(env):
 # ------------------------------------------------------------------ pagination
 def test_pagination(env):
     with env() as s:
-        uid = s.execute(sqlalchemy.text("SELECT user_id FROM user WHERE email='teacher@g.test'")).scalar()
+        uid = s.execute(sqlalchemy.text("SELECT user_id FROM \"user\" WHERE email='teacher@g.test'")).scalar()
     _seed_notif(env, uid, 15)
 
     c = _client("teacher@g.test")

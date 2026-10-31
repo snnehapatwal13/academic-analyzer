@@ -36,6 +36,8 @@ def env(monkeypatch):
         s.add(a)
         s.flush()
         s.add(Membership(school_id=1, user_id=a.user_id, role="school_admin"))
+        if s.get_bind().dialect.name == "postgresql":      # an explicit id leaves the id counter behind; real schools never get one
+            s.execute(sqlalchemy.text("select setval(pg_get_serial_sequence('school', 'school_id'), (select max(school_id) from school))"))
         s.commit()
     yield TestClient(app), Session
 

@@ -6,7 +6,9 @@ API_PORT ?= 8000
 WEB_PORT ?= 3000
 COMPOSE := docker compose -f infra/docker-compose.yml --env-file infra/.env
 
-.PHONY: setup seed test api web web-install web-test lint up down logs migrate revision clean docs-api
+PG_TEST_URL ?= postgresql+psycopg://academic:academic-dev@localhost:5432/academic_test
+
+.PHONY: setup seed test test-pg api web web-install web-test lint up down logs migrate revision clean docs-api
 
 setup:                      ## python venv + API dependencies
 	$(PYTHON) -m venv $(VENV)
@@ -18,6 +20,9 @@ seed:                       ## demo data (SQLite unless DB_URL is set)
 
 test:                       ## API tests
 	cd apps/api && $(PY) -m pytest -q
+
+test-pg:                    ## the same API tests on PostgreSQL (each test gets its own schema); see docs/RUNBOOKS.md
+	cd apps/api && TEST_DB_URL=$(PG_TEST_URL) $(PY) -m pytest -q
 
 api:                        ## API with reload on :8000 (legacy UI also served at /)
 	cd apps/api && AUTH_ALLOW_HEADER_STUB=1 $(PY) -m uvicorn app.main:app --reload --port $(API_PORT)   # the stub only keeps the v1 prototype page working; the new app uses real logins
