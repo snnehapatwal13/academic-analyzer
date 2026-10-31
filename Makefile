@@ -6,7 +6,7 @@ API_PORT ?= 8000
 WEB_PORT ?= 3000
 COMPOSE := docker compose -f infra/docker-compose.yml --env-file infra/.env
 
-.PHONY: setup seed test api web web-install web-test lint up down logs migrate revision clean
+.PHONY: setup seed test api web web-install web-test lint up down logs migrate revision clean docs-api
 
 setup:                      ## python venv + API dependencies
 	$(PYTHON) -m venv $(VENV)
@@ -21,6 +21,9 @@ test:                       ## API tests
 
 api:                        ## API with reload on :8000 (legacy UI also served at /)
 	cd apps/api && AUTH_ALLOW_HEADER_STUB=1 $(PY) -m uvicorn app.main:app --reload --port $(API_PORT)   # the stub only keeps the v1 prototype page working; the new app uses real logins
+
+docs-api:                    ## regenerate docs/API-REFERENCE.md and docs/api/openapi.json
+	cd apps/api && $(PY) -m scripts.export_openapi
 
 web-install:
 	cd apps/web && npm install

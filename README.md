@@ -87,9 +87,16 @@ npm run build
 apps/api/       FastAPI application, analytics engines, migrations, scripts, and tests
 apps/web/       Next.js application, authentication UI, API client, and web tests
 infra/          Docker Compose stack and environment template
-docs/           Archived prototype plan and supporting documentation
+docs/           User guides, API reference, runbooks, upgrade notes, changelog, archived prototype plan
 PLAN.md         Product architecture and milestone tracker
 Makefile        Common setup, run, test, lint, and migration commands
 ```
+
+## Documentation
+
+- [Admin guide](./docs/ADMIN-GUIDE.md), [Teacher guide](./docs/TEACHER-GUIDE.md), [Student and parent guide](./docs/STUDENT-PARENT-GUIDE.md)
+- [API reference](./docs/API-REFERENCE.md) (regenerate with `make docs-api`)
+- [Runbooks](./docs/RUNBOOKS.md), [Upgrade notes](./docs/UPGRADE-NOTES.md), [ERP connection](./docs/ERP-ADAPTER.md)
+- [Changelog](./docs/CHANGELOG.md)
 
 For implementation status, deferred work, and acceptance checks, see [PLAN.md](./PLAN.md). The prototype plan is archived at [docs/PLAN-v1-prototype.md](./docs/PLAN-v1-prototype.md).

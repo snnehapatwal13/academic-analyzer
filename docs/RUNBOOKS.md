@@ -1,0 +1,99 @@
+# Runbooks
+
+Operational procedures for whoever runs an Academic Analyzer installation. Items marked **untested** are written from the design and have not been run on a real deployment: the Docker Compose stack and PostgreSQL have not been exercised yet (see [PLAN.md](../PLAN.md) M10 and M11).
+
+## Configuration reference
+
+All settings are environment variables on the API (`infra/.env` for Docker Compose; never commit it).
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `DB_URL` | `sqlite:///analytics.db` | Database. Use `postgresql+psycopg://user:pass@host:5432/db` in production. |
+| `JWT_SECRET` | insecure dev value | Signs session tokens. If unset the API logs a warning and uses a built-in development secret, so **always set it** outside local development, to a long random string. |
+| `COOKIE_SECURE` | `0` | Set to `1` when served over HTTPS so cookies are sent only over TLS. |
+| `CORS_ORIGINS` | `http://localhost:3000` | Comma-separated allowed browser origins. |
+| `WEB_URL` | `http://localhost:3000` | Public address used in the links inside emails. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | port `1025` | Outgoing mail. Without `SMTP_HOST`, emails are written to the API log. |
+| `MAIL_FROM` | `Academic Intelligence <no-reply@academic.local>` | From address. |
+| `ERP_SOURCE` | `csv` | `csv`, `mysql` or `none`. See [ERP-ADAPTER.md](./ERP-ADAPTER.md). |
+| `ERP_DIR`, `ERP_SQL_DIR`, `MYSQL_*` | | ERP source settings. |
+| `APP_ENV` | | `production` stops demo accounts being created. |
+| `AUTH_ALLOW_HEADER_STUB` | off | Legacy prototype login. **Never set in a deployed environment.** |
+
+Docker Compose also uses `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`.
+
+## Start, stop, check
+
+```bash
+make up        # whole stack in Docker (postgres, redis, mailpit, api, web)  — untested
+make logs
+make down
+```
+
+Without Docker: `make setup && make seed && make api` and, in another terminal, `make web-install && make web`.
+
+**Health:** `GET /api/v1/health` returns `{status, db, jobs:{queued, running}}`. `status` is `degraded` when the database is unreachable. Through the web app: `GET :3000/api/health`.
+
+## Symptom: login shows "Request failed (500)"
+
+The web app is up but the API is not reachable. Check that the API is running on port 8000 (`curl localhost:8000/api/v1/health`) and start it with `make api` or `make up`.
+
+## Symptom: someone cannot log in
+
+1. Five wrong passwords lock an account for 15 minutes. An admin can unlock it under **Users and access**.
+2. Repeated login or forgot-password attempts from one address return 429 with `Retry-After: 60`; wait a minute.
+3. The user may be deactivated. Admin: **Users and access**, Activate.
+4. Lost password: the user uses **Forgot password**, or an admin uses **Force reset** and shares the link.
+
+## Symptom: invitation or reset email never arrives
+
+- With no `SMTP_HOST` set, nothing is sent; the link is in the API log. Search for the person's email.
+- With SMTP set, check `SMTP_*` and `MAIL_FROM`, and that `WEB_URL` is the public address (otherwise the links point at localhost).
+- Locally, Mailpit shows every message at http://localhost:8025.
+- Fallback: an admin can use **Force reset** to get a link to hand over directly.
+
+## Symptom: marks published but predictions did not change
+
+1. Open **Jobs, sync and audit**. Look for a recompute job for the school; `failed` shows the error.
+2. Confirm the sheet was published, not only saved as a draft. Drafts count for nothing.
+3. Confirm each subject's topic weights total exactly 100%.
+4. Trigger a recompute from the same page.
+
+## ERP sync
+
+Run from **Jobs, sync and audit**, or `POST /api/v1/sync`. It is read-only and recomputes only the students whose marks changed. If it says no ERP is connected, check `ERP_SOURCE`. Matching rules and troubleshooting are in [ERP-ADAPTER.md](./ERP-ADAPTER.md).
+
+## Creating a school (platform owner)
+
+Sign in as the platform owner and use `/platform`: name the school, choose a board template (copies the standard subjects and topics), and give the first admin's email. The admin receives an invitation.
+
+## Database migrations
+
+```bash
+make migrate                       # apply all pending migrations
+make revision m="describe change"  # create a new one after changing models
+```
+
+A test fails if the models and migrations disagree, so run `make test` before committing a model change. Back up before migrating a production database.
+
+## Backups and restore — untested
+
+Not automated yet (PLAN.md task 10.2). Until it is:
+
+```bash
+# back up (PostgreSQL)
+pg_dump --format=custom --file=academic-$(date +%F).dump "$DATABASE_URL"
+# restore into an empty database
+pg_restore --clean --if-exists --dbname="$DATABASE_URL" academic-YYYY-MM-DD.dump
+```
+
+SQLite (local only): copy `apps/api/analytics.db` while the API is stopped. Practise a restore into a spare database before relying on it, and keep copies off the server.
+
+## Security checklist before going live
+
+- `JWT_SECRET` and database passwords are long, random and not the example values.
+- `COOKIE_SECURE=1` and the site is served over HTTPS.
+- `AUTH_ALLOW_HEADER_STUB` is unset and `APP_ENV=production`.
+- `CORS_ORIGINS` lists only your web address.
+- Demo accounts (`*@demo.school`, `owner@demo.platform`) do not exist.
+- PostgreSQL row-level security (PLAN.md 1.9) is not yet in place; isolation between schools currently relies on application-level `school_id` filters.
