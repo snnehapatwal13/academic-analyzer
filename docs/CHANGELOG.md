@@ -274,6 +274,17 @@ Test counts are the totals reported at the time of each commit.
 
 ---
 
+## 2026-10-31 — PostgreSQL, row-level security, Redis jobs, performance (PLAN 1.9, 5.2, 5.4, 5.5)
+
+Installed PostgreSQL 16 and Redis with Homebrew (running as login services). Docker is not installed; see the next entries.
+
+- **Tests on PostgreSQL (5.4):** `make test-pg` runs the whole API suite on PostgreSQL, each test in its own schema (`tests/conftest.py`, `TEST_DB_URL`). All 10 migrations apply cleanly. After two test-only fixes the suite passes on both databases.
+- **Row-level security (1.9):** migration `0011`, `app/rls.py`. Eight student-data tables only show a request or job its own school; an unbound connection sees nothing. 8 tests (PostgreSQL only) that fail with the policy switched off.
+- **Jobs on Redis + RQ (5.2):** `RqJobRunner` (chosen by `REDIS_URL`), `python -m app.worker`, `python -m app.scheduler` (nightly), retry on a 10 s / 60 s / 5 min back-off, failed list and `POST /jobs/{id}/retry`, `/health` job counts. Jobs are now importable functions (`recompute_job`, `sync_job`, `nightly_job`) instead of closures. 9 tests on a real Redis; verified live with separate API and worker processes. Compose gains `worker` and `scheduler`.
+- **Performance (5.5):** 1,000 students × 5 subjects recomputes in 139.6 s (target 300 s). No index added: EXPLAIN shows the existing ones already serve every hot query. `scripts/load_test.py`.
+
+---
+
 ## 2026-10-31 — 10.4 accessibility finished, 5.1 and 5.3 closed
 
 ### Accessibility (PLAN 10.4)

@@ -54,6 +54,10 @@ python -m app.scheduler     # queues the nightly full recompute of every school 
 - If Redis is unreachable `/health` says `degraded` and queuing a job fails; the rest of the app keeps working.
 - To inspect or empty the queue: `rq info --url $REDIS_URL`, `rq empty analytics --url $REDIS_URL`.
 
+## Capacity
+
+Measured on a laptop with PostgreSQL 16 (`python -m scripts.load_test --students 1000 --subjects 5`, a throwaway database): a full recompute of 1,000 students across 5 subjects (160,000 marks) takes about 140 s on one worker, roughly 0.14 s per student. It is CPU-bound in the analytics, not in the database, so more schools run in parallel by starting more workers. The nightly run recomputes each school as one job.
+
 ## Start, stop, check
 
 ```bash

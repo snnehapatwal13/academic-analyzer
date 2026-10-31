@@ -1,5 +1,5 @@
 # Local and single-server stack. Copy infra/.env.example to infra/.env first.
-# The RQ worker service arrives with M5 (recompute jobs); until then the API runs recompute jobs in-process.
+# worker and scheduler run the background jobs from Redis (see docs/RUNBOOKS.md).
 services:
   postgres:
     image: postgres:16
