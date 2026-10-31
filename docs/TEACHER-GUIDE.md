@@ -51,12 +51,12 @@ Class performance summary, Subject performance, Risk distribution, Topic weaknes
 
 ## 9. Student requests
 
-Parents can ask for help with a topic or a short topic test, and you are notified. Open **Student requests** in the sidebar (`/teacher/requests`):
+Students and parents can ask for help with a topic or a short topic test, and you are notified. Open **Student requests** in the sidebar (`/teacher/requests`):
 
 - **Approve and assign practice** puts the topic into the student's practice loop through the usual rules (at most three active topics). It is refused if the topic is already being practised.
 - **Decline** needs a reason, which the family sees under previous requests.
 
-Decided requests are kept under a collapsed **Decided** list. Students can't send requests yet; only parents can.
+Decided requests are kept under a collapsed **Decided** list.
 
 ## 10. Notifications
 

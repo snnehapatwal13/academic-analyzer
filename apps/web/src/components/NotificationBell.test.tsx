@@ -12,7 +12,7 @@ const notifList = (unread = 2, items: object[] = [
 ]) => ({ total: items.length, unread, items });
 
 function mockApi(list = notifList()) {
-  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
     const url = String(input);
     if (url.includes('/notifications/read-all')) return respond(200, { updated: list.unread });
     if (url.match(/\/notifications\/\d+\/read/)) return respond(200, { ok: true });

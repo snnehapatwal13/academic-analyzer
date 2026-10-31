@@ -274,6 +274,14 @@ Test counts are the totals reported at the time of each commit.
 
 ---
 
+## 2026-10-31 — Student request page, lint clean
+
+- **New:** students can now ask for help at `/student/request` (sidebar: Ask for help). The form is shared with the parent page (`components/RequestForm.tsx`).
+- **Fixed:** the 2 lint errors in `StudentReport.tsx` and the lint warning in `NotificationBell.test.tsx`; `npm run lint` is clean. 197 web tests pass.
+- Guides updated; no known request gaps remain.
+
+---
+
 ## 2026-10-31 — Student requests inbox
 
 - **New:** staff can approve or decline student/parent requests. Teachers use `/teacher/requests` (new sidebar item); admins use `/admin/requests` (linked from the admin home). Approving assigns practice through the normal loop; declining needs a reason the family sees.

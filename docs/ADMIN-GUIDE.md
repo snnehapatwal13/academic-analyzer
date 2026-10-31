@@ -90,4 +90,4 @@ The bell in the header shows in-app notifications: marks published, student requ
 
 ## 11. Student requests (`/admin/requests`)
 
-Parents ask for help with a topic or a short topic test. Admins see every request in the school; teachers see their own students'. **Approve** assigns the practice through the normal rules (at most three active topics per student); **Decline** needs a reason that the family can read.
+Students and parents ask for help with a topic or a short topic test. Admins see every request in the school; teachers see their own students'. **Approve** assigns the practice through the normal rules (at most three active topics per student); **Decline** needs a reason that the family can read.

@@ -11,6 +11,8 @@ import StudentPlanPage from './plan/page';
 import StudentProgressPage from './progress/page';
 import StudentWhatIfPage from './what-if/page';
 import StudentHelpPage from './help/page';
+import StudentRequestPage from './request/page';
+import { waitFor } from '@testing-library/react';
 
 vi.mock('recharts', () => ({
   ResponsiveContainer: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
@@ -65,10 +67,11 @@ const WHAT_IF = {
 };
 
 function mockFetch(extra: Record<string, unknown> = {}) {
-  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     const url = String(input);
     if (url.endsWith('/auth/me')) return respond(200, STUDENT_ME);
     if (url.includes('/report')) return respond(200, REPORT);
+    if (url.includes('/student-requests')) return respond(init?.method === 'POST' ? 201 : 200, init?.method === 'POST' ? { id: 1, status: 'pending' } : []);
     if (url.includes('/what-if')) return 'whatif' in extra ? (extra.whatif as Response) : respond(200, WHAT_IF);
     return respond(200, {});
   });
@@ -159,4 +162,19 @@ it('help page shows glossary terms', () => {
   expect(screen.getByRole('heading', { name: 'Help' })).toBeInTheDocument();
   expect(screen.getByText('Predicted range')).toBeInTheDocument();
   expect(screen.getByText(/Risk: High, Medium, Low/)).toBeInTheDocument();
+});
+
+// --------------------------------------------------------- Ask for help
+it('student can ask for help on a topic', async () => {
+  const spy = mockFetch();
+  renderWithClient(<StudentRequestPage />);
+  const send = await screen.findByRole('button', { name: 'Send request' });
+  expect(send).toBeDisabled();
+  const topic = await screen.findByLabelText('Topic');
+  await screen.findByText(/Quadratic Equations \(Mathematics\)/);
+  fireEvent.change(topic, { target: { value: '101' } });
+  fireEvent.click(send);
+  await waitFor(() => expect(spy.mock.calls.some(([, i]) => i?.method === 'POST')).toBe(true));
+  const body = JSON.parse(String(spy.mock.calls.find(([, i]) => i?.method === 'POST')![1]!.body));
+  expect(body).toEqual({ topic_id: 101, kind: 'Help with this topic', message: null });
 });

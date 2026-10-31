@@ -10,7 +10,7 @@ const NAV = [
   { href: '/parent', label: 'Report', hint: "Your child's current scores, risk level and priority topics" },
   { href: '/parent/plan', label: 'Study plan', hint: 'Topics the school recommends your child practises' },
   { href: '/parent/progress', label: 'Progress', hint: 'How scores have changed over time' },
-  { href: '/parent/request', label: 'Request support', hint: 'Ask the school to assign extra practice or a reassessment for a topic' },
+  { href: '/parent/request', label: 'Request support', hint: 'Ask for help with a topic or a short topic test' },
 ];
 
 function ParentSidebar() {

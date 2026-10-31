@@ -30,7 +30,7 @@ const Badge = ({ text, style }: { text: string; style?: string }) => (
 function SubjectSources({ subject, onClose }: { subject: SubjectReport; onClose: () => void }) {
   return (
     <Modal title={`${subject.name}: the assessments behind this`} onClose={onClose}>
-      <p className="text-sm text-neutral-600">Every number for this subject comes from these assessments. "Recent" marks the ones that count toward the recent average.</p>
+      <p className="text-sm text-neutral-600">Every number for this subject comes from these assessments. &quot;Recent&quot; marks the ones that count toward the recent average.</p>
       <div className="mt-3 overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="text-xs uppercase text-neutral-500">

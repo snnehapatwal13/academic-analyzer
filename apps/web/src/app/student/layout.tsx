@@ -8,6 +8,7 @@ const NAV = [
   { href: '/student', label: 'My report', hint: 'Your scores, risk level, and priority topics' },
   { href: '/student/plan', label: 'What to study', hint: 'Recommended topics to practise' },
   { href: '/student/progress', label: 'My progress', hint: 'How your scores have changed over time' },
+  { href: '/student/request', label: 'Ask for help', hint: 'Ask your teacher for help with a topic or a short topic test' },
   { href: '/student/what-if', label: 'Grade simulator', hint: 'See how improving a topic could change your predicted grade' },
   { href: '/student/help', label: '? Help', hint: 'Explanations of terms and how the system works' },
 ];
