@@ -274,6 +274,13 @@ Test counts are the totals reported at the time of each commit.
 
 ---
 
+## 2026-10-31 — i18n scaffold
+
+- New `apps/web/src/lib/i18n` (`t(key)`, `setLocale`, English catalogue in `en.ts`, fallback to English). The teacher, student and parent sidebar labels and hints now come from it. Other strings are still inline; PLAN 10.4 stays open for those and for a contrast check.
+- 200 web tests pass; typecheck and lint clean.
+
+---
+
 ## 2026-10-31 — Student request page, lint clean
 
 - **New:** students can now ask for help at `/student/request` (sidebar: Ask for help). The form is shared with the parent page (`components/RequestForm.tsx`).

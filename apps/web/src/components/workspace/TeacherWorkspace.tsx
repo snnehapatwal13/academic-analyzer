@@ -3,18 +3,19 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { t } from '@/lib/i18n';
 import { HELP } from './helpContent';
 import { useWorkspace } from './WorkspaceProvider';
 
 export const NAV: { href: string; label: string; hint?: string }[] = [
-  { href: '/teacher', label: 'Dashboard' },
-  { href: '/teacher/risk-queue', label: 'At-risk students', hint: 'Students flagged as medium or high risk' },
-  { href: '/teacher/heatmap', label: 'Topic heatmap', hint: 'See which topics the class struggles with most' },
-  { href: '/teacher/interventions', label: 'Practice tasks', hint: 'Assign and track practice for individual students' },
-  { href: '/teacher/requests', label: 'Student requests', hint: 'Approve or decline requests for help from students and parents' },
-  { href: '/teacher/reports', label: 'Reports', hint: 'Download class performance reports' },
-  { href: '/teacher/what-if', label: 'Grade simulator', hint: 'Explore how mark changes affect predicted grades' },
-  { href: '/teacher/assessments', label: 'Assessments', hint: 'Create assessments and enter marks' },
+  { href: '/teacher', label: t('nav.teacher.dashboard') },
+  { href: '/teacher/risk-queue', label: t('nav.teacher.riskQueue'), hint: t('nav.teacher.riskQueue.hint') },
+  { href: '/teacher/heatmap', label: t('nav.teacher.heatmap'), hint: t('nav.teacher.heatmap.hint') },
+  { href: '/teacher/interventions', label: t('nav.teacher.practice'), hint: t('nav.teacher.practice.hint') },
+  { href: '/teacher/requests', label: t('nav.teacher.requests'), hint: t('nav.teacher.requests.hint') },
+  { href: '/teacher/reports', label: t('nav.teacher.reports'), hint: t('nav.teacher.reports.hint') },
+  { href: '/teacher/what-if', label: t('nav.teacher.whatIf'), hint: t('nav.teacher.whatIf.hint') },
+  { href: '/teacher/assessments', label: t('nav.teacher.assessments'), hint: t('nav.teacher.assessments.hint') },
 ];
 
 const select = 'w-full rounded-lg border border-neutral-300 bg-white px-2 py-1.5 text-sm';

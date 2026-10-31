@@ -1,0 +1,42 @@
+/** Every user-facing string that is moved out of a component lives here, keyed by where it is used. English is the source language. */
+export const en = {
+  'nav.teacher.dashboard': 'Dashboard',
+  'nav.teacher.riskQueue': 'At-risk students',
+  'nav.teacher.riskQueue.hint': 'Students flagged as medium or high risk',
+  'nav.teacher.heatmap': 'Topic heatmap',
+  'nav.teacher.heatmap.hint': 'See which topics the class struggles with most',
+  'nav.teacher.practice': 'Practice tasks',
+  'nav.teacher.practice.hint': 'Assign and track practice for individual students',
+  'nav.teacher.requests': 'Student requests',
+  'nav.teacher.requests.hint': 'Approve or decline requests for help from students and parents',
+  'nav.teacher.reports': 'Reports',
+  'nav.teacher.reports.hint': 'Download class performance reports',
+  'nav.teacher.whatIf': 'Grade simulator',
+  'nav.teacher.whatIf.hint': 'Explore how mark changes affect predicted grades',
+  'nav.teacher.assessments': 'Assessments',
+  'nav.teacher.assessments.hint': 'Create assessments and enter marks',
+
+  'nav.student.report': 'My report',
+  'nav.student.report.hint': 'Your scores, risk level, and priority topics',
+  'nav.student.plan': 'What to study',
+  'nav.student.plan.hint': 'Recommended topics to practise',
+  'nav.student.progress': 'My progress',
+  'nav.student.progress.hint': 'How your scores have changed over time',
+  'nav.student.request': 'Ask for help',
+  'nav.student.request.hint': 'Ask your teacher for help with a topic or a short topic test',
+  'nav.student.whatIf': 'Grade simulator',
+  'nav.student.whatIf.hint': 'See how improving a topic could change your predicted grade',
+  'nav.student.help': '? Help',
+  'nav.student.help.hint': 'Explanations of terms and how the system works',
+
+  'nav.parent.report': 'Report',
+  'nav.parent.report.hint': "Your child's current scores, risk level and priority topics",
+  'nav.parent.plan': 'Study plan',
+  'nav.parent.plan.hint': 'Topics the school recommends your child practises',
+  'nav.parent.progress': 'Progress',
+  'nav.parent.progress.hint': 'How scores have changed over time',
+  'nav.parent.request': 'Request support',
+  'nav.parent.request.hint': 'Ask for help with a topic or a short topic test',
+} as const;
+
+export type MessageKey = keyof typeof en;

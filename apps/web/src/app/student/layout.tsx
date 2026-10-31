@@ -2,15 +2,16 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { t } from '@/lib/i18n';
 import RoleShell from '@/components/RoleShell';
 
 const NAV = [
-  { href: '/student', label: 'My report', hint: 'Your scores, risk level, and priority topics' },
-  { href: '/student/plan', label: 'What to study', hint: 'Recommended topics to practise' },
-  { href: '/student/progress', label: 'My progress', hint: 'How your scores have changed over time' },
-  { href: '/student/request', label: 'Ask for help', hint: 'Ask your teacher for help with a topic or a short topic test' },
-  { href: '/student/what-if', label: 'Grade simulator', hint: 'See how improving a topic could change your predicted grade' },
-  { href: '/student/help', label: '? Help', hint: 'Explanations of terms and how the system works' },
+  { href: '/student', label: t('nav.student.report'), hint: t('nav.student.report.hint') },
+  { href: '/student/plan', label: t('nav.student.plan'), hint: t('nav.student.plan.hint') },
+  { href: '/student/progress', label: t('nav.student.progress'), hint: t('nav.student.progress.hint') },
+  { href: '/student/request', label: t('nav.student.request'), hint: t('nav.student.request.hint') },
+  { href: '/student/what-if', label: t('nav.student.whatIf'), hint: t('nav.student.whatIf.hint') },
+  { href: '/student/help', label: t('nav.student.help'), hint: t('nav.student.help.hint') },
 ];
 
 function StudentNav() {

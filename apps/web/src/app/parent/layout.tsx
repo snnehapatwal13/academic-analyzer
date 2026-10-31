@@ -3,14 +3,15 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ChildProvider, useChild } from '@/components/parent/ChildContext';
+import { t } from '@/lib/i18n';
 import RoleShell from '@/components/RoleShell';
 
 const sel = 'rounded-lg border border-neutral-300 bg-white px-2 py-1.5 text-sm';
 const NAV = [
-  { href: '/parent', label: 'Report', hint: "Your child's current scores, risk level and priority topics" },
-  { href: '/parent/plan', label: 'Study plan', hint: 'Topics the school recommends your child practises' },
-  { href: '/parent/progress', label: 'Progress', hint: 'How scores have changed over time' },
-  { href: '/parent/request', label: 'Request support', hint: 'Ask for help with a topic or a short topic test' },
+  { href: '/parent', label: t('nav.parent.report'), hint: t('nav.parent.report.hint') },
+  { href: '/parent/plan', label: t('nav.parent.plan'), hint: t('nav.parent.plan.hint') },
+  { href: '/parent/progress', label: t('nav.parent.progress'), hint: t('nav.parent.progress.hint') },
+  { href: '/parent/request', label: t('nav.parent.request'), hint: t('nav.parent.request.hint') },
 ];
 
 function ParentSidebar() {

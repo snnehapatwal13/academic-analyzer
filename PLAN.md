@@ -234,7 +234,7 @@ Shared shell: sidebar by role, class + section selector (teacher/admin), school 
 - [x] 10.1 Security: rate limiting on auth routes, CSRF on cookie auth, CORS allowlist, security headers, dependency audit, secrets only via env
 - [ ] 10.2 Backups: nightly `pg_dump` to object storage, restore runbook tested once
 - [x] 10.3 Observability: structured logs, request IDs, Sentry (or equivalent) for API and web, health/readiness endpoints, job metrics
-- [ ] 10.4 Accessibility pass (keyboard, contrast, labels) and i18n scaffold (strings in one place)
+- [ ] 10.4 Accessibility pass (keyboard, contrast, labels) and i18n scaffold (strings in one place). **Done so far:** keyboard/ARIA pass (`347f1c7`); i18n scaffold `apps/web/src/lib/i18n` with the three sidebars' labels moved into it. **Left:** move the remaining inline strings, and a contrast/Lighthouse check
 - [x] 10.5 Data lifecycle: academic year rollover, archive old results, GDPR-style export/delete of a student
 - Check: OWASP top-10 checklist reviewed; restore drill done; Lighthouse accessibility ≥ 90
 
