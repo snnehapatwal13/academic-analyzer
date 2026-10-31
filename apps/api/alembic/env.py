@@ -16,7 +16,8 @@ target_metadata = Base.metadata
 
 
 def url() -> str:
-    return os.environ.get("DB_URL", DEFAULT_DB_URL)
+    """Migrations run as the database owner when MIGRATE_DB_URL is set (the app itself connects as a more restricted role)."""
+    return os.environ.get("MIGRATE_DB_URL") or os.environ.get("DB_URL", DEFAULT_DB_URL)
 
 
 def run_migrations_offline() -> None:

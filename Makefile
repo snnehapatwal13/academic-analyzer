@@ -8,7 +8,7 @@ COMPOSE := docker compose -f infra/docker-compose.yml --env-file infra/.env
 
 PG_TEST_URL ?= postgresql+psycopg://academic:academic-dev@localhost:5432/academic_test
 
-.PHONY: setup seed test test-pg api web web-install web-test lint up down logs migrate revision clean docs-api
+.PHONY: setup seed test test-pg api web web-install web-test lint up up-prod down logs migrate revision clean docs-api
 
 setup:                      ## python venv + API dependencies
 	$(PYTHON) -m venv $(VENV)
@@ -42,8 +42,11 @@ web-test:
 lint:
 	cd apps/web && npm run lint
 
-up:                         ## whole stack in Docker (needs Docker Desktop)
+up:                         ## whole stack in Docker (Docker Desktop, or Colima: `colima start`)
 	$(COMPOSE) up --build -d
+
+up-prod:                    ## production overlay: nginx + TLS, nothing else published (see docs/RUNBOOKS.md, Going live)
+	$(COMPOSE) -f infra/docker-compose.prod.yml up --build -d
 
 down:
 	$(COMPOSE) down

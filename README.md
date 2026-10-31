@@ -8,7 +8,7 @@ The work completed so far is tracked in [PLAN.md](./PLAN.md). A dated record of 
 
 - **M0 — Monorepo and tooling:** API under `apps/api/`, Next.js app under `apps/web/`, Alembic migrations, Docker Compose configuration, Makefile commands, and GitHub Actions CI.
 - **M1 — Identity and access:** password login, role-based sessions, refresh-token rotation, school switching, invitations, password reset, audit events, and guarded role landing pages.
-- **Still in progress:** PostgreSQL row-level security is blocked on a running PostgreSQL instance. School onboarding, academic structure, people management, and marks entry are planned in later milestones.
+- **Beyond M1:** school onboarding, academic structure, people, marks entry, analytics, the teacher/student/parent/admin apps, notifications, PostgreSQL row-level security, Redis background jobs, backups and a production Compose overlay are built; see PLAN.md for what is still open.
 
 The analytics engines and existing analytics endpoints remain in the API. The new web app currently provides authentication flows, role-specific landing pages, and an admin invitation form; it is not yet the complete teacher, student, parent, or school-admin product described in the plan.
 
@@ -16,7 +16,7 @@ The analytics engines and existing analytics endpoints remain in the API. The ne
 
 - **API:** FastAPI, SQLAlchemy, Pydantic, Alembic; analytics and authentication code in `apps/api/`
 - **Web:** Next.js App Router, React, TypeScript, Tailwind CSS, TanStack Query, Recharts, and Vitest in `apps/web/`
-- **Local stack:** SQLite can be used for development; Docker Compose defines PostgreSQL, Redis, Mailpit, the API, and the web app
+- **Local stack:** SQLite can be used for development. Docker Compose runs PostgreSQL 16, Redis, Mailpit, the API, a worker, a scheduler and the web app; production adds nginx with TLS
 - **Analytics:** explainable, rule-based calculations and recommendations; the final exam is treated as a prediction target, not as an input
 
 ## Run locally without Docker
@@ -55,13 +55,18 @@ These credentials are for local development only. Invitation and password-reset 
 
 ## Run with Docker Compose
 
-Copy `infra/.env.example` to `infra/.env`, replace the example database and JWT secret values, and start Docker Desktop before running:
+You need a Docker engine: Docker Desktop, or Colima (`brew install colima docker docker-compose`, then `colima start`).
+
+Copy `infra/.env.example` to `infra/.env` and replace every `change-me` value, then:
 
 ```bash
 make up
+docker compose --env-file infra/.env -f infra/docker-compose.yml exec api python -m scripts.seed_demo   # optional demo data
 ```
 
-The web app is served on port `3000`, the API on `8000`, and Mailpit's inbox on `8025`. Stop the stack with `make down`. Do not commit `infra/.env` or use the example secrets outside local development.
+The web app is on port `3000`, the API on `8000`, and Mailpit's inbox on `8025`; move any of them with `WEB_PORT`, `API_PORT` and so on in `infra/.env`. The stack is PostgreSQL, Redis, Mailpit, the API (which runs the migrations when it starts), a background worker, a nightly scheduler and the web app. The API connects to PostgreSQL as an ordinary role so that row-level security applies; see [docs/RUNBOOKS.md](./docs/RUNBOOKS.md). Stop the stack with `make down`. Do not commit `infra/.env`.
+
+To go live on a server with HTTPS, see *Going live* in the runbooks (`make up-prod`).
 
 ## Tests and checks
 

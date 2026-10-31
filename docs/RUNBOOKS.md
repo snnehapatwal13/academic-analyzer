@@ -1,6 +1,6 @@
 # Runbooks
 
-Operational procedures for whoever runs an Academic Analyzer installation. Items marked **untested** are written from the design and have not been run on a real deployment; the Docker Compose stack in particular has never been started (see [PLAN.md](../PLAN.md) M0 and M11).
+Operational procedures for whoever runs an Academic Analyzer installation. Items marked **untested** are written from the design and have not been run on a real deployment; the items still unproven are listed in [PLAN.md](../PLAN.md) and in *Going live* below.
 
 ## Configuration reference
 
@@ -61,7 +61,7 @@ Measured on a laptop with PostgreSQL 16 (`python -m scripts.load_test --students
 ## Start, stop, check
 
 ```bash
-make up        # whole stack in Docker (postgres, redis, mailpit, api, web)  — untested
+make up        # whole stack in Docker: postgres, redis, mailpit, api, worker, scheduler, web
 make logs
 make down
 ```
@@ -147,6 +147,28 @@ It verifies the checksum, refuses a database that already has tables, restores, 
 **Rehearsal (2026-10-31, laptop, PostgreSQL 16):** backed up the dev database (31 tables, 6,208 rows, 196 KB), restored into a fresh database, and compared every table's row count: identical. The restored database came back at migration `0011` with all 8 RLS policies, and the API read school 1's 2,680 marks from it while an unbound session saw none.
 
 **Not yet exercised:** the S3 upload (needs a real bucket and the aws CLI), the cron schedule (no timer is installed on the dev machine), and a restore on a different machine or major PostgreSQL version. Rehearse the restore again on your real server before relying on it, and after any PostgreSQL upgrade.
+
+## Docker Compose
+
+`make up` starts: **postgres** (owner role `POSTGRES_USER`, plus the roles `academic_app` and `academic_backup` created on first start by `infra/postgres/init-roles.sh`), **redis**, **mailpit** (catches all email at `:8025`), **api** (runs `alembic upgrade head` as the owner, then serves as `academic_app`), **worker**, **scheduler** and **web**. The worker and scheduler wait for the API to be healthy, so migrations always run first.
+
+- **Why two database roles.** PostgreSQL superusers ignore row-level security. The API, worker and scheduler connect as `academic_app`; only migrations (`MIGRATE_DB_URL`) use the owner.
+- **Demo data:** `docker compose --env-file infra/.env -f infra/docker-compose.yml exec api python -m scripts.seed_demo`.
+- **Ports:** change any with `POSTGRES_PORT`, `REDIS_PORT`, `MAIL_UI_PORT`, `SMTP_PORT`, `API_PORT`, `WEB_PORT` in `infra/.env`.
+- **A Docker engine** is needed: Docker Desktop, or Colima (`colima start`).
+- **Data lives in the `pgdata` volume.** `make down` keeps it; `docker compose ... down -v` deletes it.
+- **Verified (2026-10-31, Colima on a Mac):** the stack builds and starts healthy; login through the web proxy works; a job queued by the API runs in the worker container; the invitation email reaches Mailpit; the API's role is not a superuser and sees no rows without a school; `backup.sh` works against the containerised database.
+
+## Going live (one server, HTTPS)
+
+1. A Linux server with Docker, and a DNS name pointing at it.
+2. `cp infra/.env.example infra/.env` and set every secret (`openssl rand -base64 48` is fine), plus `SERVER_NAME=academic.myschool.org` and the mail settings `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`.
+3. Get a certificate and put `fullchain.pem` and `privkey.pem` in `infra/certs/` (never commit them). With Let's Encrypt, for example: `certbot certonly --standalone -d academic.myschool.org` (stop anything on port 80 first), then copy `/etc/letsencrypt/live/academic.myschool.org/{fullchain,privkey}.pem` into `infra/certs/`. Renew every ~60 days and run `docker compose ... exec nginx nginx -s reload`.
+4. `make up-prod`. Only nginx publishes ports (80, which redirects, and 443); PostgreSQL, Redis, the API and the web container are reachable only inside the Docker network. Cookies are marked secure and `APP_ENV=production` stops demo accounts being created.
+5. There is no platform owner in a fresh database, and the demo seed's `owner@demo.platform` must not be used in production. **This step is not automated yet:** create the first platform-owner user yourself (a `user` row with `is_super_admin = true` and an argon2 password hash from `app.security.hash_password`) before creating schools at `/platform`.
+6. Set up the nightly backup ([Backups and restore](#backups-and-restore)).
+
+**Verified (2026-10-31, locally, with a self-signed certificate on spare ports):** HTTP redirects to HTTPS; the page is served over HTTP/2 with HSTS, `nosniff`, `X-Frame-Options` and a referrer policy; login over HTTPS sets `Secure` cookies; PostgreSQL and the API are not reachable from outside. **Not verified:** issuing or renewing a real Let's Encrypt certificate (needs a public domain), outgoing mail through a real SMTP service, and running on a Linux server rather than a Mac.
 
 ## Security checklist before going live
 

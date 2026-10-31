@@ -36,3 +36,4 @@ build/
 
 # Project documents kept out of the repo (the PRD is a private source document)
 *.pdf
+/infra/certs/
