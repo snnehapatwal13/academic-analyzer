@@ -232,7 +232,7 @@ Shared shell: sidebar by role, class + section selector (teacher/admin), school 
 
 ### M10 — Hardening and operations
 - [x] 10.1 Security: rate limiting on auth routes, CSRF on cookie auth, CORS allowlist, security headers, dependency audit, secrets only via env
-- [ ] 10.2 Backups: nightly `pg_dump` to object storage, restore runbook tested once
+- [x] 10.2 Backups: `infra/backup/backup.sh` (pg_dump, integrity check, checksum, optional S3 upload, retention) and `restore.sh`; restore rehearsed once (31 tables / 6,208 rows identical, RLS intact). Needs a dedicated `BYPASSRLS` backup role: a dump as the app role fails under RLS. **Not exercised:** S3 upload and an installed nightly timer
 - [x] 10.3 Observability: structured logs, request IDs, Sentry (or equivalent) for API and web, health/readiness endpoints, job metrics
 - [x] 10.4 Accessibility pass (keyboard, contrast, labels) and i18n scaffold (strings in one place). Keyboard/ARIA pass (`347f1c7`); colour contrast fixed (darker neutral-500 token, no more neutral-400 text, amber/green text, notification badge); table action headers labelled; **Lighthouse accessibility 100 on all 27 pages audited** (see CHANGELOG). i18n scaffold `apps/web/src/lib/i18n` with the three sidebars moved into it; the remaining inline strings move over gradually as screens are touched
 - [x] 10.5 Data lifecycle: academic year rollover, archive old results, GDPR-style export/delete of a student

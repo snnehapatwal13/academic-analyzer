@@ -1,6 +1,6 @@
 # Runbooks
 
-Operational procedures for whoever runs an Academic Analyzer installation. Items marked **untested** are written from the design and have not been run on a real deployment: the Docker Compose stack and PostgreSQL have not been exercised yet (see [PLAN.md](../PLAN.md) M10 and M11).
+Operational procedures for whoever runs an Academic Analyzer installation. Items marked **untested** are written from the design and have not been run on a real deployment; the Docker Compose stack in particular has never been started (see [PLAN.md](../PLAN.md) M0 and M11).
 
 ## Configuration reference
 
@@ -112,18 +112,41 @@ make revision m="describe change"  # create a new one after changing models
 
 A test fails if the models and migrations disagree, so run `make test` before committing a model change. Back up before migrating a production database.
 
-## Backups and restore — untested
+## Backups and restore
 
-Not automated yet (PLAN.md task 10.2). Until it is:
+Scripts: [infra/backup/backup.sh](../infra/backup/backup.sh) and [infra/backup/restore.sh](../infra/backup/restore.sh). The restore was rehearsed once on this project (below).
 
-```bash
-# back up (PostgreSQL)
-pg_dump --format=custom --file=academic-$(date +%F).dump "$DATABASE_URL"
-# restore into an empty database
-pg_restore --clean --if-exists --dbname="$DATABASE_URL" academic-YYYY-MM-DD.dump
+**Use a dedicated backup role.** The app's role cannot read other schools' rows under row-level security, so `pg_dump` run as the app role *fails* (and leaves a partial file). Create a read-only role that is allowed past RLS, once:
+
+```sql
+CREATE ROLE academic_backup LOGIN PASSWORD '...' NOSUPERUSER BYPASSRLS;
+GRANT pg_read_all_data TO academic_backup;
+GRANT CONNECT ON DATABASE academic TO academic_backup;
 ```
 
-SQLite (local only): copy `apps/api/analytics.db` while the API is stopped. Practise a restore into a spare database before relying on it, and keep copies off the server.
+**Back up** (run nightly from cron or your scheduler, e.g. `15 2 * * * BACKUP_DATABASE_URL=... /srv/academic/infra/backup/backup.sh`):
+
+```bash
+BACKUP_DATABASE_URL=postgresql://academic_backup:PASSWORD@db-host:5432/academic \
+BACKUP_DIR=/var/backups/academic  BACKUP_KEEP_DAYS=14  infra/backup/backup.sh
+# optional off-site copy to S3-compatible storage (aws CLI needed): BACKUP_S3_URI=s3://my-bucket/academic/
+```
+
+It writes `academic-<UTC time>.dump` plus a `.sha256`, checks the file can be read back and has the expected tables (otherwise it keeps nothing and exits non-zero), uploads it if `BACKUP_S3_URI` is set, and deletes local copies older than `BACKUP_KEEP_DAYS`. **Alert on a non-zero exit**, and keep a copy off the server.
+
+**Restore** into a new, empty database (never over the live one):
+
+```bash
+createdb --owner=academic academic_restored
+RESTORE_DATABASE_URL=postgresql://academic:PASSWORD@db-host:5432/academic_restored \
+  infra/backup/restore.sh /var/backups/academic/academic-20261031T021500Z.dump
+```
+
+It verifies the checksum, refuses a database that already has tables, restores, and prints the migration version and row counts. To recover for real, stop the API and worker, point `DB_URL` at the restored database, run `make migrate` if the code is newer than the backup, and start them again. Row-level security policies come back with the data.
+
+**Rehearsal (2026-10-31, laptop, PostgreSQL 16):** backed up the dev database (31 tables, 6,208 rows, 196 KB), restored into a fresh database, and compared every table's row count: identical. The restored database came back at migration `0011` with all 8 RLS policies, and the API read school 1's 2,680 marks from it while an unbound session saw none.
+
+**Not yet exercised:** the S3 upload (needs a real bucket and the aws CLI), the cron schedule (no timer is installed on the dev machine), and a restore on a different machine or major PostgreSQL version. Rehearse the restore again on your real server before relying on it, and after any PostgreSQL upgrade.
 
 ## Security checklist before going live
 

@@ -4,7 +4,7 @@ How to move an existing installation to a newer version, and what changed that n
 
 ## Every upgrade
 
-1. Back up the database ([Runbooks](./RUNBOOKS.md#backups-and-restore--untested)).
+1. Back up the database ([Runbooks](./RUNBOOKS.md#backups-and-restore)).
 2. Pull the new code.
 3. Update dependencies: `make setup` (API) and `make web-install` (web).
 4. Apply migrations: `make migrate`.
@@ -27,6 +27,7 @@ Migrations only move forward; there are no down-migrations. To roll back, restor
 | 0008 | Mark drafts |
 | 0009 | Reassessment sheets are per student |
 | 0010 | Notifications |
+| 0011 | Row-level security on the student-data tables (PostgreSQL only; does nothing on SQLite) |
 
 ## From the v1 prototype to the product
 
