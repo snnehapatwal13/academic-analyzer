@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { renderWithClient, respond } from '@/test-utils';
-import StudentReport from './StudentReport';
+import StudentReport, { shortLabel } from './StudentReport';
 import type { Report } from './types';
 
 // Recharts needs real layout; here we only check that it is handed the right points.
@@ -291,4 +291,11 @@ it('shows the server message when a step is refused', async () => {
   manage(withPractice('assigned'), (url, init) => (init?.method === 'PATCH' ? respond(409, { detail: 'Cannot move an intervention from assigned to completed' }) : undefined));
   await userEvent.click(await screen.findByRole('button', { name: 'Start practice' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('Cannot move an intervention');
+});
+
+it('chart axis labels are short enough to fit', () => {
+  expect(shortLabel('Maths Pre-board')).toBe('Maths PB');
+  expect(shortLabel('Maths Class Test 1')).toBe('Maths CT 1');
+  expect(shortLabel('Periodic Test 2')).toBe('PT 2');
+  expect(shortLabel('After Half Yearly')).toBe('HY');
 });

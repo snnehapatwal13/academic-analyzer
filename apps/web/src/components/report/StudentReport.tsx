@@ -84,14 +84,22 @@ function TopicSources({ topic, onClose }: { topic: Topic; onClose: () => void })
 }
 
 // ─── progress chart ──────────────────────────────────────────────────────────
-function shortLabel(s: string) {
+export function shortLabel(s: string) {
   return s
+    .replace(/class\s+test/gi, 'CT')
+    .replace(/pre-?board/gi, 'PB')
     .replace(/periodic\s+test/gi, 'PT')
     .replace(/unit\s+test/gi, 'UT')
     .replace(/half[\s-]yearly/gi, 'HY')
     .replace(/final\s+exam/gi, 'Final')
     .replace(/terminal\s+exam/gi, 'Terminal')
     .replace(/^after\s+/i, '');
+}
+
+/** Axis label that stays inside the chart: the first one starts at the left edge, the last one ends at the right edge. */
+function AxisTick({ x, y, payload, index, visibleTicksCount }: { x?: number; y?: number; payload?: { value: string }; index?: number; visibleTicksCount?: number }) {
+  const anchor = index === 0 ? 'start' : index === (visibleTicksCount ?? 0) - 1 ? 'end' : 'middle';
+  return <text x={x} y={(y ?? 0) + 12} textAnchor={anchor} fontSize={10} fill="#6b6b6b">{shortLabel(payload?.value ?? '')}</text>;
 }
 
 function Progress({ subject }: { subject: SubjectReport }) {
@@ -119,7 +127,7 @@ function Progress({ subject }: { subject: SubjectReport }) {
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 5, right: 10, bottom: 0, left: -20 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#e5e5e5" />
-          <XAxis dataKey="label" tick={{ fontSize: 10 }} tickFormatter={shortLabel} interval={0} />
+          <XAxis dataKey="label" tick={<AxisTick />} interval={0} />
           <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} />
           <Tooltip labelFormatter={(l) => l} />
           <Legend iconType="line" wrapperStyle={{ fontSize: 12 }} />

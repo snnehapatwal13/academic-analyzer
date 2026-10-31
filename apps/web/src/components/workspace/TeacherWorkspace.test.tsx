@@ -108,3 +108,33 @@ it('a teacher with no classes is told to ask the administrator', async () => {
   view();
   expect(await screen.findByText(/no classes assigned yet/)).toBeInTheDocument();
 });
+
+// The API lists classes lowest grade first; the first visit should not land on the lowest one.
+function mockLowestFirst(mine: unknown[]) {
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+    const url = String(input);
+    if (url.endsWith('/classes')) return respond(200, [...classes].reverse());
+    if (url.endsWith('/people/my-assignments')) return respond(200, mine);
+    if (url.includes('/academics/classes/')) return respond(200, []);
+    return respond(200, {});
+  });
+}
+
+it('starts on the highest grade the teacher teaches, not the first class in the list', async () => {
+  mockLowestFirst([{ class_id: 6, section: null }, { class_id: 5, section: null }]);
+  view();
+  await waitFor(() => expect(screen.getByTestId('probe')).toHaveTextContent('5|'));      // Class 10
+});
+
+it('starts on a lower grade when that is the only one the teacher teaches', async () => {
+  mockLowestFirst([{ class_id: 6, section: null }]);
+  view();
+  await waitFor(() => expect(screen.getByTestId('probe')).toHaveTextContent('6|'));      // Class 9
+});
+
+it('a remembered choice beats the default', async () => {
+  window.localStorage.setItem('workspace.class', '6');
+  mockLowestFirst([{ class_id: 6, section: null }, { class_id: 5, section: null }]);
+  view();
+  await waitFor(() => expect(screen.getByTestId('probe')).toHaveTextContent('6|'));
+});

@@ -58,7 +58,13 @@ export function WorkspaceProvider({ children, restrictToMine = true }: { childre
     setSectionState(read(KEY_SECTION) ?? '');
   }, []);
 
-  const classId = classes.find((c) => c.class_id === picked)?.class_id ?? classes[0]?.class_id ?? null;
+  // With no remembered choice, start on the class closest to the final exam (the highest grade) among those the teacher teaches:
+  // that is where predictions matter most. Classes come back lowest grade first, so the first one is rarely the right default.
+  const fallback = useMemo(() => {
+    const taught = restrictToMine ? classes.filter((c) => (mineQ.data ?? []).some((m) => m.class_id === c.class_id)) : classes;
+    return [...(taught.length ? taught : classes)].sort((a, b) => b.grade - a.grade)[0]?.class_id ?? null;
+  }, [classes, mineQ.data, restrictToMine]);
+  const classId = classes.find((c) => c.class_id === picked)?.class_id ?? fallback;
   const secsQ = useQuery<{ id: number; name: string }[]>({
     queryKey: ['workspace', 'sections', classId],
     queryFn: () => api('GET', `/academics/classes/${classId}/sections`),

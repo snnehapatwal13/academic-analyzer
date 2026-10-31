@@ -12,6 +12,22 @@ test.describe('what a student sees', () => {
     for (const topic of ['Electricity', 'Probability', 'Circles']) await expect(next.getByText(topic, { exact: true })).toBeVisible();   // ...the ones the PRD worked example names
   });
 
+  test('every label on the progress chart stays inside the chart', async ({ page }) => {
+    await page.goto('/student');
+    const labels = page.locator('[role="img"][aria-label$="progress"] .recharts-xAxis-tick-labels text');
+    await expect(labels.first()).toBeVisible();
+    const found = await labels.count();
+    expect(found).toBeGreaterThanOrEqual(2);                                        // so this can never pass by matching nothing
+    const clipped = await page.evaluate(() => {
+      const box = document.querySelector('[role="img"][aria-label$="progress"]')!.getBoundingClientRect();   // the visible chart area
+      return [...document.querySelectorAll('[role="img"][aria-label$="progress"] .recharts-xAxis-tick-labels text')]
+        .map((t) => ({ text: t.textContent, r: t.getBoundingClientRect() }))
+        .filter((t) => t.r.left < box.left - 0.5 || t.r.right > box.right + 0.5 || t.r.bottom > box.bottom + 0.5)   // a long label wraps and its second line falls out of the bottom
+        .map((t) => t.text);
+    });
+    expect(clipped, 'labels cut off by the chart edge').toEqual([]);
+  });
+
   test('the numbers can be traced to the assessments behind them', async ({ page }) => {
     await page.goto('/student');
     await page.getByRole('button', { name: 'Assessment sources' }).click();
@@ -23,6 +39,11 @@ test.describe('what a student sees', () => {
 
 test.describe('what a teacher sees', () => {
   test.use(as('teacher'));
+  test('the dashboard opens on Class 10, the class nearest its final exam', async ({ page }) => {
+    await page.goto('/teacher');
+    await expect(page.getByRole('heading', { name: /^Class 10/ })).toBeVisible();
+  });
+
   test('from the risk queue a teacher opens a student and sees range, risk and sources', async ({ page }) => {
     await page.goto('/teacher/risk-queue');
     const first = page.getByRole('link', { name: /./ }).filter({ has: page.locator('xpath=self::*[contains(@href,"/teacher/students/")]') }).first();

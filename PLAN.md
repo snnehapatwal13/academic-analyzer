@@ -148,7 +148,7 @@ Shared shell: sidebar by role, class + section selector (teacher/admin), school 
 
 ### M0 — Monorepo, tooling, environments
 - [x] 0.1 Move `app/`, `scripts/`, `tests/` to `apps/api/`; keep tests green (the v1 UI moved to `apps/api/legacy_web`, still served at :8000 until the Next.js app replaces it)
-- [x] 0.2 Scaffold `apps/web` (Next.js 15, TS, Tailwind, TanStack Query, Recharts, ESLint, Prettier, Vitest). shadcn/ui remains optional; Playwright was added later: `make e2e`, 44 browser tests (see CHANGELOG, 2026-10-31)
+- [x] 0.2 Scaffold `apps/web` (Next.js 15, TS, Tailwind, TanStack Query, Recharts, ESLint, Prettier, Vitest). shadcn/ui remains optional; Playwright was added later: `make e2e`, 46 browser tests (see CHANGELOG, 2026-10-31)
 - [x] 0.3 `infra/docker-compose.yml`: postgres, redis, mailpit, api, worker, scheduler, web; `infra/.env.example`. **Run for the first time on 2026-10-31 (Colima):** found and fixed a missing `PyJWT`/`argon2-cffi`/`email-validator` in `requirements.txt`, and split the database roles so row-level security applies to the API
 - [x] 0.4 Alembic set up; initial migration `0001` generated from the models; a test fails if models and migrations drift
 - [x] 0.5 `Makefile` targets: `setup`, `seed`, `test`, `api`, `web`, `web-test`, `lint`, `up`, `down`, `migrate`, `revision` (`make e2e` arrives with Playwright)
