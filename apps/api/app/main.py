@@ -57,9 +57,11 @@ def health():
         db_ok = False
     from app.services.jobs import get_runner
     runner = get_runner()
-    queued = sum(1 for j in runner._jobs.values() if j["status"] == "queued")
-    running = sum(1 for j in runner._jobs.values() if j["status"] == "running")
-    return {"status": "ok" if db_ok else "degraded", "db": db_ok, "jobs": {"queued": queued, "running": running}}
+    try:
+        jobs = runner.counts()
+    except Exception:       # Redis unreachable: the API is up but jobs cannot be queued
+        return {"status": "degraded", "db": db_ok, "jobs": None}
+    return {"status": "ok" if db_ok else "degraded", "db": db_ok, "jobs": jobs}
 
 
 @app.get("/me", tags=["admin"])

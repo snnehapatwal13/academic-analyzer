@@ -18,6 +18,8 @@ All settings are environment variables on the API (`infra/.env` for Docker Compo
 | `ERP_SOURCE` | `csv` | `csv`, `mysql` or `none`. See [ERP-ADAPTER.md](./ERP-ADAPTER.md). |
 | `ERP_DIR`, `ERP_SQL_DIR`, `MYSQL_*` | | ERP source settings. |
 | `APP_ENV` | | `production` stops demo accounts being created. |
+| `REDIS_URL` | unset | Set to use Redis + a worker for background jobs (see *Background jobs*). |
+| `NIGHTLY_AT` | `02:00` | Time the scheduler queues the nightly recompute. |
 | `AUTH_ALLOW_HEADER_STUB` | off | Legacy prototype login. **Never set in a deployed environment.** |
 
 Docker Compose also uses `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`.
@@ -36,6 +38,21 @@ make migrate
 **Row-level security** (migration `0011`) makes the database itself refuse another school's rows in score, performance_record, prediction_record, recommendation, intervention, student_request, mark_draft and notification. Each web request and each background job tells the database which school it is working for (`app.school_id`, per transaction). A connection that has not said gets no rows at all. `make seed` and `scripts/run_pipeline` are tools that span schools and opt out explicitly. Superusers and `BYPASSRLS` roles ignore RLS, so if your isolation seems missing, check `select rolsuper, rolbypassrls from pg_roles where rolname = current_user;`.
 
 Run the same tests on PostgreSQL with `make test-pg` (each test gets its own schema in the `academic_test` database).
+
+## Background jobs (Redis + RQ)
+
+Recompute after marks are published, ERP sync and the nightly run are jobs. With `REDIS_URL` set they go to Redis and a **worker process** runs them; without it they run on a thread inside the API (fine for one developer, not for production).
+
+```bash
+export REDIS_URL=redis://localhost:6379/0
+python -m app.worker        # runs jobs; start one per CPU you want to give it
+python -m app.scheduler     # queues the nightly full recompute of every school at NIGHTLY_AT (default 02:00, local time)
+```
+
+- A job that raises is **retried three times** (after 10 s, 60 s, 5 min). After that it sits in the **failed list** (RQ's dead-letter registry) with its error, for 14 days. **Jobs, sync and audit** shows it as failed; an admin can put it back with `POST /api/v1/jobs/{id}/retry`.
+- `GET /health` reports `jobs: {queued, running, failed}`. A growing `queued` with `running: 0` means no worker is running; a non-zero `failed` needs looking at.
+- If Redis is unreachable `/health` says `degraded` and queuing a job fails; the rest of the app keeps working.
+- To inspect or empty the queue: `rq info --url $REDIS_URL`, `rq empty analytics --url $REDIS_URL`.
 
 ## Start, stop, check
 

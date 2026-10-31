@@ -29,7 +29,7 @@ def _guard(fn):
 
 def _recompute(ctx: Ctx, reason: str) -> int:
     sid = ctx.school_id
-    return get_runner().enqueue("recompute: " + reason, lambda: recompute_job(sid), sid)
+    return get_runner().enqueue("recompute: " + reason, recompute_job, sid, sid)
 
 
 @router.get("/classes/{class_id}")

@@ -53,7 +53,7 @@ def save_thresholds(b: ThresholdsIn, ctx: Ctx = Depends(admin_only), session: Se
     version, changes, saved = _guard(lambda: svc.apply_overrides(session, ctx.school_id, overrides, ctx.user))
     session.commit()
     sid = ctx.school_id
-    job = get_runner().enqueue("recompute after settings v%d" % version, lambda: recompute_job(sid), sid) if saved else None
+    job = get_runner().enqueue("recompute after settings v%d" % version, recompute_job, sid, sid) if saved else None
     return dict(version=version, saved=saved, changes=changes, job_id=job)
 
 

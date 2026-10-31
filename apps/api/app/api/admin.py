@@ -8,13 +8,11 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.config import load_config, update_config
-from app.db import session_scope
 from app.deps import Ctx, admin_only, get_ctx, get_session, staff_only
 from app.scope import allowed_student_ids
 from app.models import AnalyticsConfig, AuditLog, Class, Domain, Enrolment, PerformanceRecord, PredictionRecord, Subject, Topic
 from app.services.erp_sources import ErpNotConfigured, describe_source, source_from_env
-from app.services.erp_sync import sync_school
-from app.services.jobs import get_runner, recompute_job
+from app.services.jobs import get_runner, recompute_job, sync_job
 
 router = APIRouter(tags=["admin"])
 
@@ -35,7 +33,7 @@ def recompute(body: RecomputeIn = RecomputeIn(), ctx: Ctx = Depends(staff_only),
         if not set(body.student_ids) <= mine:
             raise HTTPException(403, "Some of those students are not in your classes.")
     sid, ids = ctx.school_id, body.student_ids
-    jid = get_runner().enqueue("recompute: " + body.reason, lambda: recompute_job(sid, ids), sid)
+    jid = get_runner().enqueue("recompute: " + body.reason, recompute_job, sid, sid, ids)
     return dict(job_id=jid, status=get_runner().status(jid, sid)["status"])
 
 
@@ -44,6 +42,15 @@ def job(job_id: int, ctx: Ctx = Depends(staff_only)):
     j = get_runner().status(job_id, ctx.school_id)
     if j is None:
         raise HTTPException(404, "Job not found")
+    return j
+
+
+@router.post("/jobs/{job_id}/retry", status_code=202)
+def retry_job(job_id: int, ctx: Ctx = Depends(admin_only)):
+    """Put a dead-lettered job (one that failed all its retries) back on the queue. Needs the Redis runner."""
+    j = get_runner().retry(job_id, ctx.school_id)
+    if j is None:
+        raise HTTPException(404, "That job is not in the failed list")
     return j
 
 
@@ -67,23 +74,11 @@ def sync(body: SyncIn = SyncIn(), ctx: Ctx = Depends(admin_only)):
     """Read-only pull from the configured ERP, then recompute only the students whose marks changed."""
     sid, refs = ctx.school_id, body.exam_refs
     try:
-        source = source_from_env()                      # fail now, with a plain message, rather than inside the background job
+        source_from_env()                               # fail now, with a plain message, rather than inside the background job
     except ErpNotConfigured as e:
         raise HTTPException(409, str(e))
 
-    def work() -> dict:
-        with session_scope(school_id=sid) as session:
-            res = sync_school(session, sid, source, refs)
-            changed = sorted(res.changed_student_ids)
-        out = dict(students_added=res.students_added, students_linked=res.students_linked, sections_added=res.sections_added,
-                   assessments_added=res.assessments_added, scores_added=res.scores_added, scores_updated=res.scores_updated,
-                   errors=res.errors, recomputed=0)
-        if changed or refs is None:
-            out["recompute"] = recompute_job(sid, changed or None)
-            out["recomputed"] = out["recompute"]["students"]
-        return out
-
-    jid = get_runner().enqueue("sync " + ("full" if refs is None else ",".join(refs)), work, sid)
+    jid = get_runner().enqueue("sync " + ("full" if refs is None else ",".join(refs)), sync_job, sid, sid, refs)
     return dict(job_id=jid)
 
 
@@ -111,7 +106,7 @@ def put_config(body: ConfigIn, ctx: Ctx = Depends(admin_only), session: Session 
     jid = None
     if body.recompute and saved:
         sid = ctx.school_id
-        jid = get_runner().enqueue("recompute after config v%d" % version, lambda: recompute_job(sid), sid)
+        jid = get_runner().enqueue("recompute after config v%d" % version, recompute_job, sid, sid)
     return dict(version=version, job_id=jid)
 
 

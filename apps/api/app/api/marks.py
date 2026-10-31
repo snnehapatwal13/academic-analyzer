@@ -134,7 +134,7 @@ def publish(assessment_id: int, ctx: Ctx = Depends(staff_only), session: Session
         session.commit()
     if out.get("loop"):                                                      # a reassessment: the student was already recomputed while closing the loop
         return dict(out, job_id=None)
-    job_id = get_runner().enqueue("recompute: marks published (assessment %d)" % assessment_id, lambda: recompute_job(sid, ids), sid)
+    job_id = get_runner().enqueue("recompute: marks published (assessment %d)" % assessment_id, recompute_job, sid, sid, ids)
     return dict(out, job_id=job_id, loop=None)
 
 

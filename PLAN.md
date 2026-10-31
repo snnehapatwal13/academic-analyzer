@@ -195,7 +195,7 @@ Shared shell: sidebar by role, class + section selector (teacher/admin), school 
 
 ### M5 — Analytics engines on the new platform (FR-05..FR-15)
 - [x] 5.1 Port engines unchanged; adapt `evidence.py` loaders to new models (sections, marks_sheet state: only published marks count). Both score loaders now filter `Assessment.status == 'published'`; a test proves a draft zero changes nothing and counts once published. Sections need no engine change: engines work per student
-- [ ] 5.2 Pipeline on RQ: per-student jobs, per-school nightly full recompute, retry + dead-letter, job status API
+- [x] 5.2 Pipeline on RQ: per-student jobs (marks publish queues just the students on the sheet), per-school nightly full recompute (`python -m app.scheduler`), retry on a 10s/60s/300s back-off + dead-letter list with `POST /jobs/{id}/retry`, job status API unchanged. `python -m app.worker`; chosen automatically when `REDIS_URL` is set, thread runner otherwise. 9 tests against a real Redis; verified live with separate API and worker processes on Postgres. Compose gains `worker` and `scheduler` services (not yet run in containers)
 - [x] 5.3 Config versions drive recompute (same as v1); results append-only; replay by `as_of`. New read-only `GET /students/{id}/replay?as_of=&config_version=`; tests cover replay vs stored, earlier dates, old settings versions, nothing written, append-only recompute
 - [x] 5.4 Golden tests re-run on PostgreSQL (Student A table, priorities, loop 72.4 → 76.4). `make test-pg` runs the whole API suite on PostgreSQL 16 with RLS on: 366 + RLS tests pass
 - [ ] 5.5 Performance: 1,000 students × 5 subjects recompute under 5 minutes on one worker; add indexes from EXPLAIN
