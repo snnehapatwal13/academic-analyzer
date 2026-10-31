@@ -256,7 +256,7 @@ export default function AssessmentsManager({ isAdmin }: { isAdmin: boolean }) {
         ) : (
           <table className="mt-4 w-full text-left text-sm">
             <thead className="text-xs uppercase text-neutral-500">
-              <tr><th className="py-2 pr-3">Title</th><th className="pr-3">Class</th><th className="pr-3">Subject</th><th className="pr-3">Type</th><th className="pr-3">Date</th><th className="pr-3">Marks</th><th className="pr-3">Students</th><th className="pr-3">Status</th><th /></tr>
+              <tr><th className="py-2 pr-3">Title</th><th className="pr-3">Class</th><th className="pr-3">Subject</th><th className="pr-3">Type</th><th className="pr-3">Date</th><th className="pr-3">Marks</th><th className="pr-3">Students</th><th className="pr-3">Status</th><th><span className="sr-only">Actions</span></th></tr>
             </thead>
             <tbody>
               {list.data?.items.map((a) => (

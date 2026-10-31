@@ -209,7 +209,7 @@ export default function WhatIfPage() {
                           <td className="px-3 py-2 font-medium">{t.name}</td>
                           <td className="px-3 py-2 text-neutral-500">{t.domain}</td>
                           <td className="px-3 py-2 tabular-nums">
-                            {t.pct !== null ? `${Math.round(t.pct)}%` : <span className="text-neutral-400">not assessed</span>}
+                            {t.pct !== null ? `${Math.round(t.pct)}%` : <span className="text-neutral-500">not assessed</span>}
                           </td>
                           <td className="px-3 py-2">
                             {t.pct !== null ? (
@@ -223,7 +223,7 @@ export default function WhatIfPage() {
                                 className="w-20 rounded border border-neutral-300 px-2 py-0.5 text-sm tabular-nums"
                               />
                             ) : (
-                              <span className="text-neutral-400">—</span>
+                              <span className="text-neutral-500">—</span>
                             )}
                           </td>
                         </tr>
@@ -274,7 +274,7 @@ export default function WhatIfPage() {
             </div>
 
             {/* Arrow */}
-            <div className="flex items-center text-2xl text-neutral-400">→</div>
+            <div className="flex items-center text-2xl text-neutral-500">→</div>
 
             {/* Estimate */}
             <div className="min-w-36 rounded-xl border-2 border-neutral-900 bg-neutral-900 p-3 text-center text-white">
@@ -320,7 +320,7 @@ export default function WhatIfPage() {
             </div>
           )}
 
-          <p className="text-xs text-neutral-400">{result.note}</p>
+          <p className="text-xs text-neutral-500">{result.note}</p>
         </section>
       )}
     </div>

@@ -6,6 +6,7 @@ const API_URL = process.env.API_URL ?? 'http://localhost:8000';
 
 const nextConfig: NextConfig = {
   output: 'standalone',
+  distDir: process.env.NEXT_DIST_DIR ?? '.next', // lets an audit build live beside a running dev server
   async rewrites() {
     return [{ source: '/api/:path*', destination: `${API_URL}/api/v1/:path*` }];
   },

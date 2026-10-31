@@ -110,7 +110,7 @@ function TypesTab() {
       <p className="text-sm text-neutral-600">A bigger weight means that kind of test counts for more in a student&apos;s results. The final exam is the prediction target, so it has no weight and cannot be changed.</p>
       {q.isError ? <ErrorNote error={q.error} /> : (
         <table className="mt-4 w-full text-left text-sm">
-          <thead className="text-xs uppercase text-neutral-500"><tr><th className="py-2">Type</th><th>Weight</th><th /></tr></thead>
+          <thead className="text-xs uppercase text-neutral-500"><tr><th className="py-2">Type</th><th>Weight</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
             {q.data?.map((t) => (
               <tr key={t.id} className="border-t border-neutral-100">
@@ -162,7 +162,7 @@ function RulesTab() {
             <li key={r.id} className="flex flex-wrap items-center gap-3 py-2 text-sm">
               <label className="flex items-center gap-2">
                 <input type="checkbox" aria-label={`Rule on: ${r.condition}`} checked={r.on} onChange={(e) => patch.mutate({ id: r.id, body: { on: e.target.checked } })} />
-                <span className={`font-medium ${r.on ? '' : 'text-neutral-400 line-through'}`}>{r.condition}</span>
+                <span className={`font-medium ${r.on ? '' : 'text-neutral-500 line-through'}`}>{r.condition}</span>
               </label>
               <span className="min-w-60 flex-1 text-neutral-600">{r.action} · {r.load}</span>
               <button className={small} aria-label={`Edit action of ${r.condition}`} onClick={() => { const a = window.prompt('What should happen?', r.action)?.trim(); if (a) patch.mutate({ id: r.id, body: { action: a } }); }}>Edit</button>

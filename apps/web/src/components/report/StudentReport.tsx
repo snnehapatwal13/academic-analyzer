@@ -34,7 +34,7 @@ function SubjectSources({ subject, onClose }: { subject: SubjectReport; onClose:
       <div className="mt-3 overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="text-xs uppercase text-neutral-500">
-            <tr><th className="py-1 pr-3">Assessment</th><th className="pr-3">Date</th><th className="pr-3">Marks</th><th className="pr-3">Score</th><th className="pr-3">Weight</th><th /></tr>
+            <tr><th className="py-1 pr-3">Assessment</th><th className="pr-3">Date</th><th className="pr-3">Marks</th><th className="pr-3">Score</th><th className="pr-3">Weight</th><th><span className="sr-only">Actions</span></th></tr>
           </thead>
           <tbody>
             {subject.points.map((p) => (
@@ -63,7 +63,7 @@ function TopicSources({ topic, onClose }: { topic: Topic; onClose: () => void })
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="text-xs uppercase text-neutral-500">
-              <tr><th className="py-1 pr-3">Assessment</th><th className="pr-3">Date</th><th className="pr-3">Score on this topic</th><th className="pr-3">Weight</th><th /></tr>
+              <tr><th className="py-1 pr-3">Assessment</th><th className="pr-3">Date</th><th className="pr-3">Score on this topic</th><th className="pr-3">Weight</th><th><span className="sr-only">Actions</span></th></tr>
             </thead>
             <tbody>
               {(topic.points ?? []).map((p) => (
@@ -110,7 +110,7 @@ function Progress({ subject }: { subject: SubjectReport }) {
 
   if (data.length < 2) return (
     <div className="flex h-44 items-center justify-center rounded-xl border border-dashed border-neutral-200 bg-neutral-50">
-      <p className="text-sm text-neutral-400">Chart appears after two assessments.</p>
+      <p className="text-sm text-neutral-500">Chart appears after two assessments.</p>
     </div>
   );
 
@@ -154,14 +154,14 @@ function Domains({ domains }: { domains: Domain[] }) {
                   {d.trend && <span className="text-xs text-neutral-500">{d.trend}</span>}
                 </>
               ) : (
-                <span className="text-xs text-neutral-400">not assessed yet</span>
+                <span className="text-xs text-neutral-500">not assessed yet</span>
               )}
-              <span className="ml-auto text-xs text-neutral-400">{isOpen ? '▲' : '▼'}</span>
+              <span className="ml-auto text-xs text-neutral-500">{isOpen ? '▲' : '▼'}</span>
             </button>
             {isOpen && (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
-                  <thead className="border-t border-neutral-100 text-xs uppercase text-neutral-400 bg-neutral-50">
+                  <thead className="border-t border-neutral-100 text-xs uppercase text-neutral-500 bg-neutral-50">
                     <tr>
                       <th className="px-4 py-2">Topic</th>
                       <th>Score</th>
@@ -169,7 +169,7 @@ function Domains({ domains }: { domains: Domain[] }) {
                       <th>Tests</th>
                       <th>Exam wt.</th>
                       <th>Priority</th>
-                      <th />
+                      <th><span className="sr-only">Actions</span></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -177,7 +177,7 @@ function Domains({ domains }: { domains: Domain[] }) {
                       <tr key={t.id} className="border-t border-neutral-100 align-middle hover:bg-neutral-50">
                         <td className="px-4 py-2">
                           <span className="font-medium">{t.name}</span>
-                          {t.label && <span className="block text-xs text-neutral-400">{t.label}</span>}
+                          {t.label && <span className="block text-xs text-neutral-500">{t.label}</span>}
                         </td>
                         <td className="py-2">
                           {t.assessed ? (
@@ -191,7 +191,7 @@ function Domains({ domains }: { domains: Domain[] }) {
                               )}
                             </>
                           ) : (
-                            <span className="text-xs text-neutral-400">not assessed yet</span>
+                            <span className="text-xs text-neutral-500">not assessed yet</span>
                           )}
                         </td>
                         <td className="py-2 text-xs text-neutral-500 pr-2">{t.trend ?? '—'}</td>
@@ -300,14 +300,14 @@ function SubjectPanel({ subject, target, tabId }: { subject: SubjectReport; targ
           {showHistory && (
             <div className="mt-3 overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="text-xs uppercase text-neutral-400">
-                  <tr><th className="py-1 pr-3">After</th><th className="pr-3">Predicted</th><th className="pr-3">Risk</th><th /></tr>
+                <thead className="text-xs uppercase text-neutral-500">
+                  <tr><th className="py-1 pr-3">After</th><th className="pr-3">Predicted</th><th className="pr-3">Risk</th><th><span className="sr-only">Actions</span></th></tr>
                 </thead>
                 <tbody>
                   {subject.history.map((h, i) => (
                     <tr key={i} className="border-t border-neutral-100">
                       <td className="py-1.5 pr-3 text-xs text-neutral-600">{h.event}</td>
-                      <td className="pr-3 tabular-nums text-xs">{h.low}–{h.high}% <span className="text-neutral-400">(~{h.P}%)</span></td>
+                      <td className="pr-3 tabular-nums text-xs">{h.low}–{h.high}% <span className="text-neutral-500">(~{h.P}%)</span></td>
                       <td className="pr-3"><Badge text={h.risk} style={RISK_BADGE[h.risk]} /></td>
                       <td>{h.kind === 'reassessment' && <Badge text="reassessment" style="bg-purple-100 text-purple-800" />}</td>
                     </tr>
@@ -321,7 +321,7 @@ function SubjectPanel({ subject, target, tabId }: { subject: SubjectReport; targ
         {/* Right — progress chart */}
         <div className={card}>
           <h3 className="mb-1 text-sm font-semibold">Score history</h3>
-          <p className="mb-3 text-xs text-neutral-400">Actual score per assessment vs. predicted final exam score at that point.</p>
+          <p className="mb-3 text-xs text-neutral-500">Actual score per assessment vs. predicted final exam score at that point.</p>
           <Progress subject={subject} />
         </div>
       </div>
@@ -421,7 +421,7 @@ export default function StudentReport({ studentId, canManage = false }: { studen
         <div className={`${card} grid gap-6 lg:grid-cols-[1fr_220px]`} aria-label="Overall prediction">
           {/* Left: range + track */}
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-neutral-400">Overall prediction</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">Overall prediction</p>
             <div className="mt-2 flex flex-wrap items-center gap-3">
               <span className="text-4xl font-bold tabular-nums">{r.overall.low}–{r.overall.high}%</span>
               <Badge text={`${r.overall.risk} risk`} style={RISK_BADGE[r.overall.risk]} />
@@ -432,12 +432,12 @@ export default function StudentReport({ studentId, canManage = false }: { studen
             <div className="mt-3">
               <RangeTrack low={r.overall.low} high={r.overall.high} predicted={r.overall.P} risk={r.overall.risk} target={target} />
             </div>
-            <p className="mt-2 text-xs text-neutral-400">An estimate from marks so far — not a guarantee.</p>
+            <p className="mt-2 text-xs text-neutral-500">An estimate from marks so far — not a guarantee.</p>
           </div>
 
           {/* Right: per-subject quick view */}
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-neutral-400 mb-2.5">By subject</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500 mb-2.5">By subject</p>
             <ul className="space-y-2">
               {r.subjects.map((s) => (
                 <li key={s.id} className="flex items-center gap-2.5 text-sm">
@@ -445,7 +445,7 @@ export default function StudentReport({ studentId, canManage = false }: { studen
                   <span className="min-w-0 flex-1 truncate font-medium">{s.name}</span>
                   {s.prediction
                     ? <span className="flex-shrink-0 tabular-nums text-xs text-neutral-500" aria-label={`${s.prediction.low}–${s.prediction.high}%, ${s.prediction.risk} risk`}>{s.prediction.low}–{s.prediction.high}%</span>
-                    : <span className="flex-shrink-0 text-xs text-neutral-300">no data</span>}
+                    : <span className="flex-shrink-0 text-xs text-neutral-500">no data</span>}
                 </li>
               ))}
             </ul>
@@ -477,7 +477,7 @@ export default function StudentReport({ studentId, canManage = false }: { studen
                   )}
                   <span>{s.name}</span>
                   {s.prediction && (
-                    <span className={`text-xs ${active ? 'opacity-60' : 'text-neutral-400'}`} aria-label={`${s.prediction.low}–${s.prediction.high}%`}>
+                    <span className={`text-xs ${active ? 'opacity-60' : 'text-neutral-500'}`} aria-label={`${s.prediction.low}–${s.prediction.high}%`}>
                       {s.prediction.low}–{s.prediction.high}
                     </span>
                   )}
@@ -507,7 +507,7 @@ export default function StudentReport({ studentId, canManage = false }: { studen
                     </span>
                     <div className="min-w-0">
                       <p className="font-semibold text-sm leading-snug">{p.topic}</p>
-                      <p className="text-xs text-neutral-400 mt-0.5">{p.subject}</p>
+                      <p className="text-xs text-neutral-500 mt-0.5">{p.subject}</p>
                     </div>
                   </div>
 
@@ -525,8 +525,8 @@ export default function StudentReport({ studentId, canManage = false }: { studen
                     </div>
                   </div>
 
-                  {p.trend && <p className="mt-2 text-xs text-neutral-400">{p.trend}</p>}
-                  {rec && <p className="mt-1.5 text-xs text-neutral-700">{rec.action} <span className="text-neutral-400">({rec.load})</span></p>}
+                  {p.trend && <p className="mt-2 text-xs text-neutral-500">{p.trend}</p>}
+                  {rec && <p className="mt-1.5 text-xs text-neutral-700">{rec.action} <span className="text-neutral-500">({rec.load})</span></p>}
 
                   {canManage && rec?.rec_id != null && (
                     <div className="mt-3">
@@ -563,9 +563,9 @@ export default function StudentReport({ studentId, canManage = false }: { studen
               <li key={i.id} className="space-y-1.5 py-3">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span className="font-semibold">{i.topic ?? 'Practice'}</span>
-                  <span className="text-neutral-400">{i.subject}</span>
+                  <span className="text-neutral-500">{i.subject}</span>
                   <Stage status={i.status} />
-                  <span className="text-xs tabular-nums text-neutral-400">{i.start ?? '—'} → {i.due ?? '—'}</span>
+                  <span className="text-xs tabular-nums text-neutral-500">{i.start ?? '—'} → {i.due ?? '—'}</span>
                 </div>
                 {i.status === 'reassessed' && <ResultSummary result={i.result} subject={i.subject} />}
                 {canManage && <PracticeActions practice={i} />}

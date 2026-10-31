@@ -29,7 +29,7 @@ function StudentNav() {
           className={`group flex shrink-0 flex-col rounded-lg px-3 py-2 text-sm font-medium md:shrink ${active(n.href) ? 'bg-neutral-900 text-white' : 'text-neutral-700 hover:bg-neutral-100'}`}
         >
           <span className="whitespace-nowrap">{n.label}</span>
-          {n.hint && <span className={`mt-0.5 hidden text-xs font-normal leading-tight md:block ${active(n.href) ? 'text-neutral-300' : 'text-neutral-400'}`}>{n.hint}</span>}
+          {n.hint && <span className={`mt-0.5 hidden text-xs font-normal leading-tight md:block ${active(n.href) ? 'text-neutral-300' : 'text-neutral-600'}`}>{n.hint}</span>}
         </Link>
       ))}
     </nav>

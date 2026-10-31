@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import date
 from typing import Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -50,6 +51,30 @@ def predictions(student_id: int, ctx: Ctx = Depends(get_ctx), session: Session =
     return dict(student_id=student_id, predictions=rows, as_of=rows[0]["as_of"] if rows else None,
                 config_version=rows[0]["config_version"] if rows else None,
                 note="Estimates, not promises: every prediction is a range with a confidence level and the factors behind it.")
+
+
+@router.get("/{student_id}/replay")
+def replay(student_id: int, as_of: Optional[date] = Query(None, description="Use only assessments dated on or before this day"),
+           config_version: Optional[int] = Query(None, description="Settings version to apply; default is the latest"),
+           ctx: Ctx = Depends(get_ctx), session: Session = Depends(get_session)):
+    """What the official prediction would have been with the evidence up to `as_of` and a given settings version.
+
+    Read-only: nothing is stored, so it never changes the official history. Stored results are append-only, so the
+    same question can also be answered from the saved rows (see /predictions).
+    """
+    _student(session, ctx, student_id)
+    try:
+        version, settings = load_config(session, ctx.school_id, config_version)
+    except KeyError:
+        raise HTTPException(404, "That settings version does not exist")
+    res = compute_student(session, ctx.school_id, student_id, settings, as_of_date=as_of)
+    ev = load_evidence(session, ctx.school_id, student_id, load_structure(session, ctx.school_id), as_of)
+    names = {s.subject_id: s.name for s in session.scalars(select(Subject).where(Subject.school_id == ctx.school_id))}
+    pred = lambda p: dict(predicted=p.P, low=p.low, high=p.high, confidence=p.confidence, risk=p.risk)
+    return dict(student_id=student_id, as_of=as_of.isoformat() if as_of else None, config_version=version, stored=False,
+                assessments_used=int(ev["assessment_id"].nunique()) if not ev.empty else 0,
+                subjects=[dict(subject_id=sid, subject=names.get(sid), **pred(s.prediction)) for sid, s in res.subjects.items()],
+                overall=pred(res.overall) if res.overall else None)
 
 
 @router.get("/{student_id}/report")

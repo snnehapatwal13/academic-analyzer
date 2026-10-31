@@ -136,7 +136,7 @@ function Sections({ cls }: { cls: ClassRow }) {
             Section {s.name} · {s.students}
             <button
               aria-label={`Delete section ${s.name}`}
-              className="ml-1 text-neutral-400 hover:text-red-600"
+              className="ml-1 text-neutral-500 hover:text-red-600"
               onClick={() => window.confirm(`Delete section ${s.name}?`) && remove.mutate(s.id)}
             >
               ×
@@ -247,7 +247,7 @@ function ClassesPanel({ years }: { years: Year[] }) {
               <th className="pr-4">Sections</th>
               <th className="pr-4">Subjects</th>
               <th className="pr-4">Students</th>
-              <th />
+              <th><span className="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody>

@@ -98,7 +98,7 @@ export default function InterventionsPage() {
                     {r.start_date ?? '—'} → {r.due_date ?? '—'}
                     {overdue(r) && <span className="ml-2 rounded bg-red-100 px-1.5 py-0.5 font-semibold text-red-800">overdue</span>}
                   </td>
-                  <td className="py-2">{r.status === 'reassessed' ? <ResultSummary result={r.result} subject={r.subject} /> : <span className="text-xs text-neutral-400">after the reassessment</span>}</td>
+                  <td className="py-2">{r.status === 'reassessed' ? <ResultSummary result={r.result} subject={r.subject} /> : <span className="text-xs text-neutral-500">after the reassessment</span>}</td>
                   <td className="py-2 pr-4"><PracticeActions practice={r} /></td>
                 </tr>
               ))}

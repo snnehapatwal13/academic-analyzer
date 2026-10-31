@@ -66,7 +66,7 @@ def load_score_frame(session: Session, school_id: int, student_id: int,
                 AssessmentType.is_final, Score.absent_flag, Assessment.date)
          .join(Assessment, Assessment.assessment_id == Score.assessment_id)
          .join(AssessmentType, AssessmentType.type_id == Assessment.type_id)
-         .where(Score.school_id == school_id, Score.student_id == student_id))
+         .where(Score.school_id == school_id, Score.student_id == student_id, Assessment.status == "published"))      # drafts never count
     if as_of_date is not None:
         q = q.where(Assessment.date <= as_of_date)
     return pd.DataFrame(session.execute(q).all(), columns=FRAME_COLUMNS)

@@ -389,7 +389,7 @@ function StudentsTable({ classes }: { classes: ClassRow[] }) {
       ) : (
         <table className="mt-4 w-full text-left text-sm">
           <thead className="text-xs uppercase text-neutral-500">
-            <tr><th className="py-2 pr-3">Admission no.</th><th className="pr-3">Name</th><th className="pr-3">Class</th><th className="pr-3">Section</th><th className="pr-3">Status</th><th /></tr>
+            <tr><th className="py-2 pr-3">Admission no.</th><th className="pr-3">Name</th><th className="pr-3">Class</th><th className="pr-3">Section</th><th className="pr-3">Status</th><th><span className="sr-only">Actions</span></th></tr>
           </thead>
           <tbody>
             {list.data?.items.flatMap((r) =>
@@ -406,7 +406,7 @@ function StudentsTable({ classes }: { classes: ClassRow[] }) {
                   </td>
                 </tr>
               )] : [(
-                <tr key={r.enrolment_id} className={`border-t border-neutral-100 ${r.status === 'withdrawn' ? 'text-neutral-400' : ''}`}>
+                <tr key={r.enrolment_id} className={`border-t border-neutral-100 ${r.status === 'withdrawn' ? 'text-neutral-500' : ''}`}>
                   <td className="py-2 pr-3">{r.admission_no ?? '—'}</td>
                   <td className="pr-3 font-medium">{r.name}</td>
                   <td className="pr-3">Class {r.grade} · {r.academic_year}</td>

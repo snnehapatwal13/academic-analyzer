@@ -274,6 +274,22 @@ Test counts are the totals reported at the time of each commit.
 
 ---
 
+## 2026-10-31 — 10.4 accessibility finished, 5.1 and 5.3 closed
+
+### Accessibility (PLAN 10.4)
+- **Measured with Lighthouse** (Chrome headless, a production build, real logins for each role): 27 pages across admin, teacher, student and parent. First pass: 24 at 100, three at 96, plus an unlabelled-header audit failing on three pages. After the fixes below, all audited pages score **100**.
+- **Contrast:** `text-neutral-400` (2.5:1, used 43 times) replaced with neutral-500; neutral-500 itself darkened to `#6b6b6b` in `globals.css` (it was 4.46:1 on the page background, just under AA 4.5:1); amber-600/green-600 text darkened to 700; sidebar hints and heatmap empty cells use neutral-600; the notification count badge is red-600 (white on red-500 was 3.8:1).
+- **Tables:** empty action-column headers now carry a screen-reader label ("Actions").
+- `next.config.ts` accepts `NEXT_DIST_DIR` so an audit build can sit beside a running dev server (`.next-audit/` is gitignored).
+
+### Analytics on the new platform (PLAN 5.1, 5.3)
+- Both score loaders (`evidence.py`, `performance.py`) now count only **published** assessments, making "drafts never count" explicit.
+- New read-only `GET /api/v1/students/{id}/replay?as_of=YYYY-MM-DD&config_version=N`: what the official prediction would have been with the evidence up to a date and a given settings version. Stores nothing.
+- 6 new API tests (`tests/test_replay.py`): replay matches stored, earlier dates use fewer assessments, old settings versions, a draft zero changes nothing until published, recompute only appends, access control. Full API suite passed (364 before these fixes; new file 6/6 after).
+- API reference regenerated (129 endpoints).
+
+---
+
 ## 2026-10-31 — i18n scaffold
 
 - New `apps/web/src/lib/i18n` (`t(key)`, `setLocale`, English catalogue in `en.ts`, fallback to English). The teacher, student and parent sidebar labels and hints now come from it. Other strings are still inline; PLAN 10.4 stays open for those and for a contrast check.

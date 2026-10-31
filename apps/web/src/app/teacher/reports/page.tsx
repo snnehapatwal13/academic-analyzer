@@ -84,7 +84,7 @@ export default function ReportsPage() {
                     <tbody>
                       {r.rows.slice(0, PREVIEW).map((row, i) => (
                         <tr key={i} className="border-t border-neutral-100">
-                          {row.map((v, j) => <td key={j} className={`px-3 py-1.5 ${typeof v === 'number' ? 'tabular-nums' : ''}`}>{v === '' ? <span className="text-neutral-300">—</span> : v}</td>)}
+                          {row.map((v, j) => <td key={j} className={`px-3 py-1.5 ${typeof v === 'number' ? 'tabular-nums' : ''}`}>{v === '' ? <span className="text-neutral-500">—</span> : v}</td>)}
                         </tr>
                       ))}
                     </tbody>

@@ -210,7 +210,7 @@ function AssignmentsTable({ teachers, classes }: { teachers: Teacher[]; classes:
       ) : (
         <table className="mt-4 w-full text-left text-sm">
           <thead className="text-xs uppercase text-neutral-500">
-            <tr><th className="py-2 pr-3">Teacher</th><th className="pr-3">Class</th><th className="pr-3">Section</th><th className="pr-3">Subject</th><th /></tr>
+            <tr><th className="py-2 pr-3">Teacher</th><th className="pr-3">Class</th><th className="pr-3">Section</th><th className="pr-3">Subject</th><th><span className="sr-only">Actions</span></th></tr>
           </thead>
           <tbody>
             {list.data?.items.map((a) => (

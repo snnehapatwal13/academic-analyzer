@@ -100,7 +100,7 @@ export default function HeatmapPage() {
                       className={`rounded px-1 py-1.5 font-semibold tabular-nums ${BAND_STYLE[c.band] ?? 'bg-neutral-100'} ${c.provisional ? 'outline-2 -outline-offset-2 outline-dashed outline-neutral-600' : ''}`}>
                       {Math.round(c.pct)}
                     </td>
-                  ) : <td key={i} aria-label={`${s.name}, ${d.topics[i].name}: no result`} className="rounded bg-neutral-100 px-1 py-1.5 text-neutral-400">–</td>)}
+                  ) : <td key={i} aria-label={`${s.name}, ${d.topics[i].name}: no result`} className="rounded bg-neutral-100 px-1 py-1.5 text-neutral-600">–</td>)}
                 </tr>
               ))}
               <tr>

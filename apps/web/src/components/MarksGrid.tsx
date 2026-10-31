@@ -196,7 +196,7 @@ export default function MarksGrid({ assessmentId }: { assessmentId: number }) {
   if (q.isError) return <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{(q.error as Error).message}</p>;
   if (!q.data || !summary) return <p className="text-sm text-neutral-500">Loading…</p>;
   const { assessment: a, topics, students, locked } = q.data;
-  const cellClass = 'w-20 rounded-md border px-2 py-1 text-right text-sm disabled:bg-neutral-100 disabled:text-neutral-400';
+  const cellClass = 'w-20 rounded-md border px-2 py-1 text-right text-sm disabled:bg-neutral-100 disabled:text-neutral-500';
 
   return (
     <div className="space-y-4">

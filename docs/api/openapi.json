@@ -13413,6 +13413,148 @@
         ]
       }
     },
+    "/api/v1/students/{student_id}/replay": {
+      "get": {
+        "description": "What the official prediction would have been with the evidence up to `as_of` and a given settings version.\n\nRead-only: nothing is stored, so it never changes the official history. Stored results are append-only, so the\nsame question can also be answered from the saved rows (see /predictions).",
+        "operationId": "replay_api_v1_students__student_id__replay_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "student_id",
+            "required": true,
+            "schema": {
+              "title": "Student Id",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Use only assessments dated on or before this day",
+            "in": "query",
+            "name": "as_of",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Use only assessments dated on or before this day",
+              "title": "As Of"
+            }
+          },
+          {
+            "description": "Settings version to apply; default is the latest",
+            "in": "query",
+            "name": "config_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Settings version to apply; default is the latest",
+              "title": "Config Version"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-school-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-School-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Role"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-user",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-student-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Student-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Replay",
+        "tags": [
+          "students"
+        ]
+      }
+    },
     "/api/v1/students/{student_id}/report": {
       "get": {
         "description": "Everything the student report screen shows, with the assessments behind each number.",
@@ -18860,6 +19002,148 @@
           }
         },
         "summary": "Predictions",
+        "tags": [
+          "students"
+        ]
+      }
+    },
+    "/students/{student_id}/replay": {
+      "get": {
+        "description": "What the official prediction would have been with the evidence up to `as_of` and a given settings version.\n\nRead-only: nothing is stored, so it never changes the official history. Stored results are append-only, so the\nsame question can also be answered from the saved rows (see /predictions).",
+        "operationId": "replay_students__student_id__replay_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "student_id",
+            "required": true,
+            "schema": {
+              "title": "Student Id",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Use only assessments dated on or before this day",
+            "in": "query",
+            "name": "as_of",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Use only assessments dated on or before this day",
+              "title": "As Of"
+            }
+          },
+          {
+            "description": "Settings version to apply; default is the latest",
+            "in": "query",
+            "name": "config_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Settings version to apply; default is the latest",
+              "title": "Config Version"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-school-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-School-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Role"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-user",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-student-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Student-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Replay",
         "tags": [
           "students"
         ]

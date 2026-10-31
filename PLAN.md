@@ -194,9 +194,9 @@ Shared shell: sidebar by role, class + section selector (teacher/admin), school 
 - Check: teacher enters a class test for 40 students in the grid, publishes, predictions update within 5 minutes; import rejects bad rows without losing good ones
 
 ### M5 — Analytics engines on the new platform (FR-05..FR-15)
-- [ ] 5.1 Port engines unchanged; adapt `evidence.py` loaders to new models (sections, marks_sheet state: only published marks count)
+- [x] 5.1 Port engines unchanged; adapt `evidence.py` loaders to new models (sections, marks_sheet state: only published marks count). Both score loaders now filter `Assessment.status == 'published'`; a test proves a draft zero changes nothing and counts once published. Sections need no engine change: engines work per student
 - [ ] 5.2 Pipeline on RQ: per-student jobs, per-school nightly full recompute, retry + dead-letter, job status API
-- [ ] 5.3 Config versions drive recompute (same as v1); results append-only; replay by `as_of`
+- [x] 5.3 Config versions drive recompute (same as v1); results append-only; replay by `as_of`. New read-only `GET /students/{id}/replay?as_of=&config_version=`; tests cover replay vs stored, earlier dates, old settings versions, nothing written, append-only recompute
 - [ ] 5.4 Golden tests re-run on PostgreSQL (Student A table, priorities, loop 72.4 → 76.4)
 - [ ] 5.5 Performance: 1,000 students × 5 subjects recompute under 5 minutes on one worker; add indexes from EXPLAIN
 - Check: all golden tests green on Postgres; load test passes the SLA
@@ -234,7 +234,7 @@ Shared shell: sidebar by role, class + section selector (teacher/admin), school 
 - [x] 10.1 Security: rate limiting on auth routes, CSRF on cookie auth, CORS allowlist, security headers, dependency audit, secrets only via env
 - [ ] 10.2 Backups: nightly `pg_dump` to object storage, restore runbook tested once
 - [x] 10.3 Observability: structured logs, request IDs, Sentry (or equivalent) for API and web, health/readiness endpoints, job metrics
-- [ ] 10.4 Accessibility pass (keyboard, contrast, labels) and i18n scaffold (strings in one place). **Done so far:** keyboard/ARIA pass (`347f1c7`); i18n scaffold `apps/web/src/lib/i18n` with the three sidebars' labels moved into it. **Left:** move the remaining inline strings, and a contrast/Lighthouse check
+- [x] 10.4 Accessibility pass (keyboard, contrast, labels) and i18n scaffold (strings in one place). Keyboard/ARIA pass (`347f1c7`); colour contrast fixed (darker neutral-500 token, no more neutral-400 text, amber/green text, notification badge); table action headers labelled; **Lighthouse accessibility 100 on all 27 pages audited** (see CHANGELOG). i18n scaffold `apps/web/src/lib/i18n` with the three sidebars moved into it; the remaining inline strings move over gradually as screens are touched
 - [x] 10.5 Data lifecycle: academic year rollover, archive old results, GDPR-style export/delete of a student
 - Check: OWASP top-10 checklist reviewed; restore drill done; Lighthouse accessibility ≥ 90
 

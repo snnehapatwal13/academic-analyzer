@@ -126,12 +126,12 @@ export default function StudentWhatIfPage() {
                     const changed = !isNaN(v) && t.pct !== null && Math.round(v) !== Math.round(t.pct);
                     return (
                       <tr key={t.topic_id} className={`border-t border-neutral-100 ${changed ? 'bg-blue-50' : ''}`}>
-                        <td className="px-3 py-2 font-medium">{t.name}<span className="ml-1 text-xs text-neutral-400">{t.domain}</span></td>
-                        <td className="px-3 py-2 tabular-nums">{t.pct !== null ? `${Math.round(t.pct)}%` : <span className="text-neutral-400">not assessed</span>}</td>
+                        <td className="px-3 py-2 font-medium">{t.name}<span className="ml-1 text-xs text-neutral-500">{t.domain}</span></td>
+                        <td className="px-3 py-2 tabular-nums">{t.pct !== null ? `${Math.round(t.pct)}%` : <span className="text-neutral-500">not assessed</span>}</td>
                         <td className="px-3 py-2">
                           {t.pct !== null ? (
                             <input type="number" min={0} max={100} aria-label={`Scenario % for ${t.name}`} value={customPcts[t.topic_id] ?? ''} onChange={(e) => setCustomPcts((p) => ({ ...p, [t.topic_id]: e.target.value }))} className="w-20 rounded border border-neutral-300 px-2 py-0.5 text-sm" />
-                          ) : <span className="text-neutral-400">—</span>}
+                          ) : <span className="text-neutral-500">—</span>}
                         </td>
                       </tr>
                     );
@@ -157,7 +157,7 @@ export default function StudentWhatIfPage() {
               <p className="text-xs text-neutral-500">Current</p>
               <p className="mt-1 text-2xl font-bold tabular-nums">{result.current.low}–{result.current.high}%</p>
             </div>
-            <div className="flex items-center text-2xl text-neutral-400">→</div>
+            <div className="flex items-center text-2xl text-neutral-500">→</div>
             <div className="min-w-36 rounded-xl border-2 border-neutral-900 bg-neutral-900 p-3 text-center text-white">
               <p className="text-xs text-neutral-300">With changes</p>
               <p className="mt-1 text-2xl font-bold tabular-nums">{result.estimate.low}–{result.estimate.high}%</p>
@@ -176,7 +176,7 @@ export default function StudentWhatIfPage() {
               })}
             </ul>
           )}
-          <p className="text-xs text-neutral-400">{result.note}</p>
+          <p className="text-xs text-neutral-500">{result.note}</p>
         </section>
       )}
     </div>

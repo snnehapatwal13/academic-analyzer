@@ -10,6 +10,8 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  /* Slightly darker than Tailwind's neutral-500 (#737373): that grey is 4.46:1 on the page background, just under WCAG AA. */
+  --color-neutral-500: #6b6b6b;
   --font-sans: var(--font-ui), -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 

@@ -247,6 +247,7 @@ Generated from the running app's OpenAPI schema by `make docs-api`; do not edit 
 | GET | `/students/{student_id}/bundle` | Student Bundle |
 | GET | `/students/{student_id}/performance` | Performance |
 | GET | `/students/{student_id}/predictions` | Predictions |
+| GET | `/students/{student_id}/replay` | Replay — What the official prediction would have been with the evidence up to `as_of` and a given settings version.  Read-only: nothing is stored, so it never changes the official history. Stored results are append-only, so the same question can also be answered from the saved rows (see /predictions). |
 | GET | `/students/{student_id}/report` | Report — Everything the student report screen shows, with the assessments behind each number. |
 | PUT | `/students/{student_id}/target` | Student Target — A school-set target replaces the pass-mark rule for that student. Saved as a new config version. |
 | POST | `/students/{student_id}/what-if` | What If Estimate — Scenario estimate for a set of topic changes. Never stored as the official prediction. |

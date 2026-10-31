@@ -12,7 +12,7 @@ interface WeakTopic { topic_id: number; topic: string; subject: string; avg_pct:
 interface Analytics { class_risk: ClassRisk[]; weak_topics: WeakTopic[] }
 
 function RiskBar({ high, medium, low, total }: { high: number; medium: number; low: number; total: number }) {
-  if (total === 0) return <span className="text-sm text-neutral-400">No data</span>;
+  if (total === 0) return <span className="text-sm text-neutral-500">No data</span>;
   return (
     <div className="flex h-4 w-full overflow-hidden rounded-full bg-neutral-100" role="img" aria-label={`High ${high}, Medium ${medium}, Low ${low}`}>
       {high > 0 && <div className="bg-red-400" style={{ width: `${(high / total) * 100}%` }} />}
@@ -54,9 +54,9 @@ export default function AnalyticsPage() {
                     <div className="flex-1"><RiskBar high={c.High} medium={c.Medium} low={c.Low} total={c.total} /></div>
                     <div className="w-24 shrink-0 text-right text-xs text-neutral-500">
                       <span className="font-semibold text-red-600">{c.High}</span>
-                      {' / '}<span className="font-semibold text-amber-600">{c.Medium}</span>
-                      {' / '}<span className="font-semibold text-green-600">{c.Low}</span>
-                      <span className="ml-1 text-neutral-400">({c.total})</span>
+                      {' / '}<span className="font-semibold text-amber-700">{c.Medium}</span>
+                      {' / '}<span className="font-semibold text-green-700">{c.Low}</span>
+                      <span className="ml-1 text-neutral-500">({c.total})</span>
                     </div>
                   </div>
                 ))}
@@ -78,10 +78,10 @@ export default function AnalyticsPage() {
                   {q.data?.weak_topics.map((t, i) => (
                     <tr key={t.topic_id} className="border-t border-neutral-100">
                       <td className="py-2 font-medium">
-                        <span className="mr-2 text-xs text-neutral-400">#{i + 1}</span>{t.topic}
+                        <span className="mr-2 text-xs text-neutral-500">#{i + 1}</span>{t.topic}
                       </td>
                       <td className="text-neutral-600">{t.subject}</td>
-                      <td className={`font-semibold ${t.avg_pct < 40 ? 'text-red-600' : t.avg_pct < 60 ? 'text-amber-600' : 'text-neutral-900'}`}>
+                      <td className={`font-semibold ${t.avg_pct < 40 ? 'text-red-600' : t.avg_pct < 60 ? 'text-amber-700' : 'text-neutral-900'}`}>
                         {t.avg_pct}%
                       </td>
                       <td className="text-neutral-500">{t.n}</td>

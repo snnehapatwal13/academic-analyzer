@@ -69,7 +69,7 @@ export default function NotificationBell() {
           <path d="M10 2a6 6 0 00-6 6v2.586l-.707.707A1 1 0 004 13h12a1 1 0 00.707-1.707L16 10.586V8a6 6 0 00-6-6zM10 18a3 3 0 01-3-3h6a3 3 0 01-3 3z" />
         </svg>
         {unread > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[9px] font-bold text-white">
+          <span className="absolute -right-0.5 -top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-red-600 text-[9px] font-bold text-white">
             {unread > 9 ? '9+' : unread}
           </span>
         )}
@@ -100,7 +100,7 @@ export default function NotificationBell() {
                   <div className="min-w-0 flex-1 text-left">
                     <p className={`truncate text-xs font-semibold ${n.read ? 'text-neutral-500' : 'text-neutral-900'}`}>{n.title}</p>
                     <p className="mt-0.5 line-clamp-2 text-xs text-neutral-500">{n.body}</p>
-                    <p className="mt-1 text-[10px] text-neutral-400">{new Date(n.created_at).toLocaleString()}</p>
+                    <p className="mt-1 text-[10px] text-neutral-500">{new Date(n.created_at).toLocaleString()}</p>
                   </div>
                   {!n.read && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-blue-500" aria-hidden="true" />}
                 </button>

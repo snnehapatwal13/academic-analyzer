@@ -112,7 +112,7 @@ function SubjectCard({ subject, showArchived }: { subject: Subject; showArchived
             {d.topics
               .filter((t) => t.is_active || showArchived)
               .map((t) => (
-                <li key={t.id} className={`flex flex-wrap items-center gap-3 py-1.5 text-sm ${t.is_active ? '' : 'text-neutral-400'}`}>
+                <li key={t.id} className={`flex flex-wrap items-center gap-3 py-1.5 text-sm ${t.is_active ? '' : 'text-neutral-500'}`}>
                   <span className="min-w-40 flex-1">
                     {t.name}
                     {t.has_marks && <span className="ml-2 rounded bg-neutral-100 px-1.5 py-0.5 text-xs text-neutral-600">has marks</span>}
