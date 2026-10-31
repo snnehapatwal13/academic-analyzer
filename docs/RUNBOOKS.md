@@ -165,7 +165,12 @@ It verifies the checksum, refuses a database that already has tables, restores, 
 2. `cp infra/.env.example infra/.env` and set every secret (`openssl rand -base64 48` is fine), plus `SERVER_NAME=academic.myschool.org` and the mail settings `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`.
 3. Get a certificate and put `fullchain.pem` and `privkey.pem` in `infra/certs/` (never commit them). With Let's Encrypt, for example: `certbot certonly --standalone -d academic.myschool.org` (stop anything on port 80 first), then copy `/etc/letsencrypt/live/academic.myschool.org/{fullchain,privkey}.pem` into `infra/certs/`. Renew every ~60 days and run `docker compose ... exec nginx nginx -s reload`.
 4. `make up-prod`. Only nginx publishes ports (80, which redirects, and 443); PostgreSQL, Redis, the API and the web container are reachable only inside the Docker network. Cookies are marked secure and `APP_ENV=production` stops demo accounts being created.
-5. There is no platform owner in a fresh database, and the demo seed's `owner@demo.platform` must not be used in production. **This step is not automated yet:** create the first platform-owner user yourself (a `user` row with `is_super_admin = true` and an argon2 password hash from `app.security.hash_password`) before creating schools at `/platform`.
+5. A fresh database has no platform owner (the demo seed's `owner@demo.platform` must never be used in production). Create yours, then sign in and create schools at `/platform`:
+   ```bash
+   docker compose --env-file infra/.env -f infra/docker-compose.yml -f infra/docker-compose.prod.yml exec -it api \
+     python -m scripts.create_owner --email you@myschool.org --name "Your Name"
+   ```
+   It asks for the password (10+ characters). Running it again for the same email resets that password and unlocks the account.
 6. Set up the nightly backup ([Backups and restore](#backups-and-restore)).
 
 **Verified (2026-10-31, locally, with a self-signed certificate on spare ports):** HTTP redirects to HTTPS; the page is served over HTTP/2 with HSTS, `nosniff`, `X-Frame-Options` and a referrer policy; login over HTTPS sets `Secure` cookies; PostgreSQL and the API are not reachable from outside. **Not verified:** issuing or renewing a real Let's Encrypt certificate (needs a public domain), outgoing mail through a real SMTP service, and running on a Linux server rather than a Mac.
