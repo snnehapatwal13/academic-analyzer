@@ -274,6 +274,15 @@ Test counts are the totals reported at the time of each commit.
 
 ---
 
+## 2026-10-31 — Browser tests (Playwright), and a bug they found
+
+- **`make e2e`** (`scripts/e2e.sh`, `apps/web/e2e/`): Playwright with the Chrome already installed, against a throwaway stack (own SQLite database seeded with the demo school, API on :8788, web on :3188). 44 tests: login, wrong password, sign-out and route guards; all 35 main screens of the four roles open with no browser errors and no failed requests; Student A's report shows the PRD's 67–78% / Medium risk / Electricity, Probability, Circles; the assessment sources open; a teacher opens a student from the risk queue and downloads a CSV; a parent's request is approved by a teacher and the parent sees the answer; and the PRD loop: a teacher creates a test, fills the marks grid, publishes, and the student's report names the new test within seconds.
+- **Bug found and fixed:** after a teacher created a draft assessment it did not appear in the list. The list sorts by date, newest first, so a new draft usually landed on a later page and the teacher could not see what they had just made. The list now switches to Drafts after creating. Unit test added.
+- Eyeballed in screenshots: the teacher dashboard opens on Class 9 rather than Class 10, and the last label on the score-history chart is clipped ("Maths Pre-"). Neither is fixed.
+- Not wired into CI yet.
+
+---
+
 ## 2026-10-31 — PostgreSQL, row-level security, Redis jobs, performance (PLAN 1.9, 5.2, 5.4, 5.5)
 
 Installed PostgreSQL 16 and Redis with Homebrew (running as login services). Docker is not installed; see the next entries.

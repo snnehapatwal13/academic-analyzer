@@ -229,11 +229,12 @@ export default function AssessmentsManager({ isAdmin }: { isAdmin: boolean }) {
   if ((classes.data ?? []).length === 0) {
     return <section className={card}><p className="text-sm text-neutral-600">{isAdmin ? 'No classes yet. Add a class first.' : 'You have no classes assigned yet. Ask your school administrator to assign you.'}</p></section>;
   }
+  // After creating a draft the list switches to Drafts: it sorts by date, so a new one could otherwise be on a later page.
   const showForm = creating || editing;
   return (
     <div className="space-y-5">
       {showForm ? (
-        <AssessmentForm key={editing?.id ?? 'new'} classes={classes.data ?? []} mine={mine} isAdmin={isAdmin} editing={editing} onDone={() => { setEditing(null); setCreating(false); }} />
+        <AssessmentForm key={editing?.id ?? 'new'} classes={classes.data ?? []} mine={mine} isAdmin={isAdmin} editing={editing} onDone={() => { if (creating) { setStatus('draft'); setClassId(''); setTerm(''); setPage(1); } setEditing(null); setCreating(false); }} />
       ) : (
         <button className={primary} onClick={() => setCreating(true)}>New assessment</button>
       )}

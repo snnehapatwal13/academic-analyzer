@@ -78,6 +78,12 @@ make web-test
 make lint
 ```
 
+Browser tests drive the Google Chrome installed on your machine against a throwaway copy of the app (its own database and ports 8788 / 3188; it never touches your dev servers):
+
+```bash
+make e2e
+```
+
 For the web TypeScript check and production build:
 
 ```bash

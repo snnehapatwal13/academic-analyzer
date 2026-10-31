@@ -114,3 +114,15 @@ it('editing locks the class and subject and sends a PATCH', async () => {
   expect(String(patch[0])).toContain('/marks/assessments/1');
   expect(JSON.parse((patch[1] as RequestInit).body as string)).toMatchObject({ title: 'Renamed', max_marks: 20, topics: [{ topic_id: 11, marks: 20 }] });
 });
+
+it('after creating a draft the list shows drafts, so the new one is not lost on a later page', async () => {
+  const spy = mockApi([], [], (url, init) => (init?.method === 'POST' ? respond(201, row(9, 'Test')) : undefined));
+  renderWithClient(<AssessmentsManager isAdmin />);
+  await userEvent.click(await screen.findByRole('button', { name: 'New assessment' }));
+  await userEvent.type(await screen.findByLabelText('Title'), 'Unit test 2');
+  await userEvent.type(await screen.findByLabelText('Marks for Polynomials'), '12');
+  await userEvent.type(screen.getByLabelText('Marks for Quadratics'), '8');
+  await userEvent.click(screen.getByRole('button', { name: 'Create draft' }));
+  await waitFor(() => expect(screen.getByLabelText('Filter by status')).toHaveValue('draft'));
+  await waitFor(() => expect(spy.mock.calls.some((c) => String(c[0]).includes('/marks/assessments?') && String(c[0]).includes('status=draft'))).toBe(true));
+});
