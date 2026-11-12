@@ -15,7 +15,7 @@ tmp="$(mktemp -d)"
 pids=()
 
 for p in "$api_port" "$web_port"; do
-  if lsof -nP -iTCP:"$p" -sTCP:LISTEN >/dev/null 2>&1; then echo "e2e.sh: port $p is already in use; set E2E_API_PORT / E2E_WEB_PORT" >&2; exit 1; fi
+  if command -v lsof >/dev/null 2>&1 && lsof -nP -iTCP:"$p" -sTCP:LISTEN >/dev/null 2>&1; then echo "e2e.sh: port $p is already in use; set E2E_API_PORT / E2E_WEB_PORT" >&2; exit 1; fi
 done
 
 cp "$root/apps/web/tsconfig.json" "$tmp/tsconfig.json.bak"        # `next build` with a custom distDir edits it
@@ -31,7 +31,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-py="$root/.venv/bin/python"
+py="${E2E_PYTHON:-$root/.venv/bin/python}"   # CI sets E2E_PYTHON to the runner's python
 export DB_URL="sqlite:///$tmp/e2e.db" ERP_DIR="$tmp/erp" JWT_SECRET="e2e-secret-$(date +%s)-0123456789abcdef0123456789"
 unset AUTH_ALLOW_HEADER_STUB
 
