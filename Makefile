@@ -1,28 +1,67 @@
+# Monorepo helpers. API lives in apps/api, web in apps/web, containers in infra/.
 PYTHON ?= python3
-VENV   := .venv
+VENV   := $(CURDIR)/.venv
 PY     := $(VENV)/bin/python
-PORT   ?= 8000
-UI_PORT ?= 8501
+API_PORT ?= 8000
+WEB_PORT ?= 3000
+COMPOSE := docker compose -f infra/docker-compose.yml --env-file infra/.env
 
-.PHONY: setup seed test api ui run-all clean
+PG_TEST_URL ?= postgresql+psycopg://academic:academic-dev@localhost:5432/academic_test
 
-setup:
+.PHONY: setup seed test test-pg e2e api web web-install web-test lint up up-prod down logs migrate revision clean docs-api
+
+setup:                      ## python venv + API dependencies
 	$(PYTHON) -m venv $(VENV)
 	$(PY) -m pip install --upgrade pip
-	$(PY) -m pip install -r requirements.txt
+	$(PY) -m pip install -r apps/api/requirements-dev.txt
 
-seed:
-	$(PY) -m scripts.seed_demo --reset
+seed:                       ## demo data (SQLite unless DB_URL is set)
+	cd apps/api && $(PY) -m scripts.seed_demo --reset
 
-test:
-	$(PY) -m pytest -q
+test:                       ## API tests
+	cd apps/api && $(PY) -m pytest -q
 
-api:
-	$(PY) -m uvicorn app.main:app --reload --port $(PORT)
+e2e:                        ## browser tests (Playwright + the installed Chrome) against a throwaway copy of the app on :8788/:3188
+	./scripts/e2e.sh
 
-ui: api   # the web UI is served by the same server: open http://localhost:$(PORT)
+test-pg:                    ## the same API tests on PostgreSQL (each test gets its own schema); see docs/RUNBOOKS.md
+	cd apps/api && TEST_DB_URL=$(PG_TEST_URL) $(PY) -m pytest -q
 
-run-all: api
+api:                        ## API with reload on :8000 (legacy UI also served at /)
+	cd apps/api && AUTH_ALLOW_HEADER_STUB=1 $(PY) -m uvicorn app.main:app --reload --port $(API_PORT)   # the stub only keeps the v1 prototype page working; the new app uses real logins
+
+docs-api:                    ## regenerate docs/API-REFERENCE.md and docs/api/openapi.json
+	cd apps/api && $(PY) -m scripts.export_openapi
+
+web-install:
+	cd apps/web && npm install
+
+web:                        ## Next.js dev server on :3000
+	cd apps/web && npm run dev -- --port $(WEB_PORT)
+
+web-test:
+	cd apps/web && npm test
+
+lint:
+	cd apps/web && npm run lint
+
+up:                         ## whole stack in Docker (Docker Desktop, or Colima: `colima start`)
+	$(COMPOSE) up --build -d
+
+up-prod:                    ## production overlay: nginx + TLS, nothing else published (see docs/RUNBOOKS.md, Going live)
+	$(COMPOSE) -f infra/docker-compose.prod.yml up --build -d
+
+down:
+	$(COMPOSE) down
+
+logs:
+	$(COMPOSE) logs -f --tail=100
+
+migrate:                    ## apply database migrations
+	cd apps/api && $(PY) -m alembic upgrade head
+
+revision:                   ## new migration from model changes: make revision m="add users"
+	cd apps/api && $(PY) -m alembic revision --autogenerate -m "$(m)"
 
 clean:
-	rm -f analytics.db
+	rm -f apps/api/analytics.db

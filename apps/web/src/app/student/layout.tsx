@@ -1,0 +1,54 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { t } from '@/lib/i18n';
+import RoleShell from '@/components/RoleShell';
+
+const NAV = [
+  { href: '/student', label: t('nav.student.report'), hint: t('nav.student.report.hint') },
+  { href: '/student/plan', label: t('nav.student.plan'), hint: t('nav.student.plan.hint') },
+  { href: '/student/progress', label: t('nav.student.progress'), hint: t('nav.student.progress.hint') },
+  { href: '/student/request', label: t('nav.student.request'), hint: t('nav.student.request.hint') },
+  { href: '/student/what-if', label: t('nav.student.whatIf'), hint: t('nav.student.whatIf.hint') },
+  { href: '/student/help', label: t('nav.student.help'), hint: t('nav.student.help.hint') },
+];
+
+function StudentNav() {
+  const path = usePathname();
+  const active = (href: string) => (href === '/student' ? path === '/student' : path.startsWith(href));
+  return (
+    <nav className="relative flex gap-1 overflow-x-auto md:flex-col" aria-label="Student pages">
+      <div className="pointer-events-none absolute right-0 top-0 h-full w-6 bg-gradient-to-l from-white md:hidden" aria-hidden />
+      {NAV.map((n) => (
+        <Link
+          key={n.href}
+          href={n.href}
+          title={n.hint}
+          aria-current={active(n.href) ? 'page' : undefined}
+          className={`group flex shrink-0 flex-col rounded-lg px-3 py-2 text-sm font-medium md:shrink ${active(n.href) ? 'bg-neutral-900 text-white' : 'text-neutral-700 hover:bg-neutral-100'}`}
+        >
+          <span className="whitespace-nowrap">{n.label}</span>
+          {n.hint && <span className={`mt-0.5 hidden text-xs font-normal leading-tight md:block ${active(n.href) ? 'text-neutral-300' : 'text-neutral-600'}`}>{n.hint}</span>}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+export default function StudentLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <RoleShell allow={['student']} title="My academics" wide>
+      {() => (
+        <div className="flex flex-col gap-6 md:flex-row">
+          <aside className="md:w-48 md:shrink-0">
+            <div className="rounded-2xl border border-neutral-200 bg-white p-2">
+              <StudentNav />
+            </div>
+          </aside>
+          <section className="min-w-0 flex-1">{children}</section>
+        </div>
+      )}
+    </RoleShell>
+  );
+}
