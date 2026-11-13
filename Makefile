@@ -8,7 +8,7 @@ COMPOSE := docker compose -f infra/docker-compose.yml --env-file infra/.env
 
 PG_TEST_URL ?= postgresql+psycopg://academic:academic-dev@localhost:5432/academic_test
 
-.PHONY: setup seed test test-pg e2e api web web-install web-test lint up up-prod down logs migrate revision clean docs-api
+.PHONY: setup seed test test-pg e2e stress api web web-install web-test lint up up-prod down logs migrate revision clean docs-api
 
 setup:                      ## python venv + API dependencies
 	$(PYTHON) -m venv $(VENV)
@@ -20,6 +20,9 @@ seed:                       ## demo data (SQLite unless DB_URL is set)
 
 test:                       ## API tests
 	cd apps/api && $(PY) -m pytest -q
+
+stress:                     ## stress test: a messy throwaway school, every endpoint called, any server error reported
+	rm -f /tmp/messy.db && cd apps/api && DB_URL=sqlite:////tmp/messy.db ../../.venv/bin/python -m scripts.messy_school
 
 e2e:                        ## browser tests (Playwright + the installed Chrome) against a throwaway copy of the app on :8788/:3188
 	./scripts/e2e.sh

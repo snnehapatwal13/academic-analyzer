@@ -8,6 +8,15 @@ Test counts are the totals reported at the time of each commit.
 
 ## Unreleased
 
+### 2026-11-12: Stress test with a messy school
+
+- **New `make stress`** (`apps/api/scripts/messy_school.py`): builds a throwaway school full of awkward data (students with no marks, only absences, one assessment, perfect or zero scores, withdrawn or unenrolled, long and non-Latin names, no section, a zero-mark part and marks above the maximum; a subject with no topics, a never-assessed topic, draft, future and planned assessments, an empty class and a one-student class), recomputes everyone, then calls every read endpoint as admin, teacher, student and parent (1,536 calls, including all ten reports for every class and section filter) and every write endpoint with empty and junk bodies (720 calls). It reports any server error and any NaN or infinite number.
+- **Fixed: student data export crashed for every student** (`GET /api/v1/people/students/{id}/export`). It read fields the student record does not have (date of birth, gender) and misnamed the marks field. The export no longer lists date of birth or gender, because the app has never stored them.
+- **Fixed: student data deletion crashed** (`DELETE .../gdpr-delete`, a missing import), so the right-to-erasure path never worked.
+- **Fixed: `GET /students/{id}/bundle` crashed for a student with no enrolment**; it now returns a clean 404.
+- **Fixed: the older `DELETE /assessments/{id}` crashed** on a draft with marks typed into its grid; it now clears them, and refuses reassessments that belong to a practice cycle.
+- New tests in `tests/test_edge_cases.py` (5); each fails on the old code. API suite: 386 passed + 8 skipped on SQLite, 394 passed on PostgreSQL.
+
 ### M10: Hardening and operations
 
 #### M10.1 Security middleware stack
@@ -22,7 +31,7 @@ Test counts are the totals reported at the time of each commit.
 
 #### M10.5 Data lifecycle — GDPR
 - **`GET /api/v1/people/students/{id}/export`**: returns a full JSON dump of the student's data (profile, enrolments, scores, predictions, interventions, requests, recommendations).
-- **`DELETE /api/v1/people/students/{id}/gdpr-delete`**: anonymises PII in place (`[Removed]` name, null admission/DOB/gender/ERP ref). Disables the user account if no other school memberships exist. Preserves aggregate rows for analytics continuity.
+- **`DELETE /api/v1/people/students/{id}/gdpr-delete`**: anonymises PII in place (`[Removed]` name, null admission number, replaced ERP ref). Disables the user account if no other school memberships exist. Preserves aggregate rows for analytics continuity.
 
 ### M9: Email and notifications
 

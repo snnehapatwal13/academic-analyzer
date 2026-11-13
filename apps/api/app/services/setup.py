@@ -203,7 +203,13 @@ def update_planned(session: Session, school_id: int, assessment_id: int, title: 
 
 
 def delete_planned(session: Session, school_id: int, assessment_id: int) -> None:
-    session.delete(_planned(session, school_id, assessment_id))
+    from app.models import Intervention
+    from app.services.sheets import delete_for_assessment
+    a = _planned(session, school_id, assessment_id)
+    if a.for_student_id or session.scalar(select(func.count()).select_from(Intervention).where(Intervention.reassessment_id == a.assessment_id)):
+        raise SetupError("This reassessment belongs to a practice cycle, so it cannot be deleted.")
+    delete_for_assessment(session, a.assessment_id)       # marks typed into the draft grid go with it
+    session.delete(a)
 
 
 # --------------------------------------------------------------------- rules

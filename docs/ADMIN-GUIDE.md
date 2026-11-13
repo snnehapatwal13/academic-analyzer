@@ -82,7 +82,7 @@ Risk distribution by class and the weakest topics across the school.
 ## 9. Student data: export and deletion
 
 - **Export:** `GET /api/v1/people/students/{id}/export` returns a JSON dump of everything held for a student (admin only).
-- **GDPR delete:** `DELETE /api/v1/people/students/{id}/gdpr-delete` anonymises the name, admission number, date of birth, gender and ERP reference in place, and disables the login if the person has no other school. Marks, scores and aggregate analytics are kept so class results stay consistent. This cannot be undone.
+- **GDPR delete:** `DELETE /api/v1/people/students/{id}/gdpr-delete` anonymises the name, admission number and ERP reference in place, and disables the login if the person has no other school. Marks, scores and aggregate analytics are kept so class results stay consistent. This cannot be undone.
 
 ## 10. Notifications
 

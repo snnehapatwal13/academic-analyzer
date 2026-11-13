@@ -315,4 +315,6 @@ def student_bundle(student_id: int, ctx: Ctx = Depends(get_ctx), session: Sessio
     s = session.get(Student, student_id)
     if s is None or s.school_id != ctx.school_id:
         raise HTTPException(404, "Student not found")
+    if session.scalar(select(Enrolment.enrolment_id).where(Enrolment.school_id == ctx.school_id, Enrolment.student_id == student_id)) is None:
+        raise HTTPException(404, "This student is not enrolled in any class")
     return views.student_bundle(session, ctx.school_id, student_id)

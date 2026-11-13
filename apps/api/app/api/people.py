@@ -314,10 +314,9 @@ def export_student(student_id: int, ctx: Ctx = Depends(admin_only), session: Ses
     scores = session.scalars(select(Score).where(Score.student_id == student_id, Score.school_id == ctx.school_id)).all()
     guardians = session.scalars(select(Guardian).where(Guardian.student_id == student_id, Guardian.school_id == ctx.school_id)).all()
     return dict(
-        student=dict(id=st.student_id, name=st.name, admission_no=st.admission_no,
-                     dob=st.dob.isoformat() if st.dob else None, gender=st.gender, erp_ref=st.erp_student_ref),
+        student=dict(id=st.student_id, name=st.name, admission_no=st.admission_no, erp_ref=st.erp_student_ref),
         enrolments=[dict(class_id=e.class_id, section=e.section, year=e.academic_year, status=e.status) for e in enrolments],
-        scores=[dict(id=s.score_id, assessment_id=s.assessment_id, topic_id=s.topic_id, obtained=s.obtained, max=s.max_marks) for s in scores],
+        scores=[dict(id=s.score_id, assessment_id=s.assessment_id, topic_id=s.topic_id, obtained=s.marks_obtained, max=s.max_marks, absent=bool(s.absent_flag)) for s in scores],
         performance=[dict(id=p.perf_id, level=p.level, ref=p.level_ref, pct=p.pct, band=p.band, as_of=p.as_of.isoformat()) for p in perf],
         predictions=[dict(id=p.pred_id, subject_id=p.subject_id, P=p.predicted, low=p.low, high=p.high, risk=p.risk, as_of=p.as_of.isoformat()) for p in preds],
         recommendations=[dict(id=r.rec_id, topic_id=r.topic_id, action=r.action_type, status=r.status, as_of=r.as_of.isoformat()) for r in recs],
@@ -331,15 +330,13 @@ def export_student(student_id: int, ctx: Ctx = Depends(admin_only), session: Ses
 def gdpr_delete(student_id: int, ctx: Ctx = Depends(admin_only), session: Session = Depends(get_session)):
     """Anonymise all PII for a student (name, admission number, linked login). Marks, scores and analytics
     records are kept for aggregate statistics but carry no identifiable information after this call."""
-    from app.models import Guardian, Membership as Mbr
+    from app.models import Guardian, Membership as Mbr, Student
     st = session.get(Student, student_id)
     if not st or st.school_id != ctx.school_id:
         raise HTTPException(404)
     # anonymise the student record
     st.name = "[Removed]"
     st.admission_no = None
-    st.dob = None
-    st.gender = None
     st.erp_student_ref = f"gdpr-{student_id}"
     # disable any user memberships linked to this student
     for m in session.scalars(select(Mbr).where(Mbr.student_id == student_id, Mbr.school_id == ctx.school_id)).all():
