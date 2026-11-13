@@ -24,6 +24,9 @@ from app.models import (Assessment, Class, Domain, Enrolment, MarkDraft, School,
 from app.services.pipeline import run_school
 
 
+SECRET = "ZZ-SECRET-STUDENT"
+
+
 def build(n_normal: int = 40, seed: int = 11) -> dict:
     rng = random.Random(seed)
     ids: dict = {"groups": {}}
@@ -129,7 +132,7 @@ def build(n_normal: int = 40, seed: int = 11) -> dict:
         for i in range(2):
             fill(student("GONE%d" % i, status="withdrawn", group="withdrawn"), 60)
         fill(student("NOENROL", enrol=False, group="unenrolled"), 60)
-        fill(student("LONG", name="Aishwarya " * 30 + "Raghunathan", group="long_name"), 55)
+        fill(student("LONG", name=("Aishwarya " * 30)[:200], group="long_name"), 55)
         fill(student("UNI", name="अनन्या सिंह 😀 O'Brien-Müller", group="unicode"), 72)
         for i in range(2):
             fill(student("NOSEC%d" % i, section=None, group="no_section"), 58)
@@ -145,6 +148,21 @@ def build(n_normal: int = 40, seed: int = 11) -> dict:
         put(st, pub[1][0], m_tops[0], 3.0)
         s8 = student("EIGHT", cls=cls8, section=None, group="class8_only")
         put(s8, small_a, small_tops[0], 4.0)
+        # a second school whose data must never show up for the first one
+        other = School(name="Other school", board="CBSE", academic_year_start=date(2026, 4, 1))
+        s.add(other)
+        s.flush()
+        ocls = Class(school_id=other.school_id, grade=10, academic_year="2026-27")
+        s.add(ocls)
+        s.flush()
+        osub = Subject(school_id=other.school_id, class_id=ocls.class_id, name="Mathematics", final_max_marks=100)
+        s.add(osub)
+        s.flush()
+        ost = Student(school_id=other.school_id, erp_student_ref="OTHER-1", name=SECRET, admission_no="ZZ/1")
+        s.add(ost)
+        s.flush()
+        s.add(Enrolment(school_id=other.school_id, student_id=ost.student_id, class_id=ocls.class_id, section="A", academic_year="2026-27", status="active"))
+        ids["other_school"], ids["other_student"] = other.school_id, ost.student_id
         # marks typed into the draft grid (one filled, one blank, one absent): these must never count
         s.add_all([MarkDraft(school_id=sid, assessment_id=draft.assessment_id, student_id=ids["groups"]["normal"][0], topic_id=m_tops[0], marks=5.0),
                    MarkDraft(school_id=sid, assessment_id=draft.assessment_id, student_id=ids["groups"]["normal"][1], topic_id=m_tops[0], marks=None),
@@ -194,6 +212,8 @@ def sweep(ids: dict) -> list:
         r = c.get(url, headers=headers, params=query or {})
         calls += 1
         label = "%s %s [%s] as %s" % ("GET", url, extra_label, role)
+        if SECRET in r.text:
+            problems.append("LEAK: %s returned another school's student" % label)
         if r.status_code >= 500:
             problems.append("%s -> %d %s" % (label, r.status_code, r.text[:160]))
             return
@@ -204,6 +224,12 @@ def sweep(ids: dict) -> list:
         for bad in _bad_numbers(body):
             problems.append("%s -> NaN/inf at %s" % (label, bad))
 
+    for role in ("admin", "teacher"):       # the other school's student, asked for by id from inside the first school: must be "not found"
+        for path in ("/students/%d/bundle", "/api/v1/people/students/%d/export", "/students/%d/predictions", "/api/v1/students/%d/replay"):
+            r = c.get(path % ids["other_student"], headers={"X-School-Id": str(sid), "X-Role": role})
+            calls += 1
+            if r.status_code == 200 or SECRET in r.text:
+                problems.append("LEAK: GET %s as %s in school %d -> %d" % (path % ids["other_student"], role, sid, r.status_code))
     for path, ops in spec["paths"].items():
         if "get" not in ops:
             continue
@@ -248,7 +274,9 @@ def sweep_writes(ids: dict) -> list:
     sid = ids["school"]
     fill = {"student_id": ids["groups"]["normal"][1], "class_id": ids["class10"], "subject_id": ids["maths"], "assessment_id": ids["draft"], "school_id": sid}
     problems, calls = [], 0
-    bodies = [{}, {"name": None, "id": "x", "marks": "abc", "items": 5}, [], "text"]
+    long = "x" * 5000       # PostgreSQL enforces column lengths (SQLite does not): over-long text must be a 4xx, not a database error
+    bodies = [{k: long for k in ("name", "title", "message", "reason", "email", "admission_no", "section", "note", "description", "relationship", "topic", "kind")},
+              {}, {"name": None, "id": "x", "marks": "abc", "items": 5}, [], "text"]
     for path, ops in app.openapi()["paths"].items():
         if "/platform" in path or "/auth/" in path or path in ("/health", "/api/v1/health"):
             continue
@@ -272,6 +300,8 @@ def sweep_writes(ids: dict) -> list:
                                                                                  traceback.format_exc().splitlines()[-4].strip()))
                         continue
                     calls += 1
+                    if SECRET in r.text:
+                        problems.append("LEAK: %s %s as %s returned another school's student" % (method.upper(), url, role))
                     if r.status_code >= 500:
                         problems.append("%s %s as %s body=%r -> %d %s" % (method.upper(), url, role, body, r.status_code, r.text[:120]))
     print("write sweep: %d calls" % calls)
@@ -290,6 +320,15 @@ def main() -> int:
         rep = run_school(s, ids["school"])
     print("recomputed %d students, %d errors" % (rep.students, len(rep.errors)))
     problems = ["recompute: " + e for e in rep.errors]
+    if get_engine().dialect.name == "postgresql":       # a PostgreSQL run only means something if row-level security is really on
+        from sqlalchemy import func
+        with session_scope(school_id=ids["other_school"]) as s:
+            seen_by_other = s.scalar(select(func.count()).select_from(Score))
+        with session_scope() as s:
+            seen_unbound = s.scalar(select(func.count()).select_from(Score))
+        print("row-level security: the other school sees %d of this school's score rows, an unbound session sees %d (both must be 0)" % (seen_by_other, seen_unbound))
+        if seen_by_other or seen_unbound:
+            problems.append("row-level security is NOT active (connect as an ordinary role after `alembic upgrade head`, not a superuser)")
     problems += sweep(ids)
     problems += sweep_writes(ids)
     seen = set()

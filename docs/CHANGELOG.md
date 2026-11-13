@@ -15,6 +15,7 @@ Test counts are the totals reported at the time of each commit.
 - **Fixed: student data deletion crashed** (`DELETE .../gdpr-delete`, a missing import), so the right-to-erasure path never worked.
 - **Fixed: `GET /students/{id}/bundle` crashed for a student with no enrolment**; it now returns a clean 404.
 - **Fixed: the older `DELETE /assessments/{id}` crashed** on a draft with marks typed into its grid; it now clears them, and refuses reassessments that belong to a practice cycle.
+- **`make stress-pg`**: the same run on PostgreSQL as an ordinary role after the real migrations, with row-level security on. It also adds a second school holding a marker student and fails if that student ever appears in a response for the first school (1,544 reads, 900 writes including 5,000-character text in every text field: no errors, no leaks). It checks itself that row-level security is really active, and fails if it is not. Note: row-level security covers the 8 tables that hold marks and results (score, performance, prediction, recommendation, intervention, request, draft marks, notification); the student, enrolment and structure tables are protected by the per-school filter in the application only.
 - New tests in `tests/test_edge_cases.py` (5); each fails on the old code. API suite: 386 passed + 8 skipped on SQLite, 394 passed on PostgreSQL.
 
 ### M10: Hardening and operations
