@@ -4,6 +4,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import AuthCard, { Field, FormError, SubmitButton } from '@/components/AuthCard';
 import { api } from '@/lib/api';
+import { t } from '@/lib/i18n';
 
 export default function ResetPasswordPage() {
   const { token } = useParams<{ token: string }>();
@@ -14,7 +15,7 @@ export default function ResetPasswordPage() {
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
-    if (form.get('password') !== form.get('confirm')) return setError('The two passwords do not match.');
+    if (form.get('password') !== form.get('confirm')) return setError(t('auth.passwordsDiffer'));
     setBusy(true);
     setError(null);
     try {
@@ -27,12 +28,12 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <AuthCard title="Choose a new password" subtitle="Use at least 10 characters. You will be signed out on every device.">
+    <AuthCard title={t('auth.reset.title')} subtitle={t('auth.reset.subtitle')}>
       <form onSubmit={onSubmit} className="space-y-4">
-        <Field label="New password" id="password" type="password" autoComplete="new-password" minLength={10} required />
-        <Field label="Repeat the password" id="confirm" type="password" autoComplete="new-password" minLength={10} required />
+        <Field label={t('auth.reset.new')} id="password" type="password" autoComplete="new-password" minLength={10} required />
+        <Field label={t('auth.repeatPassword')} id="confirm" type="password" autoComplete="new-password" minLength={10} required />
         <FormError message={error} />
-        <SubmitButton busy={busy}>Change password</SubmitButton>
+        <SubmitButton busy={busy}>{t('auth.reset.submit')}</SubmitButton>
       </form>
     </AuthCard>
   );

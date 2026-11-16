@@ -3,7 +3,9 @@ import { en, type MessageKey } from './en';
 export type { MessageKey };
 
 /** Locales with a catalogue. Add a file next to en.ts and list it here; missing keys fall back to English. */
-const CATALOGUES: Record<string, Partial<Record<MessageKey, string>>> = { en };
+/** `pseudo` is for tests: every message wrapped in brackets, so text that never went through t() stands out on screen. */
+const pseudo = Object.fromEntries(Object.entries(en).map(([key, text]) => [key, `⟦${text}⟧`])) as Record<MessageKey, string>;
+const CATALOGUES: Record<string, Partial<Record<MessageKey, string>>> = { en, pseudo };
 
 let locale = 'en';
 

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { t } from '@/lib/i18n';
 
 /** The centred card used by every signed-out page. */
 export default function AuthCard({ title, subtitle, children, footer }: { title: string; subtitle?: string; children: React.ReactNode; footer?: React.ReactNode }) {
@@ -7,7 +8,7 @@ export default function AuthCard({ title, subtitle, children, footer }: { title:
       <div className="w-full max-w-sm">
         <div className="mb-6 flex items-center justify-center gap-2">
           <span className="grid h-8 w-8 place-items-center rounded-lg bg-neutral-900 text-sm font-bold text-white">m</span>
-          <span className="text-lg font-bold tracking-tight">Academic Intelligence</span>
+          <span className="text-lg font-bold tracking-tight">{t('app.nameLong')}</span>
         </div>
         <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
           <h1 className="text-lg font-semibold">{title}</h1>
@@ -32,7 +33,7 @@ export function Field({ label, id, ...props }: { label: string; id: string } & R
 export function SubmitButton({ busy, children }: { busy: boolean; children: React.ReactNode }) {
   return (
     <button type="submit" disabled={busy} className="w-full rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
-      {busy ? 'Please wait…' : children}
+      {busy ? t('common.pleaseWait') : children}
     </button>
   );
 }

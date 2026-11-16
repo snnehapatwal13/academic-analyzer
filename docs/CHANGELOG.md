@@ -8,6 +8,15 @@ Test counts are the totals reported at the time of each commit.
 
 ## Unreleased
 
+### 2026-11-16: i18n, first stage
+
+- Moved the text of the sign-in, forgot-password, reset-password and invitation pages, the shared header (including the school switcher and Back to all schools), the notification bell and list, the student and parent request form, the staff request inbox and the platform page into the English catalogue (about 130 strings). The screens read the same in English.
+- Request kinds and statuses: the values the server stores are unchanged; only the label shown is translated (`src/lib/requestLabels.ts`).
+- **`pseudo` locale and `src/lib/i18n/pseudo.test.tsx`**: every catalogue string wrapped in ⟦ ⟧; the test fails if a finished screen still shows text, a label or a placeholder that did not come from the catalogue. It already caught one miss ("All schools" in the header).
+- **`npm run i18n:audit`** counts the text still written directly in the screens: 721 strings in 53 of 59 files before, 651 in 43 after. Moving the rest (admin, teacher, student and parent screens) continues.
+- Not covered: messages that come from the API, role names in `lib/auth.ts`, and a screen for choosing a language.
+- Tests: web 216 unit (6 new) and 47 browser.
+
 ### 2026-11-16: Platform owner can open a school
 
 - **Owners can open any school as its admin.** The platform schools list has an **Open** button per school, and the top bar shows **Back to all schools** while inside one. API: `POST /auth/switch-school` now lets a platform owner open any school (and pass `school_id: null` to return); the session shows the role `school_admin` with a new `acting_as_owner: true` flag, stays in the school across token refreshes, and each entry is written to the audit log (`auth.owner_open_school`). Everyone else is unchanged: a school admin still cannot open another school (403).

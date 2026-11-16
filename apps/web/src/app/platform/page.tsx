@@ -6,6 +6,7 @@ import { useState } from 'react';
 import RoleShell from '@/components/RoleShell';
 import { api } from '@/lib/api';
 import { ROLE_HOME, useSession } from '@/lib/auth';
+import { t } from '@/lib/i18n';
 
 interface Board {
   board: string;
@@ -57,36 +58,36 @@ function CreateSchoolForm() {
   const done = create.data;
   return (
     <section className="rounded-2xl border border-neutral-200 bg-white p-6">
-      <h2 className="text-sm font-semibold">Create a school</h2>
+      <h2 className="text-sm font-semibold">{t('platform.create.title')}</h2>
       <p className="mt-1 text-sm text-neutral-600">
-        The school gets its own editable copy of the board&apos;s subjects and topics. The first administrator gets an email invitation to set a password.
+        {t('platform.create.intro')}
       </p>
       <form onSubmit={onSubmit} className="mt-4 grid gap-4 sm:grid-cols-2">
         <label className="text-sm font-medium sm:col-span-2">
-          School name
+          {t('platform.create.name')}
           <input name="name" required maxLength={200} className={input} />
         </label>
         <label className="text-sm font-medium">
-          Board
+          {t('platform.create.board')}
           <select name="board" required className={input} defaultValue="CBSE">
             {(boards.data ?? [{ board: 'CBSE', grades: [] }]).map((b) => (
               <option key={b.board} value={b.board}>
                 {b.board}
-                {b.grades.length ? ` (Class ${b.grades.join(', ')})` : ''}
+                {b.grades.length ? ` (${t('platform.create.classCount', { grades: b.grades.join(', ') })})` : ''}
               </option>
             ))}
           </select>
         </label>
         <label className="text-sm font-medium">
-          Academic year starts
+          {t('platform.create.year')}
           <input name="academic_year_start" type="date" required defaultValue={`${new Date().getFullYear()}-04-01`} className={input} />
         </label>
         <label className="text-sm font-medium">
-          First admin&apos;s name
+          {t('platform.create.adminName')}
           <input name="admin_name" required maxLength={200} className={input} />
         </label>
         <label className="text-sm font-medium">
-          First admin&apos;s email
+          {t('platform.create.adminEmail')}
           <input name="admin_email" type="email" required className={input} />
         </label>
         <div className="sm:col-span-2">
@@ -97,11 +98,11 @@ function CreateSchoolForm() {
           )}
           {done && !create.isPending && (
             <p role="status" className="mb-3 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">
-              {done.name} was created with {done.classes_created} class{done.classes_created === 1 ? '' : 'es'}. An invitation was sent to {done.admin_invited}.
+              {t('platform.create.done', { name: done.name, classes: done.classes_created === 1 ? t('platform.create.class1') : t('platform.create.classesN', { n: done.classes_created }), email: done.admin_invited })}
             </p>
           )}
           <button disabled={create.isPending} className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
-            {create.isPending ? 'Creating…' : 'Create school'}
+            {create.isPending ? t('platform.create.submitting') : t('platform.create.submit')}
           </button>
         </div>
       </form>
@@ -138,10 +139,10 @@ function SchoolsTable() {
   return (
     <section className="rounded-2xl border border-neutral-200 bg-white p-6">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-sm font-semibold">Schools{list.data ? ` (${list.data.total})` : ''}</h2>
+        <h2 className="text-sm font-semibold">{list.data ? t('platform.list.titleCount', { n: list.data.total }) : t('platform.list.title')}</h2>
         <input
-          aria-label="Search schools"
-          placeholder="Search by name"
+          aria-label={t('platform.list.search')}
+          placeholder={t('platform.list.searchHint')}
           value={q}
           onChange={(e) => {
             setQ(e.target.value);
@@ -160,22 +161,22 @@ function SchoolsTable() {
           {(list.error as Error).message}
         </p>
       ) : list.isLoading ? (
-        <p className="mt-4 text-sm text-neutral-500">Loading…</p>
+        <p className="mt-4 text-sm text-neutral-500">{t('common.loading')}</p>
       ) : list.data && list.data.items.length === 0 ? (
-        <p className="mt-4 text-sm text-neutral-500">{q ? 'No school matches that search.' : 'No schools yet. Create the first one above.'}</p>
+        <p className="mt-4 text-sm text-neutral-500">{q ? t('platform.list.noMatch') : t('platform.list.empty')}</p>
       ) : (
         <div className="mt-4 overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="text-xs uppercase text-neutral-500">
               <tr>
-                <th className="py-2 pr-4">School</th>
-                <th className="pr-4">Board</th>
-                <th className="pr-4">Year</th>
-                <th className="pr-4">Classes</th>
-                <th className="pr-4">Subjects</th>
-                <th className="pr-4">Admins</th>
+                <th className="py-2 pr-4">{t('platform.col.school')}</th>
+                <th className="pr-4">{t('platform.col.board')}</th>
+                <th className="pr-4">{t('platform.col.year')}</th>
+                <th className="pr-4">{t('platform.col.classes')}</th>
+                <th className="pr-4">{t('platform.col.subjects')}</th>
+                <th className="pr-4">{t('platform.col.admins')}</th>
                 <th>
-                  <span className="sr-only">Open</span>
+                  <span className="sr-only">{t('common.open')}</span>
                 </th>
               </tr>
             </thead>
@@ -187,15 +188,15 @@ function SchoolsTable() {
                   <td className="pr-4">{s.academic_year}</td>
                   <td className="pr-4">{s.classes}</td>
                   <td className="pr-4">{s.subjects}</td>
-                  <td className="pr-4">{s.admins === 0 ? <span className="text-amber-700">Invitation pending</span> : s.admins}</td>
+                  <td className="pr-4">{s.admins === 0 ? <span className="text-amber-700">{t('platform.pending')}</span> : s.admins}</td>
                   <td className="py-1 text-right">
                     <button
                       onClick={() => open(s.id)}
                       disabled={opening !== null}
-                      aria-label={`Open ${s.name}`}
+                      aria-label={t('platform.openAria', { name: s.name })}
                       className="rounded-lg border border-neutral-300 px-3 py-1 text-xs font-semibold hover:bg-neutral-100 disabled:opacity-60"
                     >
-                      {opening === s.id ? 'Opening…' : 'Open'}
+                      {opening === s.id ? t('platform.opening') : t('common.open')}
                     </button>
                   </td>
                 </tr>
@@ -207,13 +208,13 @@ function SchoolsTable() {
       {pages > 1 && (
         <div className="mt-4 flex items-center gap-3 text-sm">
           <button disabled={page <= 1} onClick={() => setPage(page - 1)} className="rounded-lg border border-neutral-300 px-3 py-1 disabled:opacity-40">
-            Previous
+            {t('common.previous')}
           </button>
           <span>
-            Page {page} of {pages}
+            {t('common.pageOf', { page, pages })}
           </span>
           <button disabled={page >= pages} onClick={() => setPage(page + 1)} className="rounded-lg border border-neutral-300 px-3 py-1 disabled:opacity-40">
-            Next
+            {t('common.next')}
           </button>
         </div>
       )}
@@ -223,7 +224,7 @@ function SchoolsTable() {
 
 export default function PlatformHome() {
   return (
-    <RoleShell allow={['super_admin']} title="Platform" wide>
+    <RoleShell allow={['super_admin']} title={t('platform.title')} wide>
       {() => (
         <div className="space-y-5">
           <CreateSchoolForm />

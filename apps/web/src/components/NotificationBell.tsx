@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
+import { t } from '@/lib/i18n';
 
 interface NotifItem {
   id: number; kind: string; title: string; body: string;
@@ -59,7 +60,7 @@ export default function NotificationBell() {
   return (
     <div ref={ref} className="relative">
       <button
-        aria-label={`Notifications${unread > 0 ? `, ${unread} unread` : ''}`}
+        aria-label={unread > 0 ? t('bell.titleUnread', { n: unread }) : t('bell.title')}
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={() => setOpen((v) => !v)}
@@ -76,25 +77,25 @@ export default function NotificationBell() {
       </button>
 
       {open && (
-        <div role="dialog" aria-modal="true" aria-label="Notifications" className="absolute right-0 top-10 z-50 w-80 rounded-2xl border border-neutral-200 bg-white shadow-lg">
+        <div role="dialog" aria-modal="true" aria-label={t('bell.title')} className="absolute right-0 top-10 z-50 w-80 rounded-2xl border border-neutral-200 bg-white shadow-lg">
           <div className="flex items-center justify-between border-b border-neutral-100 px-4 py-3">
-            <h2 className="text-sm font-semibold">Notifications</h2>
+            <h2 className="text-sm font-semibold">{t('bell.title')}</h2>
             {unread > 0 && (
               <button onClick={() => markAll.mutate()} className="text-xs text-neutral-500 hover:text-neutral-800">
-                Mark all read
+                {t('bell.markAll')}
               </button>
             )}
           </div>
-          <ul className="max-h-80 overflow-y-auto" aria-label="Notification list">
+          <ul className="max-h-80 overflow-y-auto" aria-label={t('bell.list')}>
             {q.data?.items.length === 0 && (
-              <li className="px-4 py-6 text-center text-sm text-neutral-500">No notifications yet.</li>
+              <li className="px-4 py-6 text-center text-sm text-neutral-500">{t('bell.none')}</li>
             )}
             {q.data?.items.map((n) => (
               <li key={n.id} className="border-b border-neutral-50">
                 <button
                   className={`flex w-full gap-3 px-4 py-3 text-left text-sm transition-colors hover:bg-neutral-50 ${n.read ? 'opacity-60' : ''}`}
                   onClick={() => { if (!n.read) markRead.mutate(n.id); setOpen(false); }}
-                  aria-label={`${n.title}${!n.read ? ', unread' : ''}`}
+                  aria-label={n.read ? n.title : t('bell.itemUnread', { title: n.title })}
                 >
                   <span className="mt-0.5 text-base" aria-hidden="true">{KIND_ICON[n.kind] ?? '🔔'}</span>
                   <div className="min-w-0 flex-1 text-left">

@@ -41,3 +41,13 @@ npm run lint
 npm run typecheck
 npm run build
 ```
+
+## Translating the interface
+
+All on-screen text is moving into one English catalogue, `src/lib/i18n/en.ts`, and screens read it with `t('some.key')`.
+
+- **Moving a screen over:** add its strings to `en.ts` (`'area.thing': 'Text'`, with `{name}` placeholders for values), replace the text with `t(...)`, and keep anything the server stores or compares (such as request kinds) as a value, translating only the label. Then add the screen to `src/lib/i18n/pseudo.test.tsx`.
+- **Proving a screen is finished:** `setLocale('pseudo')` wraps every catalogue string in ⟦ ⟧, and `pseudo.test.tsx` fails if a screen still shows any text, label or placeholder without the brackets.
+- **Progress:** `npm run i18n:audit` counts the strings still written directly in the screens (`-- --list` prints them).
+- **Adding a language:** add a file next to `en.ts` that translates some or all keys (anything missing falls back to English) and list it in `src/lib/i18n/index.ts`.
+- **Not translated yet:** messages that come from the API (errors and validation) are still English, and there is no screen for choosing a language.

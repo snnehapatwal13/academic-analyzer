@@ -6,6 +6,7 @@ import { useState } from 'react';
 import AuthCard, { Field, FormError, Link, SubmitButton } from '@/components/AuthCard';
 import { api } from '@/lib/api';
 import { Me, ROLE_HOME, ROLE_LABEL, useSession } from '@/lib/auth';
+import { t } from '@/lib/i18n';
 
 interface Invitation {
   email: string;
@@ -26,7 +27,7 @@ export default function InvitePage() {
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
-    if (!info.data?.has_account && form.get('password') !== form.get('confirm')) return setError('The two passwords do not match.');
+    if (!info.data?.has_account && form.get('password') !== form.get('confirm')) return setError(t('auth.passwordsDiffer'));
     setBusy(true);
     setError(null);
     try {
@@ -39,15 +40,15 @@ export default function InvitePage() {
     }
   }
 
-  if (info.isLoading) return <AuthCard title="Checking your invitation…">{null}</AuthCard>;
+  if (info.isLoading) return <AuthCard title={t('auth.invite.checking')}>{null}</AuthCard>;
   if (info.isError)
     return (
       <AuthCard
-        title="This link does not work"
+        title={t('auth.invite.broken')}
         subtitle={(info.error as Error).message}
         footer={
           <Link href="/login" className="underline">
-            Go to sign in
+            {t('auth.invite.toSignIn')}
           </Link>
         }
       >
@@ -56,18 +57,18 @@ export default function InvitePage() {
     );
   const inv = info.data!;
   return (
-    <AuthCard title={`Join ${inv.school}`} subtitle={`${inv.name}, you were invited as ${ROLE_LABEL[inv.role].toLowerCase()} (${inv.email}).`}>
+    <AuthCard title={t('auth.invite.join', { school: inv.school })} subtitle={t('auth.invite.invitedAs', { name: inv.name, role: ROLE_LABEL[inv.role].toLowerCase(), email: inv.email })}>
       <form onSubmit={onSubmit} className="space-y-4">
         {inv.has_account ? (
-          <p className="text-sm text-neutral-600">You already have an account with this email. Accepting adds this school to it; your password stays the same.</p>
+          <p className="text-sm text-neutral-600">{t('auth.invite.existing')}</p>
         ) : (
           <>
-            <Field label="Choose a password" id="password" type="password" autoComplete="new-password" minLength={10} required />
-            <Field label="Repeat the password" id="confirm" type="password" autoComplete="new-password" minLength={10} required />
+            <Field label={t('auth.invite.choose')} id="password" type="password" autoComplete="new-password" minLength={10} required />
+            <Field label={t('auth.repeatPassword')} id="confirm" type="password" autoComplete="new-password" minLength={10} required />
           </>
         )}
         <FormError message={error} />
-        <SubmitButton busy={busy}>{inv.has_account ? 'Accept invitation' : 'Create account and sign in'}</SubmitButton>
+        <SubmitButton busy={busy}>{inv.has_account ? t('auth.invite.accept') : t('auth.invite.create')}</SubmitButton>
       </form>
     </AuthCard>
   );
