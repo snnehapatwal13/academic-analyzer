@@ -67,7 +67,15 @@ export default function RoleShell({ allow, title, wide = false, children }: { al
                 ))}
               </select>
             )}
-            <NotificationBell />
+            {data.acting_as_owner && (
+              <button
+                onClick={() => session.switchSchool(null).then((m) => router.replace(ROLE_HOME[m.role]))}
+                className="rounded-lg border border-neutral-300 px-2 py-1 text-xs font-semibold hover:bg-neutral-100"
+              >
+                Back to all schools
+              </button>
+            )}
+            {data.school_id !== null && <NotificationBell />}
             <div className="text-right">
               <p className="max-w-[140px] truncate text-sm font-medium">{data.user.name}</p>
               <p className="text-xs text-neutral-500">{ROLE_LABEL[data.role]}</p>

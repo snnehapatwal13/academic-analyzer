@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
-import { me, renderWithClient, respond } from '@/test-utils';
+import { me, renderWithClient, replace, respond } from '@/test-utils';
 import PlatformHome from './page';
 
 afterEach(() => vi.restoreAllMocks());
@@ -46,4 +46,33 @@ it('shows the server message when creation is refused', async () => {
   await userEvent.type(screen.getByLabelText(/First admin.s email/), 'm@r.test');
   await userEvent.click(screen.getByRole('button', { name: 'Create school' }));
   await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('already exists'));
+});
+
+it('opens a school as its admin and goes to the admin home', async () => {
+  const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+    const url = String(input);
+    if (url.endsWith('/auth/me')) return respond(200, owner);
+    if (url.endsWith('/platform/boards')) return respond(200, []);
+    if (url.endsWith('/auth/switch-school')) return respond(200, me('school_admin', { acting_as_owner: true }));
+    return respond(200, schools);
+  });
+  replace.mockClear();
+  renderWithClient(<PlatformHome />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Open Greenfield School' }));
+  await waitFor(() => expect(replace).toHaveBeenCalledWith('/admin'));
+  const post = spy.mock.calls.find((c) => String(c[0]).endsWith('/auth/switch-school'))!;
+  expect(JSON.parse((post[1] as RequestInit).body as string)).toEqual({ school_id: 1 });
+});
+
+it('shows the server message when a school cannot be opened', async () => {
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+    const url = String(input);
+    if (url.endsWith('/auth/me')) return respond(200, owner);
+    if (url.endsWith('/platform/boards')) return respond(200, []);
+    if (url.endsWith('/auth/switch-school')) return respond(404, { detail: 'School not found.' });
+    return respond(200, schools);
+  });
+  renderWithClient(<PlatformHome />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Open Greenfield School' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('School not found.');
 });

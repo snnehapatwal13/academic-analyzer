@@ -1,9 +1,11 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import RoleShell from '@/components/RoleShell';
 import { api } from '@/lib/api';
+import { ROLE_HOME, useSession } from '@/lib/auth';
 
 interface Board {
   board: string;
@@ -108,6 +110,10 @@ function CreateSchoolForm() {
 }
 
 function SchoolsTable() {
+  const router = useRouter();
+  const session = useSession();
+  const [opening, setOpening] = useState<number | null>(null);
+  const [openError, setOpenError] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
   const list = useQuery<SchoolList>({
@@ -116,6 +122,18 @@ function SchoolsTable() {
     placeholderData: (prev) => prev,
   });
   const pages = Math.max(1, Math.ceil((list.data?.total ?? 0) / PAGE_SIZE));
+
+  async function open(id: number) {
+    setOpening(id);
+    setOpenError(null);
+    try {
+      const m = await session.switchSchool(id);
+      router.replace(ROLE_HOME[m.role]);
+    } catch (e) {
+      setOpenError((e as Error).message);
+      setOpening(null);
+    }
+  }
 
   return (
     <section className="rounded-2xl border border-neutral-200 bg-white p-6">
@@ -132,6 +150,11 @@ function SchoolsTable() {
           className="ml-auto w-56 rounded-lg border border-neutral-300 px-3 py-1.5 text-sm"
         />
       </div>
+      {openError && (
+        <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+          {openError}
+        </p>
+      )}
       {list.isError ? (
         <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
           {(list.error as Error).message}
@@ -150,7 +173,10 @@ function SchoolsTable() {
                 <th className="pr-4">Year</th>
                 <th className="pr-4">Classes</th>
                 <th className="pr-4">Subjects</th>
-                <th>Admins</th>
+                <th className="pr-4">Admins</th>
+                <th>
+                  <span className="sr-only">Open</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -161,7 +187,17 @@ function SchoolsTable() {
                   <td className="pr-4">{s.academic_year}</td>
                   <td className="pr-4">{s.classes}</td>
                   <td className="pr-4">{s.subjects}</td>
-                  <td>{s.admins === 0 ? <span className="text-amber-700">Invitation pending</span> : s.admins}</td>
+                  <td className="pr-4">{s.admins === 0 ? <span className="text-amber-700">Invitation pending</span> : s.admins}</td>
+                  <td className="py-1 text-right">
+                    <button
+                      onClick={() => open(s.id)}
+                      disabled={opening !== null}
+                      aria-label={`Open ${s.name}`}
+                      className="rounded-lg border border-neutral-300 px-3 py-1 text-xs font-semibold hover:bg-neutral-100 disabled:opacity-60"
+                    >
+                      {opening === s.id ? 'Opening…' : 'Open'}
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>

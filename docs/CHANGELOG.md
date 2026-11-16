@@ -8,6 +8,12 @@ Test counts are the totals reported at the time of each commit.
 
 ## Unreleased
 
+### 2026-11-16: Platform owner can open a school
+
+- **Owners can open any school as its admin.** The platform schools list has an **Open** button per school, and the top bar shows **Back to all schools** while inside one. API: `POST /auth/switch-school` now lets a platform owner open any school (and pass `school_id: null` to return); the session shows the role `school_admin` with a new `acting_as_owner: true` flag, stays in the school across token refreshes, and each entry is written to the audit log (`auth.owner_open_school`). Everyone else is unchanged: a school admin still cannot open another school (403).
+- **Fixed: the notification bell asked for notifications at platform level**, where an owner has no school, and got a 403 on every owner login. The bell is now hidden there. Found by the new browser test.
+- Tests: 3 API, 3 unit, 1 browser (each fails without the change). Totals: web 210 unit + 47 browser; API 389 passed + 8 skipped on SQLite, 397 on PostgreSQL.
+
 ### 2026-11-12: Stress test with a messy school
 
 - **New `make stress`** (`apps/api/scripts/messy_school.py`): builds a throwaway school full of awkward data (students with no marks, only absences, one assessment, perfect or zero scores, withdrawn or unenrolled, long and non-Latin names, no section, a zero-mark part and marks above the maximum; a subject with no topics, a never-assessed topic, draft, future and planned assessments, an empty class and a one-student class), recomputes everyone, then calls every read endpoint as admin, teacher, student and parent (1,536 calls, including all ten reports for every class and section filter) and every write endpoint with empty and junk bodies (720 calls). It reports any server error and any NaN or infinite number.

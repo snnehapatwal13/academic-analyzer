@@ -122,7 +122,7 @@ def refresh(session: Session, raw: Optional[str], device: Optional[str] = None) 
     if user is None or user.status != "active":
         raise AuthError(401, "Your session has ended. Please sign in again.")
     school_id = tok.school_id or None
-    role = "super_admin" if (user.is_super_admin and school_id is None) else None
+    role = "super_admin" if (user.is_super_admin and (school_id is None or _pick_membership(session, user, school_id) is None)) else None
     if role is None:
         m = _pick_membership(session, user, school_id)
         if m is None:
@@ -150,17 +150,26 @@ def logout_all(session: Session, user: User) -> None:
     audit(session, "auth.logout_all", user, status=200)
 
 
-def switch_school(session: Session, user: User, raw_refresh: Optional[str], school_id: int) -> Session_:
-    """Move this device's session into another school the user belongs to (new access token, rotated refresh token)."""
-    m = _pick_membership(session, user, school_id)
-    if m is None:
-        raise AuthError(403, "You do not belong to that school.")
+def switch_school(session: Session, user: User, raw_refresh: Optional[str], school_id: Optional[int]) -> Session_:
+    """Move this device's session into another school the user belongs to (new access token, rotated refresh token).
+
+    A platform owner may also open any school as its admin, and pass school_id=None to go back to the platform."""
+    owner_view = user.is_super_admin and (school_id is None or _pick_membership(session, user, school_id) is None)
+    if owner_view:
+        if school_id is not None and session.get(School, school_id) is None:
+            raise AuthError(404, "School not found.")
+        role = "super_admin"
+    else:
+        m = _pick_membership(session, user, school_id) if school_id is not None else None
+        if m is None:
+            raise AuthError(403, "You do not belong to that school.")
+        school_id, role = m.school_id, m.role
     tok = session.scalar(select(RefreshToken).where(RefreshToken.token_hash == sec.hash_token(raw_refresh or "")))
     if tok is None or tok.revoked_at is not None or tok.user_id != user.user_id:
         raise AuthError(401, "Your session has ended. Please sign in again.")
     tok.revoked_at, tok.replaced = _now(), True
-    s = _issue(session, user, m.school_id, m.role, tok.device, tok.family)
-    audit(session, "auth.switch_school", user, m.school_id, 200)
+    s = _issue(session, user, school_id, role, tok.device, tok.family)
+    audit(session, "auth.owner_open_school" if owner_view and school_id is not None else "auth.switch_school", user, school_id, 200)
     return s
 
 

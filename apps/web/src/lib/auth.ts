@@ -11,6 +11,8 @@ export interface Me {
   memberships: { school_id: number; school: string; role: Role }[];
   children: { id: number; name: string }[];
   student_id?: number | null;
+  /** A platform owner who has opened a school: they see it as its admin and can go back to the platform. */
+  acting_as_owner?: boolean;
 }
 
 export const ROLE_HOME: Record<Role, string> = {
@@ -57,7 +59,7 @@ export function useSession() {
       await api('POST', '/auth/logout').catch(() => undefined);
       qc.clear();
     },
-    async switchSchool(schoolId: number) {
+    async switchSchool(schoolId: number | null) {
       const me = await api<Me>('POST', '/auth/switch-school', { school_id: schoolId });
       qc.clear();
       qc.setQueryData(['me'], me);

@@ -167,7 +167,7 @@ Shared shell: sidebar by role, class + section selector (teacher/admin), school 
 - [x] 1.9 PostgreSQL row-level security on the tables holding student data and results (score, performance/prediction records, recommendation, intervention, student_request, mark_draft, notification). Migration `0011`; `app/rls.py`; each request/job is bound to its school, an unbound session sees nothing; 8 tests (`tests/test_rls.py`, run by `make test-pg`) including a mutation check that they fail with the policy off. The school_id filters stay as the first lock
 - [x] 1.10 Next.js: `/login`, `/forgot-password`, `/reset-password/[token]`, `/invite/[token]`, role home pages with a guard, cookie middleware, silent refresh with retry in the API client, admin "Invite someone" form
 - Check (done): all four demo roles sign in through the Next.js proxy; teacher gets 403 on admin routes; student and parent are limited to their own records; signed-out visitors are redirected to /login. 129 API tests, 14 web tests.
-- Not yet done in M1: super-admin "choose a school" (arrives with school creation in M2), TOTP for admins (later), rate limiting by IP (M10)
+- M1 leftovers: super-admin "choose a school" is done (2026-11-16: an Open button on the platform schools list, a Back to all schools button inside); TOTP for admins is still later; rate limiting by IP was done in M10
 
 ### M2 — School onboarding and academic structure (FR-01, FR-03)
 - [x] 2.1 super_admin: create school, choose board, clone template (reuse `board_templates.py`), first admin invitation

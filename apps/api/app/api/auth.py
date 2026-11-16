@@ -84,7 +84,7 @@ def logout_all(request: Request, response: Response, user: Optional[User] = Depe
 
 
 class SwitchIn(BaseModel):
-    school_id: int
+    school_id: Optional[int] = None        # a platform owner passes null to go back to the platform
 
 
 @router.post("/switch-school")
@@ -183,10 +183,13 @@ def invite(body: InviteIn, ctx: Ctx = Depends(admin_only), session: Session = De
 def me_payload(session: Session, user: User, school_id: Optional[int], role: str) -> dict:
     schools = {s.school_id: s.name for s in session.scalars(select(School))}
     ms = svc.memberships_of(session, user.user_id)
+    acting = role == "super_admin" and school_id is not None          # a platform owner inside a school: sees it as its admin
+    if acting:
+        role = "school_admin"
     out = dict(user=dict(id=user.user_id, name=user.name, email=user.email, is_super_admin=user.is_super_admin),
                school_id=school_id, role=role, school=schools.get(school_id),
                memberships=[dict(school_id=m.school_id, school=schools.get(m.school_id), role=m.role) for m in ms],
-               children=[])
+               children=[], acting_as_owner=acting)
     if role == "parent":
         out["children"] = [dict(id=s.student_id, name=s.name) for s in session.scalars(
             select(Student).join(Guardian, Guardian.student_id == Student.student_id).where(Guardian.user_id == user.user_id, Guardian.school_id == school_id))]

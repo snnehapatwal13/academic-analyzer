@@ -6,6 +6,8 @@ For the person who sets up and runs Academic Analyzer for a school. Teachers, st
 
 You receive an invitation email from the platform owner when your school is created. Open the link (valid 7 days), choose a password of at least 10 characters, and you land on `/admin`.
 
+**Platform owners:** sign in at the same page and you land on `/platform`, the list of schools. Press **Open** on a school to work inside it as its admin (you can set it up, invite people and publish marks); press **Back to all schools** in the top bar to return. Opening a school is recorded in the audit log.
+
 - Five wrong passwords lock the account for 15 minutes. An admin can unlock it earlier under **Users and access**.
 - **Forgot password** on the login page emails a single-use link valid for 1 hour. Using it signs you out of every device.
 - If you belong to several schools, a school switcher appears in the header.
