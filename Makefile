@@ -8,7 +8,7 @@ COMPOSE := docker compose -f infra/docker-compose.yml --env-file infra/.env
 
 PG_TEST_URL ?= postgresql+psycopg://academic:academic-dev@localhost:5432/academic_test
 
-.PHONY: setup seed test test-pg e2e stress stress-pg api web web-install web-test lint up up-prod down logs migrate revision clean docs-api
+.PHONY: setup seed test test-pg e2e stress stress-pg pilot api web web-install web-test lint up up-prod down logs migrate revision clean docs-api
 
 setup:                      ## python venv + API dependencies
 	$(PYTHON) -m venv $(VENV)
@@ -23,6 +23,9 @@ test:                       ## API tests
 
 stress:                     ## stress test: a messy throwaway school, every endpoint called, any server error reported
 	rm -f /tmp/messy.db && cd apps/api && DB_URL=sqlite:////tmp/messy.db ../../.venv/bin/python -m scripts.messy_school
+
+pilot:                      ## load the synthetic pilot class into data/pilot.db and run the blind prediction test
+	cd apps/api && PYTHONPATH=. ../../.venv/bin/python -m scripts.load_pilot --reset
 
 stress-pg:                  ## the same stress test on PostgreSQL with row-level security on (fresh database academic_stress, real migrations)
 	psql -d postgres -qc "drop database if exists academic_stress" -c "create database academic_stress owner academic"
