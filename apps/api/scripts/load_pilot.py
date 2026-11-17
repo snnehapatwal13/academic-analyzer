@@ -30,7 +30,7 @@ from sqlalchemy import select                                                   
 from app import security as sec                                                    # noqa: E402
 from app.db import Base, get_engine, init_db, session_scope                        # noqa: E402
 from app.deps import Ctx                                                           # noqa: E402
-from app.models import (Class, Domain, Membership, PredictionRecord, School, Student, Subject, TeacherAssignment,  # noqa: E402
+from app.models import (Guardian, Class, Domain, Membership, PredictionRecord, School, Student, Subject, TeacherAssignment,  # noqa: E402
                         Topic, User, AssessmentType)
 from app.config import load_config, seed_assessment_types                          # noqa: E402
 from app.services import curriculum, marks, people, sheets                         # noqa: E402
@@ -42,6 +42,27 @@ YEAR = "2026-27"
 TYPE_NAME = {"class_test": "Class test", "mid_term": "Half Yearly", "final": "Yearly"}
 SHEET_PREFIX = {"Mathematics": "maths", "Science": "science"}
 LOGINS = [("admin@pilot.school", "Pilot Admin", "school_admin"), ("teacher@pilot.school", "Pilot Teacher", "teacher")]
+FAMILY = [("S01", "student.s01@pilot.school", "parent.s01@pilot.school"),      # a strong student
+          ("S10", "student.s10@pilot.school", "parent.s10@pilot.school"),      # a student who needs help
+          ("S19", "student.s19@pilot.school", "parent.s19@pilot.school")]
+
+
+def add_family_logins(session, sid: int) -> list:
+    """A student login and a parent login for a few students. Safe to run again."""
+    made = []
+    for adm, s_email, p_email in FAMILY:
+        stu = session.scalar(select(Student).where(Student.school_id == sid, Student.admission_no == adm))
+        for email, name, role in ((s_email, "Student %s" % adm, "student"), (p_email, "Parent of %s" % adm, "parent")):
+            if session.scalar(select(User).where(User.email == email)):
+                continue
+            u = User(email=email, name=name, password_hash=sec.hash_password(PASSWORD), status="active")
+            session.add(u)
+            session.flush()
+            session.add(Membership(school_id=sid, user_id=u.user_id, role=role, student_id=stu.student_id if role == "student" else None))
+            if role == "parent":
+                session.add(Guardian(school_id=sid, user_id=u.user_id, student_id=stu.student_id, relationship="mother"))
+            made.append(email)
+    return made
 
 
 def read(name: str):
@@ -145,8 +166,13 @@ def pct_by_student(session, sid: int, subject_id: int, assessment_title_prefix: 
     return {s: 100.0 * v / a.max_marks for s, v in total.items()}, a.max_marks
 
 
-def main(reset: bool) -> None:
+def main(reset: bool, logins_only: bool = False) -> None:
     engine = get_engine()
+    if logins_only:
+        with session_scope(engine, bypass=True) as session:
+            sid = session.scalar(select(School.school_id).where(School.name.like("Pilot School%")))
+            print("added: %s" % (", ".join(add_family_logins(session, sid)) or "nothing (already there)"))
+        return
     if reset:
         Base.metadata.drop_all(engine)
     init_db(engine)
@@ -157,6 +183,7 @@ def main(reset: bool) -> None:
         ctx = Ctx(school_id=sid, role="admin", user="Pilot loader")
         for aid in ("A1", "A2", "A3", "A4", "A5"):
             print("loaded %s: %d sheets published" % (aid, load_assessment(session, sid, class_id, aid, ctx)))
+        add_family_logins(session, sid)
         rep = run_school(session, sid)
         print("recomputed %d students (errors %d)" % (rep.students, len(rep.errors)))
         subjects = {s.subject_id: s.name for s in session.scalars(select(Subject).where(Subject.school_id == sid))}
@@ -191,10 +218,12 @@ def main(reset: bool) -> None:
     for name, n, mean, med, mx, inside in summary:
         print("%-12s %8d %10.1f %10.1f %8.1f %9d/%d" % (name, n, mean, med, mx, inside, n))
     print("rows: %s" % (out / "prediction_vs_actual.csv"))
-    print("logins (password %s): %s" % (PASSWORD, ", ".join(l[0] for l in LOGINS)))
+    print("logins (password %s): %s" % (PASSWORD, ", ".join([l[0] for l in LOGINS] + [e for f in FAMILY for e in f[1:]])))
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
+    ap.add_argument("--logins-only", action="store_true", help="only add the student and parent logins to an already loaded pilot")
     ap.add_argument("--reset", action="store_true", help="drop and recreate every table in the pilot database first")
-    main(ap.parse_args().reset)
+    a = ap.parse_args()
+    main(a.reset, a.logins_only)
