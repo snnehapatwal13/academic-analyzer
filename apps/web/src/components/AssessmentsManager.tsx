@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { api } from '@/lib/api';
 
@@ -70,6 +71,7 @@ const round = (n: number) => Math.round(n * 1e6) / 1e6;
 // ------------------------------------------------------------------ form
 function AssessmentForm({ classes, mine, isAdmin, editing, onDone }: { classes: ClassRow[]; mine: Mine[]; isAdmin: boolean; editing: Assessment | null; onDone: () => void }) {
   const qc = useQueryClient();
+  const router = useRouter();
   const [classId, setClassId] = useState<number>(editing?.class_id ?? classes[0]?.class_id);
   const [subjectId, setSubjectId] = useState<number | null>(editing?.subject_id ?? null);
   const [marks, setMarks] = useState<Record<number, string>>(Object.fromEntries((editing?.topics ?? []).map((t) => [t.topic_id, String(t.marks)])));
@@ -110,9 +112,12 @@ function AssessmentForm({ classes, mine, isAdmin, editing, onDone }: { classes: 
         ? api('PATCH', `/marks/assessments/${editing.id}`, payload)
         : api('POST', '/marks/assessments', { ...payload, class_id: classId, subject_id: subject?.id });
     },
-    onSuccess: () => {
+    onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: ['assessments'] });
       onDone();
+      // a new test goes straight to its marks sheet, so "add a test" and "enter its marks" is one flow
+      const id = (res as { id?: number } | undefined)?.id;
+      if (!editing && id) router.push(`${isAdmin ? '/admin' : '/teacher'}/assessments/${id}`);
     },
   });
 
@@ -203,14 +208,14 @@ function AssessmentForm({ classes, mine, isAdmin, editing, onDone }: { classes: 
 }
 
 // ------------------------------------------------------------------ list
-export default function AssessmentsManager({ isAdmin }: { isAdmin: boolean }) {
+export default function AssessmentsManager({ isAdmin, startCreating = false }: { isAdmin: boolean; startCreating?: boolean }) {
   const qc = useQueryClient();
   const [classId, setClassId] = useState('');
   const [status, setStatus] = useState('');
   const [term, setTerm] = useState('');
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<Assessment | null>(null);
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(startCreating);
 
   const classes = useQuery<ClassRow[]>({ queryKey: ['assessments', 'classes'], queryFn: () => api('GET', '/classes') });
   const mineQ = useQuery<Mine[]>({ queryKey: ['assessments', 'mine'], queryFn: () => api('GET', '/people/my-assignments'), enabled: !isAdmin });

@@ -163,7 +163,8 @@ def student_detail(session: Session, school_id: int, student_id: int) -> dict:
     ivs = session.execute(select(Intervention, Recommendation).join(Recommendation, Recommendation.rec_id == Intervention.rec_id)
                           .where(Intervention.school_id == school_id, Intervention.student_id == student_id).order_by(Intervention.intervention_id)).all()
     return dict(
-        student=dict(id=stu.student_id, name=stu.name, admission_no=stu.admission_no, section=enrol.section if enrol else None, target=target),
+        student=dict(id=stu.student_id, name=stu.name, admission_no=stu.admission_no, section=enrol.section if enrol else None, target=target,
+                     grade=(session.get(Class, enrol.class_id).grade if enrol else None), roll_no=enrol.roll_no if enrol else None),
         as_of=iso(latest_as_of(session, PredictionRecord, school_id, student_id)), config_version=version, overall=overall, subjects=subs, priorities=prios,
         recommendations=dict(
             topics=[dict(topic_id=r.topic_id, topic=names[r.topic_id].name, subject_id=r.subject_id, subject=subjects[r.subject_id].name, pct=round(r.pct, 2),

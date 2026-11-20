@@ -7,18 +7,10 @@ import { useMe } from '@/lib/auth';
 import { api } from '@/lib/api';
 import { RISK_BADGE } from '@/components/workspace/risk';
 import type { Report } from '@/components/report/types';
+import { chartLabel } from '@/components/report/StudentReport';
 
 const card = 'rounded-2xl border border-neutral-200 bg-white p-5';
 
-/** Shorten common assessment names so they fit on a narrow X-axis. */
-function shortLabel(s: string) {
-  return s
-    .replace(/periodic\s+test/gi, 'PT')
-    .replace(/unit\s+test/gi, 'UT')
-    .replace(/half[\s-]yearly/gi, 'Half Yearly')
-    .replace(/final\s+exam/gi, 'Final')
-    .replace(/terminal\s+exam/gi, 'Terminal');
-}
 
 export default function StudentProgressPage() {
   const me = useMe();
@@ -41,8 +33,8 @@ export default function StudentProgressPage() {
     </div>
   );
 
-  const chartData = (selected?.points ?? []).map((p) => ({ label: p.title, score: Math.round(p.pct * 10) / 10 }));
-  const histData = (selected?.history ?? []).map((h) => ({ label: h.event, low: h.low, high: h.high, P: h.P }));
+  const chartData = (selected?.points ?? []).map((p) => ({ label: chartLabel(p.title, selected?.name ?? ''), score: Math.round(p.pct * 10) / 10 }));
+  const histData = (selected?.history ?? []).map((h) => ({ label: chartLabel(h.event, selected?.name ?? ''), low: h.low, high: h.high, P: h.P }));
 
   return (
     <div className="space-y-6">
@@ -70,25 +62,30 @@ export default function StudentProgressPage() {
         <>
           {/* Current summary */}
           <section className={card} aria-label="Current prediction">
-            <h2 className="mb-3 text-sm font-semibold">{selected.name}</h2>
+            <h2 className="mb-1 text-sm font-semibold">{selected.name}</h2>
+            <p className="-mt-2 mb-3 text-xs text-neutral-500">Where this subject is likely to finish in the final exam, based on the tests so far.</p>
             {selected.prediction ? (
               <div className="flex flex-wrap gap-6 text-sm">
                 <div>
                   <p className="text-xs text-neutral-500">Predicted range</p>
+                  <p className="text-[11px] text-neutral-400">likely final exam score</p>
                   <p className="mt-0.5 text-2xl font-bold tabular-nums">{selected.prediction.low}–{selected.prediction.high}%</p>
                 </div>
                 <div>
                   <p className="text-xs text-neutral-500">Risk</p>
+                  <p className="text-[11px] text-neutral-400">chance of a poor result</p>
                   <p className="mt-0.5">
                     <span className={`rounded px-1.5 py-0.5 text-xs font-semibold ${RISK_BADGE[selected.prediction.risk]}`}>{selected.prediction.risk}</span>
                   </p>
                 </div>
                 <div>
                   <p className="text-xs text-neutral-500">Assessments</p>
+                  <p className="text-[11px] text-neutral-400">tests counted so far</p>
                   <p className="mt-0.5 font-semibold">{selected.n}</p>
                 </div>
                 <div>
                   <p className="text-xs text-neutral-500">Coverage</p>
+                  <p className="text-[11px] text-neutral-400">share of the syllabus tested</p>
                   <p className="mt-0.5 font-semibold tabular-nums">{Math.round(selected.coverage)}%</p>
                 </div>
               </div>
@@ -100,11 +97,12 @@ export default function StudentProgressPage() {
           {/* Score chart */}
           {chartData.length > 1 && (
             <section className={card} aria-label="Assessment scores">
-              <h2 className="mb-3 text-sm font-semibold">Your assessment scores</h2>
+              <h2 className="text-sm font-semibold">Your assessment scores</h2>
+              <p className="mb-3 mt-0.5 text-xs text-neutral-500">The percentage you scored in each test, in order. A line going up means you are improving.</p>
               <ResponsiveContainer width="100%" height={180}>
                 <LineChart data={chartData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                  <XAxis dataKey="label" tick={{ fontSize: 10 }} tickFormatter={shortLabel} interval={0} />
+                  <XAxis dataKey="label" tick={{ fontSize: 10 }} interval={0} />
                   <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} unit="%" />
                   <Tooltip formatter={(v) => [`${v}%`, 'Score']} labelFormatter={(l) => l} />
                   <Line type="monotone" dataKey="score" stroke="#0ea5e9" strokeWidth={2} dot={{ r: 3 }} />
@@ -116,11 +114,12 @@ export default function StudentProgressPage() {
           {/* Prediction history */}
           {histData.length > 1 && (
             <section className={card} aria-label="Prediction history">
-              <h2 className="mb-3 text-sm font-semibold">How the predicted range has moved</h2>
+              <h2 className="text-sm font-semibold">How the predicted range has moved</h2>
+              <p className="mb-3 mt-0.5 text-xs text-neutral-500">After each test, the forecast for your final exam is updated. This shows how that forecast has changed.</p>
               <ResponsiveContainer width="100%" height={180}>
                 <LineChart data={histData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                  <XAxis dataKey="label" tick={{ fontSize: 10 }} tickFormatter={shortLabel} interval={0} />
+                  <XAxis dataKey="label" tick={{ fontSize: 10 }} interval={0} />
                   <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} unit="%" />
                   <Tooltip formatter={(v, name) => [`${v}%`, name === 'P' ? 'Estimate' : name === 'low' ? 'Low' : 'High']} labelFormatter={(l) => l} />
                   <Line type="monotone" dataKey="high" stroke="#d1d5db" strokeWidth={1} dot={false} name="High" />

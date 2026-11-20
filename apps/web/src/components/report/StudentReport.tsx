@@ -8,6 +8,7 @@ import { PracticeActions, ResultSummary, Stage } from '@/components/workspace/pr
 import { BAND_STYLE, RISK_BADGE } from '@/components/workspace/risk';
 import { api } from '@/lib/api';
 import RangeTrack from './RangeTrack';
+import StudentInsight from './StudentInsight';
 import type { Domain, Report, SubjectReport, Topic } from './types';
 
 const card = 'rounded-2xl border border-neutral-200 bg-white p-5';
@@ -87,33 +88,42 @@ function TopicSources({ topic, onClose }: { topic: Topic; onClose: () => void })
 export function shortLabel(s: string) {
   return s
     .replace(/class\s+test/gi, 'CT')
+    .replace(/weekly\s+test/gi, 'WT')
     .replace(/pre-?board/gi, 'PB')
     .replace(/periodic\s+test/gi, 'PT')
     .replace(/unit\s+test/gi, 'UT')
-    .replace(/half[\s-]yearly/gi, 'HY')
-    .replace(/final\s+exam/gi, 'Final')
+    .replace(/half[\s-]yearly(\s+exam)?/gi, 'HY')
+    .replace(/final(\s+exam)?/gi, 'Final')
     .replace(/terminal\s+exam/gi, 'Terminal')
     .replace(/^after\s+/i, '');
 }
 
+const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** "Unit Test 1 - Mathematics" -> "Unit Test 1": the subject is already named on the page, so the axis only says which test it was, in words. */
+export function chartLabel(title: string, subject: string) {
+  const sub = esc(subject.trim());
+  return title.replace(/^after\s+/i, '').replace(new RegExp(`\\s*[-–·:|]\\s*${sub}\\s*$`, 'i'), '').replace(new RegExp(`^${sub}\\s*[-–·:|]?\\s*`, 'i'), '')
+    .replace(/\s+exam$/i, '').trim() || title;
+}
+
 /** Axis label that stays inside the chart: the first one starts at the left edge, the last one ends at the right edge. */
-function AxisTick({ x, y, payload, index, visibleTicksCount }: { x?: number; y?: number; payload?: { value: string }; index?: number; visibleTicksCount?: number }) {
+function AxisTick({ x, y, payload, index, visibleTicksCount, labels }: { x?: number; y?: number; payload?: { value: string }; index?: number; visibleTicksCount?: number; labels?: Record<string, string> }) {
   const anchor = index === 0 ? 'start' : index === (visibleTicksCount ?? 0) - 1 ? 'end' : 'middle';
-  return <text x={x} y={(y ?? 0) + 12} textAnchor={anchor} fontSize={10} fill="#6b6b6b">{shortLabel(payload?.value ?? '')}</text>;
+  return <text x={x} y={(y ?? 0) + 12} textAnchor={anchor} fontSize={10} fill="#6b6b6b">{labels?.[payload?.value ?? ''] ?? payload?.value}</text>;
 }
 
 function Progress({ subject }: { subject: SubjectReport }) {
-  const data = useMemo(() => {
-    const rows = new Map<string, { date: string; label: string; score?: number; predicted?: number }>();
-    subject.points.forEach((p) => {
-      if (!rows.has(p.date)) rows.set(p.date, { date: p.date, label: p.title });
-      rows.get(p.date)!.score = p.pct;
-    });
-    subject.history.forEach((h) => {
-      if (!rows.has(h.date)) rows.set(h.date, { date: h.date, label: h.event.replace(/^after\s+/i, '') });
-      rows.get(h.date)!.predicted = h.P;
-    });
-    return [...rows.values()].sort((a, b) => a.date.localeCompare(b.date));
+  const { data, labels } = useMemo(() => {
+    // One row per assessment (not per date), so two tests on the same day never overwrite each other.
+    const rows = new Map<string, { key: string; date: string; score?: number; predicted?: number }>();
+    const labels: Record<string, string> = {};
+    const row = (key: string, date: string, title: string) => {
+      if (!rows.has(key)) { rows.set(key, { key, date }); labels[key] = chartLabel(title, subject.name); }
+      return rows.get(key)!;
+    };
+    subject.points.forEach((p) => { row(`a${p.assessment_id}`, p.date, p.title).score = p.pct; });
+    subject.history.forEach((h, i) => { row(h.kind === 'assessment' && h.assessment_id != null ? `a${h.assessment_id}` : `r${h.date}${i}`, h.date, h.event).predicted = h.P; });
+    return { data: [...rows.values()].sort((a, b) => a.date.localeCompare(b.date) || a.key.localeCompare(b.key)), labels };
   }, [subject]);
 
   if (data.length < 2) return (
@@ -127,9 +137,9 @@ function Progress({ subject }: { subject: SubjectReport }) {
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 5, right: 10, bottom: 0, left: -20 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#e5e5e5" />
-          <XAxis dataKey="label" tick={<AxisTick />} interval={0} />
+          <XAxis dataKey="key" tick={<AxisTick labels={labels} />} interval={0} />
           <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} />
-          <Tooltip labelFormatter={(l) => l} />
+          <Tooltip labelFormatter={(k) => labels[String(k)] ?? String(k)} />
           <Legend iconType="line" wrapperStyle={{ fontSize: 12 }} />
           <Line type="monotone" name="Score" dataKey="score" stroke="#171717" strokeWidth={2} connectNulls dot={{ r: 3 }} />
           <Line type="monotone" name="Predicted" dataKey="predicted" stroke="#2563eb" strokeWidth={2} strokeDasharray="5 3" connectNulls dot={{ r: 3 }} />
@@ -139,89 +149,58 @@ function Progress({ subject }: { subject: SubjectReport }) {
   );
 }
 
-// ─── domains + topics accordion ─────────────────────────────────────────────
+// ─── topic picker: choose a topic (grouped by domain), see its detail ───────
 function Domains({ domains }: { domains: Domain[] }) {
-  const [open, setOpen] = useState<Record<number, boolean>>({});
+  const all = domains.flatMap((d) => d.topics.map((t) => ({ t, d })));
+  const first = all.find((x) => x.t.priority)?.t.id ?? all.find((x) => x.t.assessed)?.t.id ?? all[0]?.t.id;
+  const [picked, setPicked] = useState<number | undefined>(first);
   const [source, setSource] = useState<Topic | null>(null);
+  const cur = all.find((x) => x.t.id === picked) ?? all[0];
+  if (!cur) return null;
+  const { t, d } = cur;
   return (
-    <div className="space-y-3">
-      {domains.map((d) => {
-        const isOpen = open[d.id] ?? true;
-        return (
-          <div key={d.id} className="overflow-hidden rounded-xl border border-neutral-200">
-            <button
-              className="flex w-full flex-wrap items-center gap-3 px-4 py-2.5 text-left hover:bg-neutral-50"
-              aria-expanded={isOpen}
-              onClick={() => setOpen({ ...open, [d.id]: !isOpen })}
-            >
-              <span className="font-semibold text-sm">{d.name}</span>
-              {d.assessed ? (
-                <>
-                  <span className="tabular-nums text-sm">{pct(d.pct)}</span>
-                  {d.band && <Badge text={d.band} style={BAND_STYLE[d.band]} />}
-                  {d.trend && <span className="text-xs text-neutral-500">{d.trend}</span>}
-                </>
-              ) : (
-                <span className="text-xs text-neutral-500">not assessed yet</span>
-              )}
-              <span className="ml-auto text-xs text-neutral-500">{isOpen ? '▲' : '▼'}</span>
-            </button>
-            {isOpen && (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="border-t border-neutral-100 text-xs uppercase text-neutral-500 bg-neutral-50">
-                    <tr>
-                      <th className="px-4 py-2">Topic</th>
-                      <th>Score</th>
-                      <th>Trend</th>
-                      <th>Tests</th>
-                      <th>Exam wt.</th>
-                      <th>Priority</th>
-                      <th><span className="sr-only">Actions</span></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {d.topics.map((t) => (
-                      <tr key={t.id} className="border-t border-neutral-100 align-middle hover:bg-neutral-50">
-                        <td className="px-4 py-2">
-                          <span className="font-medium">{t.name}</span>
-                          {t.label && <span className="block text-xs text-neutral-500">{t.label}</span>}
-                        </td>
-                        <td className="py-2">
-                          {t.assessed ? (
-                            <>
-                              <span className="tabular-nums font-semibold">{pct(t.pct)}</span>{' '}
-                              {t.band && <Badge text={t.band} style={BAND_STYLE[t.band]} />}
-                              {t.reassessed_pct != null && (
-                                <span className="block text-xs text-purple-700">
-                                  {pct(t.pct_before_reassessment)} → {pct(t.reassessed_pct)} after reassessment
-                                </span>
-                              )}
-                            </>
-                          ) : (
-                            <span className="text-xs text-neutral-500">not assessed yet</span>
-                          )}
-                        </td>
-                        <td className="py-2 text-xs text-neutral-500 pr-2">{t.trend ?? '—'}</td>
-                        <td className="py-2 tabular-nums text-neutral-600">{t.assessed ? (t.n ?? 0) : '—'}</td>
-                        <td className="py-2 tabular-nums text-neutral-600">{Math.round(t.exam_weight * 100)}%</td>
-                        <td className="py-2">{t.priority ? <Badge text={`#${t.priority}`} style="bg-red-100 text-red-800" /> : ''}</td>
-                        <td className="py-2 pr-4 text-right">
-                          {t.assessed && (
-                            <button className={small} aria-label={`Sources for ${t.name}`} onClick={() => setSource(t)}>
-                              Sources
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        );
-      })}
+    <div className="space-y-4">
+      <label className="block text-sm font-medium">
+        Choose a topic
+        <select value={t.id} onChange={(e) => setPicked(Number(e.target.value))} className="mt-1 block w-full max-w-md rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm">
+          {domains.map((dom) => (
+            <optgroup key={dom.id} label={dom.name}>
+              {dom.topics.map((x) => <option key={x.id} value={x.id}>{x.name}{x.assessed && x.pct != null ? ` – ${Math.round(x.pct)}%` : ' – not assessed yet'}</option>)}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+
+      <div className="rounded-xl border border-neutral-200 p-4" aria-label="Topic detail">
+        <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">Domain</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="font-semibold">{d.name}</span>
+          {d.assessed ? (
+            <>
+              <span className="tabular-nums text-sm">{pct(d.pct)}</span>
+              {d.band && <Badge text={d.band} style={BAND_STYLE[d.band]} />}
+              {d.trend && <span className="text-xs text-neutral-500">{d.trend}</span>}
+            </>
+          ) : <span className="text-xs text-neutral-500">not assessed yet</span>}
+        </div>
+
+        <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-neutral-500">Topic</p>
+        <p className="text-lg font-semibold">{t.name}</p>
+        {t.label && <p className="text-xs text-neutral-500">{t.label}</p>}
+        {t.assessed ? (
+          <dl className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+            <div><dt className="text-xs text-neutral-500">Score</dt><dd className="font-semibold tabular-nums">{pct(t.pct)} {t.band && <Badge text={t.band} style={BAND_STYLE[t.band]} />}</dd></div>
+            <div><dt className="text-xs text-neutral-500">Trend</dt><dd>{t.trend ?? '—'}</dd></div>
+            <div><dt className="text-xs text-neutral-500">Tests</dt><dd className="tabular-nums">{t.n ?? 0}</dd></div>
+            <div><dt className="text-xs text-neutral-500">Exam weight</dt><dd className="tabular-nums">{Math.round(t.exam_weight * 100)}%</dd></div>
+          </dl>
+        ) : <p className="mt-2 text-sm text-neutral-500">Not assessed yet. Exam weight {Math.round(t.exam_weight * 100)}%.</p>}
+        {t.priority ? <p className="mt-3"><Badge text={`Work-on-first priority #${t.priority}`} style="bg-red-100 text-red-800" /></p> : null}
+        {t.reassessed_pct != null && (
+          <p className="mt-2 text-xs text-purple-700">{pct(t.pct_before_reassessment)} → {pct(t.reassessed_pct)} after reassessment</p>
+        )}
+        {t.assessed && <button className={`${small} mt-3`} aria-label={`Sources for ${t.name}`} onClick={() => setSource(t)}>Sources</button>}
+      </div>
       {source && <TopicSources topic={source} onClose={() => setSource(null)} />}
     </div>
   );
@@ -242,6 +221,7 @@ function SubjectPanel({ subject, target, tabId }: { subject: SubjectReport; targ
         {/* Left — prediction card */}
         <div className={card}>
           <h2 className="text-lg font-semibold">{subject.name}</h2>
+          <p className="mt-0.5 text-xs text-neutral-500">How this subject is likely to go in the final exam.</p>
           <p className="mt-0.5 text-sm text-neutral-500">
             {subject.n} assessment{subject.n === 1 ? '' : 's'} · {Math.round(subject.coverage)}% of exam syllabus covered
             {subject.trend ? ` · ${subject.trend}` : ''}
@@ -265,10 +245,12 @@ function SubjectPanel({ subject, target, tabId }: { subject: SubjectReport; targ
                 <div className="px-4 py-3">
                   <p className="text-xs font-medium text-neutral-500">Historical avg (H)</p>
                   <p className="mt-0.5 text-xl font-bold tabular-nums">{pct(subject.H)}</p>
+                  <p className="mt-0.5 text-xs text-neutral-500">Average of all tests so far</p>
                 </div>
                 <div className="px-4 py-3">
                   <p className="text-xs font-medium text-neutral-500">Recent avg (R)</p>
                   <p className="mt-0.5 text-xl font-bold tabular-nums">{pct(subject.R)}</p>
+                  <p className="mt-0.5 text-xs text-neutral-500">Average of the latest tests</p>
                 </div>
               </div>
 
@@ -329,14 +311,15 @@ function SubjectPanel({ subject, target, tabId }: { subject: SubjectReport; targ
         {/* Right — progress chart */}
         <div className={card}>
           <h3 className="mb-1 text-sm font-semibold">Score history</h3>
-          <p className="mb-3 text-xs text-neutral-500">Actual score per assessment vs. predicted final exam score at that point.</p>
+          <p className="mb-3 text-xs text-neutral-500">Black line: the marks scored in each test. Blue dashed line: the final exam score that was predicted after that test. If the blue line is falling, the forecast is getting worse.</p>
           <Progress subject={subject} />
         </div>
       </div>
 
       {/* Domains and topics — full width */}
       <div className={card}>
-        <h3 className="mb-3 text-sm font-semibold">Domains and topics</h3>
+        <h3 className="text-sm font-semibold">Topics</h3>
+        <p className="mb-3 mt-0.5 text-xs text-neutral-500">Pick a topic to see how well it is understood, which domain (a group of related topics) it belongs to, and how much it counts in the final exam.</p>
         {subject.domains.length === 0
           ? <p className="text-sm text-neutral-500">This subject has no topics yet.</p>
           : <Domains domains={subject.domains} />}
@@ -408,17 +391,23 @@ export default function StudentReport({ studentId, canManage = false }: { studen
   return (
     <div className="space-y-5">
 
-      {/* Student header */}
+      {/* Student header: name, class and roll number first */}
       <div>
-        <h1 className="text-xl font-semibold">{r.student.name}</h1>
-        <p className="text-sm text-neutral-500">
-          {r.student.admission_no ?? 'no admission number'}
-          {r.student.section ? ` · Section ${r.student.section}` : ''}
-          {r.as_of ? ` · as of ${new Date(r.as_of).toLocaleDateString()}` : ''}
+        <h1 className="text-2xl font-semibold">{r.student.name}</h1>
+        <p className="mt-1 flex flex-wrap gap-x-2 gap-y-1 text-sm font-medium text-neutral-800" aria-label="Class and roll number">
+          {r.student.grade != null && <span className="rounded-md bg-neutral-100 px-2 py-0.5">Class {r.student.grade}{r.student.section ? ` – ${r.student.section}` : ''}</span>}
+          {r.student.grade == null && r.student.section && <span className="rounded-md bg-neutral-100 px-2 py-0.5">Section {r.student.section}</span>}
+          {r.student.roll_no && <span className="rounded-md bg-neutral-100 px-2 py-0.5">Roll no {r.student.roll_no}</span>}
+          {r.student.admission_no && <span className="rounded-md bg-neutral-100 px-2 py-0.5">Admission no {r.student.admission_no}</span>}
+        </p>
+        <p className="mt-1 text-xs text-neutral-500">
+          {r.as_of ? `as of ${new Date(r.as_of).toLocaleDateString()}` : ''}
           {` · rules v${r.config_version}`}
           {target !== null ? ` · target ${target}%` : ''}
         </p>
       </div>
+
+      <StudentInsight report={r} />
 
       {/* Overall prediction */}
       {r.overall === null ? (
@@ -430,6 +419,7 @@ export default function StudentReport({ studentId, canManage = false }: { studen
           {/* Left: range + track */}
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">Overall prediction</p>
+            <p className="mt-0.5 text-xs text-neutral-500">The score the final exam is likely to give, using every test so far. The bar shows the likely range; the dot is the best guess.</p>
             <div className="mt-2 flex flex-wrap items-center gap-3">
               <span className="text-4xl font-bold tabular-nums">{r.overall.low}–{r.overall.high}%</span>
               <Badge text={`${r.overall.risk} risk`} style={RISK_BADGE[r.overall.risk]} />
@@ -445,7 +435,8 @@ export default function StudentReport({ studentId, canManage = false }: { studen
 
           {/* Right: per-subject quick view */}
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500 mb-2.5">By subject</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">By subject</p>
+            <p className="mb-2.5 mt-0.5 text-xs text-neutral-500">Likely final score per subject. Dot: green = low risk, amber = medium, red = high.</p>
             <ul className="space-y-2">
               {r.subjects.map((s) => (
                 <li key={s.id} className="flex items-center gap-2.5 text-sm">
@@ -501,6 +492,7 @@ export default function StudentReport({ studentId, canManage = false }: { studen
       {/* Priority topics */}
       <div className={card} aria-label="What to work on next">
         <h2 className="text-sm font-semibold">What to work on next</h2>
+        <p className="mt-0.5 text-xs text-neutral-500">The weakest topics that count the most in the exam, in order. Start with number 1.</p>
         {r.priorities.length === 0 ? (
           <p className="mt-2 text-sm text-neutral-500">No priority topics yet.</p>
         ) : (
@@ -566,6 +558,7 @@ export default function StudentReport({ studentId, canManage = false }: { studen
       {r.interventions.length > 0 && (
         <div className={card} aria-label="Practice tasks">
           <h2 className="text-sm font-semibold">Practice tasks</h2>
+          <p className="mt-0.5 text-xs text-neutral-500">Extra practice given for weak topics, and how far along each one is.</p>
           <ul className="mt-2 divide-y divide-neutral-100 text-sm">
             {r.interventions.map((i) => (
               <li key={i.id} className="space-y-1.5 py-3">

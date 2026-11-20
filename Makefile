@@ -8,7 +8,7 @@ COMPOSE := docker compose -f infra/docker-compose.yml --env-file infra/.env
 
 PG_TEST_URL ?= postgresql+psycopg://academic:academic-dev@localhost:5432/academic_test
 
-.PHONY: setup seed test test-pg e2e stress stress-pg pilot api web web-install web-test lint up up-prod down logs migrate revision clean docs-api
+.PHONY: setup seed test test-pg e2e stress stress-pg pilot api web web-install web-test lint up up-prod down logs migrate revision clean docs-api school250
 
 setup:                      ## python venv + API dependencies
 	$(PYTHON) -m venv $(VENV)
@@ -75,3 +75,6 @@ revision:                   ## new migration from model changes: make revision m
 
 clean:
 	rm -f apps/api/analytics.db
+
+school250:
+	cd apps/api && PYTHONPATH=. ../../.venv/bin/python -m scripts.school250 load --reset

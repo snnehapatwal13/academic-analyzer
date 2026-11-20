@@ -117,6 +117,7 @@ class Enrolment(TenantMixin, Base):
     student_id: Mapped[int] = _fk("student.student_id")
     class_id: Mapped[int] = _fk("class.class_id")
     section: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    roll_no: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
     academic_year: Mapped[str] = mapped_column(String(20))
     status: Mapped[str] = mapped_column(String(20), default="active")
     __table_args__ = (Index("ix_enrolment_school_student", "school_id", "student_id"),)

@@ -1,4 +1,4 @@
-"""Students and enrolments, with CSV import. Staff read; the school admin changes. Served under /api/v1 only."""
+"""Students and enrolments, with CSV import. Staff read; a teacher may add and edit students in their own classes; the school admin does the rest. Served under /api/v1 only."""
 from __future__ import annotations
 
 from datetime import datetime
@@ -12,9 +12,10 @@ from sqlalchemy.orm import Session
 
 from app.deps import Ctx, admin_only, get_session, staff_only
 from app.models import Enrolment, Intervention, Membership, PasswordReset, Recommendation, Score, StudentRequest, User
-from app.scope import allowed_student_ids, require_class
+from app.scope import allowed_student_ids, require_class, require_student, teacher_scope
 from app.security import hash_token, new_token, RESET_MINUTES
 from app.services import assignments as asg
+from app.services import auth as auth_svc
 from app.services import family as fam
 from app.services import people as svc
 
@@ -43,22 +44,40 @@ class StudentIn(BaseModel):
     admission_no: str = Field(max_length=50)
     name: str = Field(max_length=200)
     section: Optional[str] = Field(None, max_length=20)
+    roll_no: Optional[str] = Field(None, max_length=20)
+
+
+def _teacher_may_add(session: Session, ctx: Ctx, class_id: int, section: Optional[str]) -> None:
+    """An administrator may add anywhere. A teacher only to a class they are assigned to, and only to a section they teach."""
+    if ctx.role != "teacher":
+        return
+    scope = teacher_scope(session, ctx)
+    allowed = scope.classes.get(class_id, "missing") if scope else "missing"
+    if allowed == "missing":
+        raise HTTPException(403, "You are not assigned to this class.")
+    if allowed is not None and (section or "").strip().lower() not in allowed:
+        raise HTTPException(403, "You can add students only to the sections you teach (%s)." % ", ".join(sorted(allowed)))
 
 
 @router.post("/students", status_code=201)
-def add_student(b: StudentIn, ctx: Ctx = Depends(admin_only), session: Session = Depends(get_session)):
-    s = _guard(lambda: svc.create_student(session, ctx.school_id, b.class_id, b.admission_no, b.name, b.section))
+def add_student(b: StudentIn, ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
+    _teacher_may_add(session, ctx, b.class_id, b.section)
+    s = _guard(lambda: svc.create_student(session, ctx.school_id, b.class_id, b.admission_no, b.name, b.section, b.roll_no))
+    auth_svc.audit(session, "student.added", None, ctx.school_id, 201, dict(student_id=s.student_id, name=s.name, admission_no=s.admission_no, by=ctx.user), actor=ctx.email or ctx.user)
     return dict(student_id=s.student_id, name=s.name, admission_no=s.admission_no)
 
 
 class StudentPatch(BaseModel):
     name: Optional[str] = Field(None, max_length=200)
     admission_no: Optional[str] = Field(None, max_length=50)
+    roll_no: Optional[str] = Field(None, max_length=20)
 
 
 @router.patch("/students/{student_id}")
-def edit_student(student_id: int, b: StudentPatch, ctx: Ctx = Depends(admin_only), session: Session = Depends(get_session)):
-    s = _guard(lambda: svc.update_student(session, ctx.school_id, student_id, b.name, b.admission_no))
+def edit_student(student_id: int, b: StudentPatch, ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
+    require_student(session, ctx, student_id)                                   # a teacher: only a student in their classes and sections
+    s = _guard(lambda: svc.update_student(session, ctx.school_id, student_id, b.name, b.admission_no, b.roll_no))
+    auth_svc.audit(session, "student.edited", None, ctx.school_id, 200, dict(student_id=s.student_id, name=s.name, admission_no=s.admission_no, roll_no=b.roll_no, by=ctx.user), actor=ctx.email or ctx.user)
     return dict(student_id=s.student_id, name=s.name, admission_no=s.admission_no)
 
 

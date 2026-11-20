@@ -7,17 +7,10 @@ import { useChild } from '@/components/parent/ChildContext';
 import { api } from '@/lib/api';
 import { RISK_BADGE } from '@/components/workspace/risk';
 import type { Report } from '@/components/report/types';
+import { chartLabel } from '@/components/report/StudentReport';
 
 const card = 'rounded-2xl border border-neutral-200 bg-white p-5';
 
-function shortLabel(s: string) {
-  return s
-    .replace(/periodic\s+test/gi, 'PT')
-    .replace(/unit\s+test/gi, 'UT')
-    .replace(/half[\s-]yearly/gi, 'Half Yearly')
-    .replace(/final\s+exam/gi, 'Final')
-    .replace(/terminal\s+exam/gi, 'Terminal');
-}
 
 export default function ParentProgressPage() {
   const { child, children } = useChild();
@@ -35,7 +28,7 @@ export default function ParentProgressPage() {
   if (q.isError) return <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{(q.error as Error).message}</p>;
   if (subjects.length === 0) return <div className={card}><p className="text-sm text-neutral-600">No predictions yet.</p></div>;
 
-  const histData = (selected?.history ?? []).map((h) => ({ label: h.event, low: h.low, P: h.P, high: h.high }));
+  const histData = (selected?.history ?? []).map((h) => ({ label: chartLabel(h.event, selected?.name ?? ''), low: h.low, P: h.P, high: h.high }));
 
   return (
     <div className="space-y-6">
@@ -56,18 +49,21 @@ export default function ParentProgressPage() {
       {selected && (
         <>
           <section className={card} aria-label="Current prediction">
-            <h2 className="mb-3 text-sm font-semibold">{selected.name}</h2>
+            <h2 className="mb-1 text-sm font-semibold">{selected.name}</h2>
+            <p className="-mt-2 mb-3 text-xs text-neutral-500">Where this subject is likely to finish in the final exam, based on the tests so far.</p>
             {selected.prediction ? (
               <div className="flex flex-wrap gap-6 text-sm">
                 <div>
                   <p className="text-xs text-neutral-500">Predicted range</p>
+                  <p className="text-[11px] text-neutral-400">likely final exam score</p>
                   <p className="mt-0.5 text-2xl font-bold tabular-nums">{selected.prediction.low}–{selected.prediction.high}%</p>
                 </div>
                 <div>
                   <p className="text-xs text-neutral-500">Risk</p>
+                  <p className="text-[11px] text-neutral-400">chance of a poor result</p>
                   <p className="mt-0.5"><span className={`rounded px-1.5 py-0.5 text-xs font-semibold ${RISK_BADGE[selected.prediction.risk]}`}>{selected.prediction.risk}</span></p>
                 </div>
-                <div><p className="text-xs text-neutral-500">Assessments</p><p className="mt-0.5 font-semibold">{selected.n}</p></div>
+                <div><p className="text-xs text-neutral-500">Assessments</p><p className="text-[11px] text-neutral-400">tests counted so far</p><p className="mt-0.5 font-semibold">{selected.n}</p></div>
               </div>
             ) : (
               <p className="text-sm text-neutral-600">No prediction yet for this subject.</p>
@@ -76,11 +72,12 @@ export default function ParentProgressPage() {
 
           {histData.length > 1 ? (
             <section className={card} aria-label="Prediction history">
-              <h2 className="mb-3 text-sm font-semibold">How the range has moved</h2>
+              <h2 className="text-sm font-semibold">How the range has moved</h2>
+              <p className="mb-3 mt-0.5 text-xs text-neutral-500">After each test, the forecast for the final exam is updated. The dark line is the best guess; the light lines are the lowest and highest likely scores.</p>
               <ResponsiveContainer width="100%" height={180}>
                 <LineChart data={histData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                  <XAxis dataKey="label" tick={{ fontSize: 10 }} tickFormatter={shortLabel} interval={0} />
+                  <XAxis dataKey="label" tick={{ fontSize: 10 }} interval={0} />
                   <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} unit="%" />
                   <Tooltip formatter={(v, name) => [`${v}%`, name === 'P' ? 'Estimate' : name]} labelFormatter={(l) => l} />
                   <Line type="monotone" dataKey="high" stroke="#d1d5db" strokeWidth={1} dot={false} name="High" />

@@ -77,12 +77,18 @@ export default function TeacherDashboard() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-xl font-semibold">
-          Class {d.class.grade} · {d.class.academic_year}
-          {d.section ? ` · Section ${d.section}` : ''}
-        </h1>
-        <p className="text-sm text-neutral-500">{s.last_recompute ? `Predictions last updated ${new Date(s.last_recompute).toLocaleString()}` : 'No predictions yet'}</p>
+      <div className="flex flex-wrap items-start gap-3">
+        <div>
+          <h1 className="text-xl font-semibold">
+            Class {d.class.grade} · {d.class.academic_year}
+            {d.section ? ` · Section ${d.section}` : ''}
+          </h1>
+          <p className="text-sm text-neutral-500">{s.last_recompute ? `Predictions last updated ${new Date(s.last_recompute).toLocaleString()}` : 'No predictions yet'}</p>
+        </div>
+        <div className="ml-auto flex flex-wrap gap-2">
+          <Link href="/teacher/students" className="btn_border">Manage students</Link>
+          <Link href="/teacher/assessments?new=1" className="btn_primary">✛ Add test &amp; marks</Link>
+        </div>
       </div>
 
       {s.students === 0 ? (
@@ -103,11 +109,13 @@ export default function TeacherDashboard() {
           <div className="grid gap-5 lg:grid-cols-2">
             <section className={card} aria-label="Risk by subject">
               <h2 className="text-sm font-semibold">Risk by subject</h2>
+              <p className="mt-0.5 text-xs text-neutral-500">How many students in each subject are at low, medium or high risk of a poor final result.</p>
               <div className="mt-3"><RiskBars rows={d.risk_by_subject} total={s.students} /></div>
             </section>
 
             <section className={card} aria-label="Needs attention">
               <h2 className="text-sm font-semibold">Needs attention</h2>
+              <p className="mt-0.5 text-xs text-neutral-500">Students most at risk, with their likely final score and the topic to focus on first.</p>
               {d.needs_attention.length === 0 ? (
                 <p className="mt-3 text-sm text-neutral-500">{noResults ? 'Nobody to flag yet.' : 'Nobody is at medium or high risk. Well done.'}</p>
               ) : (
@@ -126,6 +134,7 @@ export default function TeacherDashboard() {
 
             <section className={card} aria-label="Class trend">
               <h2 className="text-sm font-semibold">Class trend (predicted average)</h2>
+              <p className="mt-0.5 text-xs text-neutral-500">The class average predicted final score over time. A line going up means the class is improving.</p>
               {d.trend.length < 2 ? (
                 <p className="mt-3 text-sm text-neutral-500">{d.trend.length === 1 ? `Predicted average ${d.trend[0].predicted_average}%. The trend appears after the next update.` : 'No predictions yet.'}</p>
               ) : (
@@ -145,6 +154,7 @@ export default function TeacherDashboard() {
 
             <section className={card} aria-label="Weakest topics">
               <h2 className="text-sm font-semibold">Weakest topics in the class</h2>
+              <p className="mt-0.5 text-xs text-neutral-500">Topics with the lowest class average. Worth re-teaching in class.</p>
               {d.weakest_topics.length === 0 ? (
                 <p className="mt-3 text-sm text-neutral-500">No topic results yet.</p>
               ) : (
@@ -165,6 +175,7 @@ export default function TeacherDashboard() {
 
             <section className={card} aria-label="Schedule">
               <h2 className="text-sm font-semibold">Coming up</h2>
+              <p className="mt-0.5 text-xs text-neutral-500">Assessments scheduled next.</p>
               {d.schedule.length === 0 ? (
                 <p className="mt-3 text-sm text-neutral-500">Nothing scheduled. <Link href="/teacher/assessments" className="underline">Create an assessment</Link>.</p>
               ) : (
@@ -183,6 +194,7 @@ export default function TeacherDashboard() {
 
             <section className={card} aria-label="Recent activity">
               <h2 className="text-sm font-semibold">Recent activity</h2>
+              <p className="mt-0.5 text-xs text-neutral-500">The latest changes: marks published, practice assigned and so on.</p>
               {d.activity.length === 0 ? (
                 <p className="mt-3 text-sm text-neutral-500">Nothing yet.</p>
               ) : (

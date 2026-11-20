@@ -3,6 +3,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/lib/api';
+import MarksCorrection from './MarksCorrection';
 import MarksImport from './MarksImport';
 
 interface Sheet {
@@ -12,6 +13,7 @@ interface Sheet {
   students: { student_id: number; name: string; admission_no: string | null; section: string | null; absent: boolean; marks: Record<string, number | null> }[];
   summary: { students: number; absent: number; cells: number; entered: number; complete: boolean };
   locked: boolean;
+  correctable?: boolean;
 }
 interface Pred {
   predicted: number;
@@ -47,6 +49,7 @@ export default function MarksGrid({ assessmentId }: { assessmentId: number }) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const loaded = useRef(false);
   const [showImport, setShowImport] = useState(false);
+  const [correcting, setCorrecting] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [publishError, setPublishError] = useState<string | null>(null);
   const [jobId, setJobId] = useState<number | null>(null);
@@ -212,7 +215,13 @@ export default function MarksGrid({ assessmentId }: { assessmentId: number }) {
           {status.kind === 'error' && <button className="ml-2 rounded-lg border border-neutral-300 px-2 py-0.5 text-xs font-semibold" onClick={() => void flush()}>Retry</button>}
         </p>
       </div>
-      {locked && <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">This assessment is published, so its marks are locked.</p>}
+      {locked && (
+        <div className="flex flex-wrap items-center gap-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+          <span>This assessment is published, so its marks are locked.{q.data.correctable ? ' If a mark was entered wrongly you can correct it.' : ''}</span>
+          {q.data.correctable && !correcting && <button className="btn_primary ml-auto" onClick={() => setCorrecting(true)}>Correct marks</button>}
+        </div>
+      )}
+      {correcting && q.data.correctable && <MarksCorrection sheet={q.data} onClose={() => setCorrecting(false)} />}
       <p aria-label="Progress" className="text-sm">
         {summary.entered} of {summary.cells} marks entered{summary.absent ? ` · ${summary.absent} absent` : ''}
         {summary.complete && <span className="ml-2 rounded bg-green-100 px-1.5 py-0.5 text-xs font-semibold text-green-800">complete</span>}
@@ -249,7 +258,7 @@ export default function MarksGrid({ assessmentId }: { assessmentId: number }) {
           {job.data?.status === 'done' ? `Predictions updated${job.data.seconds != null ? ` in ${job.data.seconds} s` : ''}.` : job.data?.status === 'failed' ? `The prediction update failed (${job.data.error}). An administrator can run it again.` : 'Updating predictions…'}
         </p>
       )}
-      {students.length === 0 ? (
+      {correcting ? null : students.length === 0 ? (
         <p className="text-sm text-neutral-500">There are no students on this sheet for you. Check the assessment&apos;s sections and your assignments.</p>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-neutral-200 bg-white">

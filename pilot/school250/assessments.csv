@@ -1,0 +1,151 @@
+assessment_id,subject_id,class,subject_name,assessment_type,title,date,chapters_covered,maximum_marks,use
+T1-6-MAT,SUB-6-MAT,6,Mathematics,Class test,Unit Test 1,2026-07-20,Knowing Our Numbers; Fractions,20,input to predictions
+T2-6-MAT,SUB-6-MAT,6,Mathematics,Class test,Weekly Test 2,2026-08-24,Fractions; Ratio and Proportion,20,input to predictions
+T3-6-MAT,SUB-6-MAT,6,Mathematics,Class test,Unit Test 3,2026-09-21,Ratio and Proportion; Basic Geometry,20,input to predictions
+HY-6-MAT,SUB-6-MAT,6,Mathematics,Half Yearly,Half-Yearly Exam,2026-10-12,Knowing Our Numbers; Fractions; Ratio and Proportion; Basic Geometry,60,input to predictions
+FINAL-6-MAT,SUB-6-MAT,6,Mathematics,Yearly,Final Exam,2027-03-10,Knowing Our Numbers; Fractions; Ratio and Proportion; Basic Geometry; Data Handling,100,held out from predictions
+T1-6-SCI,SUB-6-SCI,6,Science,Class test,Unit Test 1,2026-07-20,Food; Materials Around Us,20,input to predictions
+T2-6-SCI,SUB-6-SCI,6,Science,Class test,Weekly Test 2,2026-08-24,Materials Around Us; Motion and Measurement,20,input to predictions
+T3-6-SCI,SUB-6-SCI,6,Science,Class test,Unit Test 3,2026-09-21,Motion and Measurement; Light and Shadows,20,input to predictions
+HY-6-SCI,SUB-6-SCI,6,Science,Half Yearly,Half-Yearly Exam,2026-10-12,Food; Materials Around Us; Motion and Measurement; Light and Shadows,60,input to predictions
+FINAL-6-SCI,SUB-6-SCI,6,Science,Yearly,Final Exam,2027-03-10,Food; Materials Around Us; Motion and Measurement; Light and Shadows; Getting to Know Plants,100,held out from predictions
+T1-6-ENG,SUB-6-ENG,6,English,Class test,Unit Test 1,2026-07-20,Prose; Poetry,20,input to predictions
+T2-6-ENG,SUB-6-ENG,6,English,Class test,Weekly Test 2,2026-08-24,Poetry; Grammar,20,input to predictions
+T3-6-ENG,SUB-6-ENG,6,English,Class test,Unit Test 3,2026-09-21,Grammar; Writing,20,input to predictions
+HY-6-ENG,SUB-6-ENG,6,English,Half Yearly,Half-Yearly Exam,2026-10-12,Prose; Poetry; Grammar; Writing,60,input to predictions
+FINAL-6-ENG,SUB-6-ENG,6,English,Yearly,Final Exam,2027-03-10,Prose; Poetry; Grammar; Writing; Letters,100,held out from predictions
+T1-6-HIN,SUB-6-HIN,6,Hindi,Class test,Unit Test 1,2026-07-20,Varnamala; Gadya,20,input to predictions
+T2-6-HIN,SUB-6-HIN,6,Hindi,Class test,Weekly Test 2,2026-08-24,Gadya; Vyakaran,20,input to predictions
+T3-6-HIN,SUB-6-HIN,6,Hindi,Class test,Unit Test 3,2026-09-21,Vyakaran; Patra Lekhan,20,input to predictions
+HY-6-HIN,SUB-6-HIN,6,Hindi,Half Yearly,Half-Yearly Exam,2026-10-12,Varnamala; Gadya; Vyakaran; Patra Lekhan,60,input to predictions
+FINAL-6-HIN,SUB-6-HIN,6,Hindi,Yearly,Final Exam,2027-03-10,Varnamala; Gadya; Vyakaran; Patra Lekhan; Kavita,100,held out from predictions
+T1-6-SST,SUB-6-SST,6,Social Science,Class test,Unit Test 1,2026-07-20,History; Geography,20,input to predictions
+T2-6-SST,SUB-6-SST,6,Social Science,Class test,Weekly Test 2,2026-08-24,Geography; Civics,20,input to predictions
+T3-6-SST,SUB-6-SST,6,Social Science,Class test,Unit Test 3,2026-09-21,Civics; Maps,20,input to predictions
+HY-6-SST,SUB-6-SST,6,Social Science,Half Yearly,Half-Yearly Exam,2026-10-12,History; Geography; Civics; Maps,60,input to predictions
+FINAL-6-SST,SUB-6-SST,6,Social Science,Yearly,Final Exam,2027-03-10,History; Geography; Civics; Maps; Government,100,held out from predictions
+T1-6-CSC,SUB-6-CSC,6,Computer Science,Class test,Unit Test 1,2026-07-20,Computer Basics; Input and Output,20,input to predictions
+T2-6-CSC,SUB-6-CSC,6,Computer Science,Class test,Weekly Test 2,2026-08-24,Input and Output; Operating System,20,input to predictions
+T3-6-CSC,SUB-6-CSC,6,Computer Science,Class test,Unit Test 3,2026-09-21,Operating System; Word Processing,20,input to predictions
+HY-6-CSC,SUB-6-CSC,6,Computer Science,Half Yearly,Half-Yearly Exam,2026-10-12,Computer Basics; Input and Output; Operating System; Word Processing,60,input to predictions
+FINAL-6-CSC,SUB-6-CSC,6,Computer Science,Yearly,Final Exam,2027-03-10,Computer Basics; Input and Output; Operating System; Word Processing; Internet Safety,100,held out from predictions
+T1-7-MAT,SUB-7-MAT,7,Mathematics,Class test,Unit Test 1,2026-07-20,Integers; Fractions and Decimals,20,input to predictions
+T2-7-MAT,SUB-7-MAT,7,Mathematics,Class test,Weekly Test 2,2026-08-24,Fractions and Decimals; Simple Equations,20,input to predictions
+T3-7-MAT,SUB-7-MAT,7,Mathematics,Class test,Unit Test 3,2026-09-21,Simple Equations; Triangles,20,input to predictions
+HY-7-MAT,SUB-7-MAT,7,Mathematics,Half Yearly,Half-Yearly Exam,2026-10-12,Integers; Fractions and Decimals; Simple Equations; Triangles,60,input to predictions
+FINAL-7-MAT,SUB-7-MAT,7,Mathematics,Yearly,Final Exam,2027-03-10,Integers; Fractions and Decimals; Simple Equations; Triangles; Perimeter and Area,100,held out from predictions
+T1-7-SCI,SUB-7-SCI,7,Science,Class test,Unit Test 1,2026-07-20,Nutrition in Plants; Heat,20,input to predictions
+T2-7-SCI,SUB-7-SCI,7,Science,Class test,Weekly Test 2,2026-08-24,"Heat; Acids, Bases and Salts",20,input to predictions
+T3-7-SCI,SUB-7-SCI,7,Science,Class test,Unit Test 3,2026-09-21,"Acids, Bases and Salts; Motion and Time",20,input to predictions
+HY-7-SCI,SUB-7-SCI,7,Science,Half Yearly,Half-Yearly Exam,2026-10-12,"Nutrition in Plants; Heat; Acids, Bases and Salts; Motion and Time",60,input to predictions
+FINAL-7-SCI,SUB-7-SCI,7,Science,Yearly,Final Exam,2027-03-10,"Nutrition in Plants; Heat; Acids, Bases and Salts; Motion and Time; Respiration",100,held out from predictions
+T1-7-ENG,SUB-7-ENG,7,English,Class test,Unit Test 1,2026-07-20,Prose; Poetry,20,input to predictions
+T2-7-ENG,SUB-7-ENG,7,English,Class test,Weekly Test 2,2026-08-24,Poetry; Grammar,20,input to predictions
+T3-7-ENG,SUB-7-ENG,7,English,Class test,Unit Test 3,2026-09-21,Grammar; Writing,20,input to predictions
+HY-7-ENG,SUB-7-ENG,7,English,Half Yearly,Half-Yearly Exam,2026-10-12,Prose; Poetry; Grammar; Writing,60,input to predictions
+FINAL-7-ENG,SUB-7-ENG,7,English,Yearly,Final Exam,2027-03-10,Prose; Poetry; Grammar; Writing; Letters,100,held out from predictions
+T1-7-HIN,SUB-7-HIN,7,Hindi,Class test,Unit Test 1,2026-07-20,Gadya; Kavita,20,input to predictions
+T2-7-HIN,SUB-7-HIN,7,Hindi,Class test,Weekly Test 2,2026-08-24,Kavita; Vyakaran,20,input to predictions
+T3-7-HIN,SUB-7-HIN,7,Hindi,Class test,Unit Test 3,2026-09-21,Vyakaran; Nibandh,20,input to predictions
+HY-7-HIN,SUB-7-HIN,7,Hindi,Half Yearly,Half-Yearly Exam,2026-10-12,Gadya; Kavita; Vyakaran; Nibandh,60,input to predictions
+FINAL-7-HIN,SUB-7-HIN,7,Hindi,Yearly,Final Exam,2027-03-10,Gadya; Kavita; Vyakaran; Nibandh; Patra Lekhan,100,held out from predictions
+T1-7-SST,SUB-7-SST,7,Social Science,Class test,Unit Test 1,2026-07-20,History; Geography,20,input to predictions
+T2-7-SST,SUB-7-SST,7,Social Science,Class test,Weekly Test 2,2026-08-24,Geography; Civics,20,input to predictions
+T3-7-SST,SUB-7-SST,7,Social Science,Class test,Unit Test 3,2026-09-21,Civics; Resources,20,input to predictions
+HY-7-SST,SUB-7-SST,7,Social Science,Half Yearly,Half-Yearly Exam,2026-10-12,History; Geography; Civics; Resources,60,input to predictions
+FINAL-7-SST,SUB-7-SST,7,Social Science,Yearly,Final Exam,2027-03-10,History; Geography; Civics; Resources; Markets,100,held out from predictions
+T1-7-CSC,SUB-7-CSC,7,Computer Science,Class test,Unit Test 1,2026-07-20,Computer Memory; Software,20,input to predictions
+T2-7-CSC,SUB-7-CSC,7,Computer Science,Class test,Weekly Test 2,2026-08-24,Software; Spreadsheets,20,input to predictions
+T3-7-CSC,SUB-7-CSC,7,Computer Science,Class test,Unit Test 3,2026-09-21,Spreadsheets; Presentations,20,input to predictions
+HY-7-CSC,SUB-7-CSC,7,Computer Science,Half Yearly,Half-Yearly Exam,2026-10-12,Computer Memory; Software; Spreadsheets; Presentations,60,input to predictions
+FINAL-7-CSC,SUB-7-CSC,7,Computer Science,Yearly,Final Exam,2027-03-10,Computer Memory; Software; Spreadsheets; Presentations; Internet,100,held out from predictions
+T1-8-MAT,SUB-8-MAT,8,Mathematics,Class test,Unit Test 1,2026-07-20,Rational Numbers; Linear Equations,20,input to predictions
+T2-8-MAT,SUB-8-MAT,8,Mathematics,Class test,Weekly Test 2,2026-08-24,Linear Equations; Understanding Quadrilaterals,20,input to predictions
+T3-8-MAT,SUB-8-MAT,8,Mathematics,Class test,Unit Test 3,2026-09-21,Understanding Quadrilaterals; Data Handling,20,input to predictions
+HY-8-MAT,SUB-8-MAT,8,Mathematics,Half Yearly,Half-Yearly Exam,2026-10-12,Rational Numbers; Linear Equations; Understanding Quadrilaterals; Data Handling,60,input to predictions
+FINAL-8-MAT,SUB-8-MAT,8,Mathematics,Yearly,Final Exam,2027-03-10,Rational Numbers; Linear Equations; Understanding Quadrilaterals; Data Handling; Squares and Square Roots,100,held out from predictions
+T1-8-SCI,SUB-8-SCI,8,Science,Class test,Unit Test 1,2026-07-20,Force and Pressure; Friction,20,input to predictions
+T2-8-SCI,SUB-8-SCI,8,Science,Class test,Weekly Test 2,2026-08-24,Friction; Sound,20,input to predictions
+T3-8-SCI,SUB-8-SCI,8,Science,Class test,Unit Test 3,2026-09-21,Sound; Cell Structure,20,input to predictions
+HY-8-SCI,SUB-8-SCI,8,Science,Half Yearly,Half-Yearly Exam,2026-10-12,Force and Pressure; Friction; Sound; Cell Structure,60,input to predictions
+FINAL-8-SCI,SUB-8-SCI,8,Science,Yearly,Final Exam,2027-03-10,Force and Pressure; Friction; Sound; Cell Structure; Combustion and Flame,100,held out from predictions
+T1-8-ENG,SUB-8-ENG,8,English,Class test,Unit Test 1,2026-07-20,Prose; Poetry,20,input to predictions
+T2-8-ENG,SUB-8-ENG,8,English,Class test,Weekly Test 2,2026-08-24,Poetry; Grammar,20,input to predictions
+T3-8-ENG,SUB-8-ENG,8,English,Class test,Unit Test 3,2026-09-21,Grammar; Writing,20,input to predictions
+HY-8-ENG,SUB-8-ENG,8,English,Half Yearly,Half-Yearly Exam,2026-10-12,Prose; Poetry; Grammar; Writing,60,input to predictions
+FINAL-8-ENG,SUB-8-ENG,8,English,Yearly,Final Exam,2027-03-10,Prose; Poetry; Grammar; Writing; Letters,100,held out from predictions
+T1-8-HIN,SUB-8-HIN,8,Hindi,Class test,Unit Test 1,2026-07-20,Gadya; Kavita,20,input to predictions
+T2-8-HIN,SUB-8-HIN,8,Hindi,Class test,Weekly Test 2,2026-08-24,Kavita; Vyakaran,20,input to predictions
+T3-8-HIN,SUB-8-HIN,8,Hindi,Class test,Unit Test 3,2026-09-21,Vyakaran; Nibandh,20,input to predictions
+HY-8-HIN,SUB-8-HIN,8,Hindi,Half Yearly,Half-Yearly Exam,2026-10-12,Gadya; Kavita; Vyakaran; Nibandh,60,input to predictions
+FINAL-8-HIN,SUB-8-HIN,8,Hindi,Yearly,Final Exam,2027-03-10,Gadya; Kavita; Vyakaran; Nibandh; Patra Lekhan,100,held out from predictions
+T1-8-SST,SUB-8-SST,8,Social Science,Class test,Unit Test 1,2026-07-20,History; Geography,20,input to predictions
+T2-8-SST,SUB-8-SST,8,Social Science,Class test,Weekly Test 2,2026-08-24,Geography; Civics,20,input to predictions
+T3-8-SST,SUB-8-SST,8,Social Science,Class test,Unit Test 3,2026-09-21,Civics; Judiciary,20,input to predictions
+HY-8-SST,SUB-8-SST,8,Social Science,Half Yearly,Half-Yearly Exam,2026-10-12,History; Geography; Civics; Judiciary,60,input to predictions
+FINAL-8-SST,SUB-8-SST,8,Social Science,Yearly,Final Exam,2027-03-10,History; Geography; Civics; Judiciary; Agriculture,100,held out from predictions
+T1-8-CSC,SUB-8-CSC,8,Computer Science,Class test,Unit Test 1,2026-07-20,Networks; HTML Basics,20,input to predictions
+T2-8-CSC,SUB-8-CSC,8,Computer Science,Class test,Weekly Test 2,2026-08-24,HTML Basics; Spreadsheets,20,input to predictions
+T3-8-CSC,SUB-8-CSC,8,Computer Science,Class test,Unit Test 3,2026-09-21,Spreadsheets; Scratch Programming,20,input to predictions
+HY-8-CSC,SUB-8-CSC,8,Computer Science,Half Yearly,Half-Yearly Exam,2026-10-12,Networks; HTML Basics; Spreadsheets; Scratch Programming,60,input to predictions
+FINAL-8-CSC,SUB-8-CSC,8,Computer Science,Yearly,Final Exam,2027-03-10,Networks; HTML Basics; Spreadsheets; Scratch Programming; Cyber Safety,100,held out from predictions
+T1-9-MAT,SUB-9-MAT,9,Mathematics,Class test,Unit Test 1,2026-07-20,Number Systems; Polynomials,20,input to predictions
+T2-9-MAT,SUB-9-MAT,9,Mathematics,Class test,Weekly Test 2,2026-08-24,Polynomials; Coordinate Geometry,20,input to predictions
+T3-9-MAT,SUB-9-MAT,9,Mathematics,Class test,Unit Test 3,2026-09-21,Coordinate Geometry; Linear Equations in Two Variables,20,input to predictions
+HY-9-MAT,SUB-9-MAT,9,Mathematics,Half Yearly,Half-Yearly Exam,2026-10-12,Number Systems; Polynomials; Coordinate Geometry; Linear Equations in Two Variables,60,input to predictions
+FINAL-9-MAT,SUB-9-MAT,9,Mathematics,Yearly,Final Exam,2027-03-10,Number Systems; Polynomials; Coordinate Geometry; Linear Equations in Two Variables; Triangles,100,held out from predictions
+T1-9-SCI,SUB-9-SCI,9,Science,Class test,Unit Test 1,2026-07-20,Matter in Our Surroundings; Atoms and Molecules,20,input to predictions
+T2-9-SCI,SUB-9-SCI,9,Science,Class test,Weekly Test 2,2026-08-24,Atoms and Molecules; Motion,20,input to predictions
+T3-9-SCI,SUB-9-SCI,9,Science,Class test,Unit Test 3,2026-09-21,Motion; Force and Laws of Motion,20,input to predictions
+HY-9-SCI,SUB-9-SCI,9,Science,Half Yearly,Half-Yearly Exam,2026-10-12,Matter in Our Surroundings; Atoms and Molecules; Motion; Force and Laws of Motion,60,input to predictions
+FINAL-9-SCI,SUB-9-SCI,9,Science,Yearly,Final Exam,2027-03-10,Matter in Our Surroundings; Atoms and Molecules; Motion; Force and Laws of Motion; Tissues,100,held out from predictions
+T1-9-ENG,SUB-9-ENG,9,English,Class test,Unit Test 1,2026-07-20,Beehive Prose; Beehive Poems,20,input to predictions
+T2-9-ENG,SUB-9-ENG,9,English,Class test,Weekly Test 2,2026-08-24,Beehive Poems; Grammar,20,input to predictions
+T3-9-ENG,SUB-9-ENG,9,English,Class test,Unit Test 3,2026-09-21,Grammar; Writing,20,input to predictions
+HY-9-ENG,SUB-9-ENG,9,English,Half Yearly,Half-Yearly Exam,2026-10-12,Beehive Prose; Beehive Poems; Grammar; Writing,60,input to predictions
+FINAL-9-ENG,SUB-9-ENG,9,English,Yearly,Final Exam,2027-03-10,Beehive Prose; Beehive Poems; Grammar; Writing; Moments,100,held out from predictions
+T1-9-HIN,SUB-9-HIN,9,Hindi,Class test,Unit Test 1,2026-07-20,Kshitij Gadya; Kshitij Kavya,20,input to predictions
+T2-9-HIN,SUB-9-HIN,9,Hindi,Class test,Weekly Test 2,2026-08-24,Kshitij Kavya; Vyakaran,20,input to predictions
+T3-9-HIN,SUB-9-HIN,9,Hindi,Class test,Unit Test 3,2026-09-21,Vyakaran; Rachnatmak Lekhan,20,input to predictions
+HY-9-HIN,SUB-9-HIN,9,Hindi,Half Yearly,Half-Yearly Exam,2026-10-12,Kshitij Gadya; Kshitij Kavya; Vyakaran; Rachnatmak Lekhan,60,input to predictions
+FINAL-9-HIN,SUB-9-HIN,9,Hindi,Yearly,Final Exam,2027-03-10,Kshitij Gadya; Kshitij Kavya; Vyakaran; Rachnatmak Lekhan; Sparsh,100,held out from predictions
+T1-9-SST,SUB-9-SST,9,Social Science,Class test,Unit Test 1,2026-07-20,History; Geography,20,input to predictions
+T2-9-SST,SUB-9-SST,9,Social Science,Class test,Weekly Test 2,2026-08-24,Geography; Political Science,20,input to predictions
+T3-9-SST,SUB-9-SST,9,Social Science,Class test,Unit Test 3,2026-09-21,Political Science; Economics,20,input to predictions
+HY-9-SST,SUB-9-SST,9,Social Science,Half Yearly,Half-Yearly Exam,2026-10-12,History; Geography; Political Science; Economics,60,input to predictions
+FINAL-9-SST,SUB-9-SST,9,Social Science,Yearly,Final Exam,2027-03-10,History; Geography; Political Science; Economics; Population,100,held out from predictions
+T1-9-INT,SUB-9-INT,9,Information Technology,Class test,Unit Test 1,2026-07-20,Digital Documentation; Electronic Spreadsheet,20,input to predictions
+T2-9-INT,SUB-9-INT,9,Information Technology,Class test,Weekly Test 2,2026-08-24,Electronic Spreadsheet; Database Management,20,input to predictions
+T3-9-INT,SUB-9-INT,9,Information Technology,Class test,Unit Test 3,2026-09-21,Database Management; Web Applications,20,input to predictions
+HY-9-INT,SUB-9-INT,9,Information Technology,Half Yearly,Half-Yearly Exam,2026-10-12,Digital Documentation; Electronic Spreadsheet; Database Management; Web Applications,60,input to predictions
+FINAL-9-INT,SUB-9-INT,9,Information Technology,Yearly,Final Exam,2027-03-10,Digital Documentation; Electronic Spreadsheet; Database Management; Web Applications; Cyber Ethics,100,held out from predictions
+T1-10-MAT,SUB-10-MAT,10,Mathematics,Class test,Unit Test 1,2026-07-20,Real Numbers; Polynomials,20,input to predictions
+T2-10-MAT,SUB-10-MAT,10,Mathematics,Class test,Weekly Test 2,2026-08-24,Polynomials; Quadratic Equations,20,input to predictions
+T3-10-MAT,SUB-10-MAT,10,Mathematics,Class test,Unit Test 3,2026-09-21,Quadratic Equations; Arithmetic Progressions,20,input to predictions
+HY-10-MAT,SUB-10-MAT,10,Mathematics,Half Yearly,Half-Yearly Exam,2026-10-12,Real Numbers; Polynomials; Quadratic Equations; Arithmetic Progressions,60,input to predictions
+FINAL-10-MAT,SUB-10-MAT,10,Mathematics,Yearly,Final Exam,2027-03-10,Real Numbers; Polynomials; Quadratic Equations; Arithmetic Progressions; Triangles,100,held out from predictions
+T1-10-SCI,SUB-10-SCI,10,Science,Class test,Unit Test 1,2026-07-20,"Chemical Reactions; Acids, Bases and Salts",20,input to predictions
+T2-10-SCI,SUB-10-SCI,10,Science,Class test,Weekly Test 2,2026-08-24,"Acids, Bases and Salts; Life Processes",20,input to predictions
+T3-10-SCI,SUB-10-SCI,10,Science,Class test,Unit Test 3,2026-09-21,Life Processes; Electricity,20,input to predictions
+HY-10-SCI,SUB-10-SCI,10,Science,Half Yearly,Half-Yearly Exam,2026-10-12,"Chemical Reactions; Acids, Bases and Salts; Life Processes; Electricity",60,input to predictions
+FINAL-10-SCI,SUB-10-SCI,10,Science,Yearly,Final Exam,2027-03-10,"Chemical Reactions; Acids, Bases and Salts; Life Processes; Electricity; Light",100,held out from predictions
+T1-10-ENG,SUB-10-ENG,10,English,Class test,Unit Test 1,2026-07-20,First Flight Prose; First Flight Poems,20,input to predictions
+T2-10-ENG,SUB-10-ENG,10,English,Class test,Weekly Test 2,2026-08-24,First Flight Poems; Grammar,20,input to predictions
+T3-10-ENG,SUB-10-ENG,10,English,Class test,Unit Test 3,2026-09-21,Grammar; Writing,20,input to predictions
+HY-10-ENG,SUB-10-ENG,10,English,Half Yearly,Half-Yearly Exam,2026-10-12,First Flight Prose; First Flight Poems; Grammar; Writing,60,input to predictions
+FINAL-10-ENG,SUB-10-ENG,10,English,Yearly,Final Exam,2027-03-10,First Flight Prose; First Flight Poems; Grammar; Writing; Footprints Without Feet,100,held out from predictions
+T1-10-HIN,SUB-10-HIN,10,Hindi,Class test,Unit Test 1,2026-07-20,Kshitij Gadya; Kshitij Kavya,20,input to predictions
+T2-10-HIN,SUB-10-HIN,10,Hindi,Class test,Weekly Test 2,2026-08-24,Kshitij Kavya; Vyakaran,20,input to predictions
+T3-10-HIN,SUB-10-HIN,10,Hindi,Class test,Unit Test 3,2026-09-21,Vyakaran; Rachnatmak Lekhan,20,input to predictions
+HY-10-HIN,SUB-10-HIN,10,Hindi,Half Yearly,Half-Yearly Exam,2026-10-12,Kshitij Gadya; Kshitij Kavya; Vyakaran; Rachnatmak Lekhan,60,input to predictions
+FINAL-10-HIN,SUB-10-HIN,10,Hindi,Yearly,Final Exam,2027-03-10,Kshitij Gadya; Kshitij Kavya; Vyakaran; Rachnatmak Lekhan; Kritika,100,held out from predictions
+T1-10-SST,SUB-10-SST,10,Social Science,Class test,Unit Test 1,2026-07-20,History; Geography,20,input to predictions
+T2-10-SST,SUB-10-SST,10,Social Science,Class test,Weekly Test 2,2026-08-24,Geography; Political Science,20,input to predictions
+T3-10-SST,SUB-10-SST,10,Social Science,Class test,Unit Test 3,2026-09-21,Political Science; Economics,20,input to predictions
+HY-10-SST,SUB-10-SST,10,Social Science,Half Yearly,Half-Yearly Exam,2026-10-12,History; Geography; Political Science; Economics,60,input to predictions
+FINAL-10-SST,SUB-10-SST,10,Social Science,Yearly,Final Exam,2027-03-10,History; Geography; Political Science; Economics; Money,100,held out from predictions
+T1-10-INT,SUB-10-INT,10,Information Technology,Class test,Unit Test 1,2026-07-20,Digital Documentation; Electronic Spreadsheet,20,input to predictions
+T2-10-INT,SUB-10-INT,10,Information Technology,Class test,Weekly Test 2,2026-08-24,Electronic Spreadsheet; Database Management,20,input to predictions
+T3-10-INT,SUB-10-INT,10,Information Technology,Class test,Unit Test 3,2026-09-21,Database Management; Web Applications,20,input to predictions
+HY-10-INT,SUB-10-INT,10,Information Technology,Half Yearly,Half-Yearly Exam,2026-10-12,Digital Documentation; Electronic Spreadsheet; Database Management; Web Applications,60,input to predictions
+FINAL-10-INT,SUB-10-INT,10,Information Technology,Yearly,Final Exam,2027-03-10,Digital Documentation; Electronic Spreadsheet; Database Management; Web Applications; Cyber Ethics,100,held out from predictions

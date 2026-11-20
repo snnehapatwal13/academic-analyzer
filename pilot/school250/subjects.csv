@@ -1,0 +1,31 @@
+subject_id,subject_name,subject_code,class,maximum_marks,passing_marks,subject_teacher
+SUB-6-MAT,Mathematics,MAT6,6,100,33,Mrs. Rekha Nair
+SUB-6-SCI,Science,SCI6,6,100,33,Mr. Suresh Patel
+SUB-6-ENG,English,ENG6,6,100,33,Ms. Anjali Menon
+SUB-6-HIN,Hindi,HIN6,6,100,33,Mr. Vikram Rao
+SUB-6-SST,Social Science,SST6,6,100,33,Mrs. Kavita Joshi
+SUB-6-CSC,Computer Science,CSC6,6,100,33,Mr. Imran Khan
+SUB-7-MAT,Mathematics,MAT7,7,100,33,Ms. Deepa Iyer
+SUB-7-SCI,Science,SCI7,7,100,33,Mr. Arun Bose
+SUB-7-ENG,English,ENG7,7,100,33,Mrs. Rekha Nair
+SUB-7-HIN,Hindi,HIN7,7,100,33,Mr. Suresh Patel
+SUB-7-SST,Social Science,SST7,7,100,33,Ms. Anjali Menon
+SUB-7-CSC,Computer Science,CSC7,7,100,33,Mr. Vikram Rao
+SUB-8-MAT,Mathematics,MAT8,8,100,33,Mrs. Kavita Joshi
+SUB-8-SCI,Science,SCI8,8,100,33,Mr. Imran Khan
+SUB-8-ENG,English,ENG8,8,100,33,Ms. Deepa Iyer
+SUB-8-HIN,Hindi,HIN8,8,100,33,Mr. Arun Bose
+SUB-8-SST,Social Science,SST8,8,100,33,Mrs. Rekha Nair
+SUB-8-CSC,Computer Science,CSC8,8,100,33,Mr. Suresh Patel
+SUB-9-MAT,Mathematics,MAT9,9,100,33,Ms. Anjali Menon
+SUB-9-SCI,Science,SCI9,9,100,33,Mr. Vikram Rao
+SUB-9-ENG,English,ENG9,9,100,33,Mrs. Kavita Joshi
+SUB-9-HIN,Hindi,HIN9,9,100,33,Mr. Imran Khan
+SUB-9-SST,Social Science,SST9,9,100,33,Ms. Deepa Iyer
+SUB-9-INT,Information Technology,INT9,9,100,33,Mr. Arun Bose
+SUB-10-MAT,Mathematics,MAT10,10,100,33,Mrs. Rekha Nair
+SUB-10-SCI,Science,SCI10,10,100,33,Mr. Suresh Patel
+SUB-10-ENG,English,ENG10,10,100,33,Ms. Anjali Menon
+SUB-10-HIN,Hindi,HIN10,10,100,33,Mr. Vikram Rao
+SUB-10-SST,Social Science,SST10,10,100,33,Mrs. Kavita Joshi
+SUB-10-INT,Information Technology,INT10,10,100,33,Mr. Imran Khan

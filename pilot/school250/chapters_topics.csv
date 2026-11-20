@@ -1,0 +1,151 @@
+subject_id,class,subject_name,chapter_no,chapter,topic,final_paper_weight_percent
+SUB-6-MAT,6,Mathematics,1,Knowing Our Numbers,Place value and comparing numbers,25
+SUB-6-MAT,6,Mathematics,2,Fractions,Adding and comparing fractions,20
+SUB-6-MAT,6,Mathematics,3,Ratio and Proportion,Unitary method,20
+SUB-6-MAT,6,Mathematics,4,Basic Geometry,Angles and lines,20
+SUB-6-MAT,6,Mathematics,5,Data Handling,Pictographs and bar graphs,15
+SUB-6-SCI,6,Science,1,Food,Components of food,25
+SUB-6-SCI,6,Science,2,Materials Around Us,Sorting materials,20
+SUB-6-SCI,6,Science,3,Motion and Measurement,Measuring length,20
+SUB-6-SCI,6,Science,4,Light and Shadows,Transparent and opaque objects,20
+SUB-6-SCI,6,Science,5,Getting to Know Plants,Parts of a plant,15
+SUB-6-ENG,6,English,1,Prose,Reading comprehension,25
+SUB-6-ENG,6,English,2,Poetry,Rhyme and rhythm,20
+SUB-6-ENG,6,English,3,Grammar,Nouns and pronouns,20
+SUB-6-ENG,6,English,4,Writing,Paragraph writing,20
+SUB-6-ENG,6,English,5,Letters,Informal letters,15
+SUB-6-HIN,6,Hindi,1,Varnamala,Swar aur vyanjan,25
+SUB-6-HIN,6,Hindi,2,Gadya,Pathan aur bodh,20
+SUB-6-HIN,6,Hindi,3,Vyakaran,Sangya aur sarvanam,20
+SUB-6-HIN,6,Hindi,4,Patra Lekhan,Anaupcharik patra,20
+SUB-6-HIN,6,Hindi,5,Kavita,Bhavarth,15
+SUB-6-SST,6,Social Science,1,History,Early humans,25
+SUB-6-SST,6,Social Science,2,Geography,The Earth in the solar system,20
+SUB-6-SST,6,Social Science,3,Civics,Diversity and discrimination,20
+SUB-6-SST,6,Social Science,4,Maps,Reading maps,20
+SUB-6-SST,6,Social Science,5,Government,Local government,15
+SUB-6-CSC,6,Computer Science,1,Computer Basics,Parts of a computer,25
+SUB-6-CSC,6,Computer Science,2,Input and Output,Input and output devices,20
+SUB-6-CSC,6,Computer Science,3,Operating System,Files and folders,20
+SUB-6-CSC,6,Computer Science,4,Word Processing,Formatting text,20
+SUB-6-CSC,6,Computer Science,5,Internet Safety,Staying safe online,15
+SUB-7-MAT,7,Mathematics,1,Integers,Operations on integers,25
+SUB-7-MAT,7,Mathematics,2,Fractions and Decimals,Multiplying decimals,20
+SUB-7-MAT,7,Mathematics,3,Simple Equations,Solving one-step equations,20
+SUB-7-MAT,7,Mathematics,4,Triangles,Angle sum property,20
+SUB-7-MAT,7,Mathematics,5,Perimeter and Area,Area of parallelogram,15
+SUB-7-SCI,7,Science,1,Nutrition in Plants,Photosynthesis,25
+SUB-7-SCI,7,Science,2,Heat,Conduction and convection,20
+SUB-7-SCI,7,Science,3,"Acids, Bases and Salts",Indicators,20
+SUB-7-SCI,7,Science,4,Motion and Time,Speed,20
+SUB-7-SCI,7,Science,5,Respiration,Breathing in organisms,15
+SUB-7-ENG,7,English,1,Prose,Reading comprehension,25
+SUB-7-ENG,7,English,2,Poetry,Poetic devices,20
+SUB-7-ENG,7,English,3,Grammar,Tenses,20
+SUB-7-ENG,7,English,4,Writing,Notice writing,20
+SUB-7-ENG,7,English,5,Letters,Formal letters,15
+SUB-7-HIN,7,Hindi,1,Gadya,Pathan aur bodh,25
+SUB-7-HIN,7,Hindi,2,Kavita,Bhavarth,20
+SUB-7-HIN,7,Hindi,3,Vyakaran,Kriya aur visheshan,20
+SUB-7-HIN,7,Hindi,4,Nibandh,Anuchhed lekhan,20
+SUB-7-HIN,7,Hindi,5,Patra Lekhan,Aupcharik patra,15
+SUB-7-SST,7,Social Science,1,History,The Delhi Sultans,25
+SUB-7-SST,7,Social Science,2,Geography,Environment,20
+SUB-7-SST,7,Social Science,3,Civics,Equality,20
+SUB-7-SST,7,Social Science,4,Resources,Natural resources,20
+SUB-7-SST,7,Social Science,5,Markets,Markets around us,15
+SUB-7-CSC,7,Computer Science,1,Computer Memory,Types of memory,25
+SUB-7-CSC,7,Computer Science,2,Software,System and application software,20
+SUB-7-CSC,7,Computer Science,3,Spreadsheets,Simple formulas,20
+SUB-7-CSC,7,Computer Science,4,Presentations,Slide design,20
+SUB-7-CSC,7,Computer Science,5,Internet,Search and email,15
+SUB-8-MAT,8,Mathematics,1,Rational Numbers,Properties of rational numbers,25
+SUB-8-MAT,8,Mathematics,2,Linear Equations,Solving linear equations,20
+SUB-8-MAT,8,Mathematics,3,Understanding Quadrilaterals,Properties of quadrilaterals,20
+SUB-8-MAT,8,Mathematics,4,Data Handling,Bar graphs and pie charts,20
+SUB-8-MAT,8,Mathematics,5,Squares and Square Roots,Finding square roots,15
+SUB-8-SCI,8,Science,1,Force and Pressure,Pressure in liquids and gases,25
+SUB-8-SCI,8,Science,2,Friction,Factors affecting friction,20
+SUB-8-SCI,8,Science,3,Sound,Pitch and loudness,20
+SUB-8-SCI,8,Science,4,Cell Structure,Plant and animal cells,20
+SUB-8-SCI,8,Science,5,Combustion and Flame,Types of combustion,15
+SUB-8-ENG,8,English,1,Prose,Inference questions,25
+SUB-8-ENG,8,English,2,Poetry,Theme and tone,20
+SUB-8-ENG,8,English,3,Grammar,Active and passive voice,20
+SUB-8-ENG,8,English,4,Writing,Article writing,20
+SUB-8-ENG,8,English,5,Letters,Letters to the editor,15
+SUB-8-HIN,8,Hindi,1,Gadya,Kahani vishleshan,25
+SUB-8-HIN,8,Hindi,2,Kavita,Kavya saundarya,20
+SUB-8-HIN,8,Hindi,3,Vyakaran,Sandhi aur samas,20
+SUB-8-HIN,8,Hindi,4,Nibandh,Nibandh lekhan,20
+SUB-8-HIN,8,Hindi,5,Patra Lekhan,Aupcharik patra,15
+SUB-8-SST,8,Social Science,1,History,Colonial rule in India,25
+SUB-8-SST,8,Social Science,2,Geography,Resources,20
+SUB-8-SST,8,Social Science,3,Civics,The Indian Constitution,20
+SUB-8-SST,8,Social Science,4,Judiciary,The role of courts,20
+SUB-8-SST,8,Social Science,5,Agriculture,Types of farming,15
+SUB-8-CSC,8,Computer Science,1,Networks,Types of networks,25
+SUB-8-CSC,8,Computer Science,2,HTML Basics,Tags and attributes,20
+SUB-8-CSC,8,Computer Science,3,Spreadsheets,Charts,20
+SUB-8-CSC,8,Computer Science,4,Scratch Programming,Loops and conditions,20
+SUB-8-CSC,8,Computer Science,5,Cyber Safety,Digital footprint,15
+SUB-9-MAT,9,Mathematics,1,Number Systems,Irrational numbers,25
+SUB-9-MAT,9,Mathematics,2,Polynomials,Factorisation,20
+SUB-9-MAT,9,Mathematics,3,Coordinate Geometry,Plotting points,20
+SUB-9-MAT,9,Mathematics,4,Linear Equations in Two Variables,Graphs of linear equations,20
+SUB-9-MAT,9,Mathematics,5,Triangles,Congruence of triangles,15
+SUB-9-SCI,9,Science,1,Matter in Our Surroundings,States of matter,25
+SUB-9-SCI,9,Science,2,Atoms and Molecules,Mole concept,20
+SUB-9-SCI,9,Science,3,Motion,Equations of motion,20
+SUB-9-SCI,9,Science,4,Force and Laws of Motion,Newton's laws,20
+SUB-9-SCI,9,Science,5,Tissues,Plant and animal tissues,15
+SUB-9-ENG,9,English,1,Beehive Prose,Character analysis,25
+SUB-9-ENG,9,English,2,Beehive Poems,Figures of speech,20
+SUB-9-ENG,9,English,3,Grammar,Reported speech,20
+SUB-9-ENG,9,English,4,Writing,Story writing,20
+SUB-9-ENG,9,English,5,Moments,Short story analysis,15
+SUB-9-HIN,9,Hindi,1,Kshitij Gadya,Patra vishleshan,25
+SUB-9-HIN,9,Hindi,2,Kshitij Kavya,Kavya saundarya,20
+SUB-9-HIN,9,Hindi,3,Vyakaran,Muhavare aur lokoktiyan,20
+SUB-9-HIN,9,Hindi,4,Rachnatmak Lekhan,Anuchhed,20
+SUB-9-HIN,9,Hindi,5,Sparsh,Kahani vishleshan,15
+SUB-9-SST,9,Social Science,1,History,The French Revolution,25
+SUB-9-SST,9,Social Science,2,Geography,India: size and location,20
+SUB-9-SST,9,Social Science,3,Political Science,What is democracy,20
+SUB-9-SST,9,Social Science,4,Economics,The story of Palampur,20
+SUB-9-SST,9,Social Science,5,Population,Population of India,15
+SUB-9-INT,9,Information Technology,1,Digital Documentation,Styles and templates,25
+SUB-9-INT,9,Information Technology,2,Electronic Spreadsheet,Formulas and functions,20
+SUB-9-INT,9,Information Technology,3,Database Management,Tables and queries,20
+SUB-9-INT,9,Information Technology,4,Web Applications,Online forms,20
+SUB-9-INT,9,Information Technology,5,Cyber Ethics,Responsible use,15
+SUB-10-MAT,10,Mathematics,1,Real Numbers,Euclid's division lemma,25
+SUB-10-MAT,10,Mathematics,2,Polynomials,Zeroes of a polynomial,20
+SUB-10-MAT,10,Mathematics,3,Quadratic Equations,Roots by factorisation,20
+SUB-10-MAT,10,Mathematics,4,Arithmetic Progressions,nth term of an AP,20
+SUB-10-MAT,10,Mathematics,5,Triangles,Similar triangles,15
+SUB-10-SCI,10,Science,1,Chemical Reactions,Balancing equations,25
+SUB-10-SCI,10,Science,2,"Acids, Bases and Salts",pH scale,20
+SUB-10-SCI,10,Science,3,Life Processes,Nutrition and respiration,20
+SUB-10-SCI,10,Science,4,Electricity,Ohm's law,20
+SUB-10-SCI,10,Science,5,Light,Refraction through a lens,15
+SUB-10-ENG,10,English,1,First Flight Prose,Theme analysis,25
+SUB-10-ENG,10,English,2,First Flight Poems,Poetic devices,20
+SUB-10-ENG,10,English,3,Grammar,Modals and tenses,20
+SUB-10-ENG,10,English,4,Writing,Analytical paragraph,20
+SUB-10-ENG,10,English,5,Footprints Without Feet,Short story analysis,15
+SUB-10-HIN,10,Hindi,1,Kshitij Gadya,Patra vishleshan,25
+SUB-10-HIN,10,Hindi,2,Kshitij Kavya,Pad vyakhya,20
+SUB-10-HIN,10,Hindi,3,Vyakaran,Ras aur alankar,20
+SUB-10-HIN,10,Hindi,4,Rachnatmak Lekhan,Nibandh,20
+SUB-10-HIN,10,Hindi,5,Kritika,Kahani vishleshan,15
+SUB-10-SST,10,Social Science,1,History,Nationalism in Europe,25
+SUB-10-SST,10,Social Science,2,Geography,Resources and development,20
+SUB-10-SST,10,Social Science,3,Political Science,Power sharing,20
+SUB-10-SST,10,Social Science,4,Economics,Development,20
+SUB-10-SST,10,Social Science,5,Money,Money and credit,15
+SUB-10-INT,10,Information Technology,1,Digital Documentation,Mail merge,25
+SUB-10-INT,10,Information Technology,2,Electronic Spreadsheet,Data analysis,20
+SUB-10-INT,10,Information Technology,3,Database Management,Queries and reports,20
+SUB-10-INT,10,Information Technology,4,Web Applications,Web authoring,20
+SUB-10-INT,10,Information Technology,5,Cyber Ethics,Privacy and security,15

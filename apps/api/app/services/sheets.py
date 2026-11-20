@@ -11,6 +11,7 @@ import io
 import math
 from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
+from collections import defaultdict
 from typing import Dict, List, NamedTuple, Optional, Sequence, Tuple
 
 from sqlalchemy import func, select
@@ -94,7 +95,8 @@ def get_sheet(session: Session, ctx: Ctx, assessment_id: int) -> dict:
                          marks={str(int(t)): (drafts[(s.student_id, int(t))].marks if (s.student_id, int(t)) in drafts else None) for t, _ in plan}))
     return dict(assessment=to_json(session, ctx, a, cls, sub, typ),
                 topics=[dict(topic_id=int(t), name=names.get(int(t), "?"), max_marks=m) for t, m in plan],
-                students=rows, summary=_summary(students, plan, drafts), locked=a.status != "draft" or bool(a.erp_exam_ref))
+                students=rows, summary=_summary(students, plan, drafts), locked=a.status != "draft" or bool(a.erp_exam_ref),
+                correctable=a.status == "published" and not a.erp_exam_ref and can_mark(session, ctx, a.class_id, a.subject_id, a.sections))
 
 
 def save_cells(session: Session, ctx: Ctx, assessment_id: int, cells: Sequence[Tuple[int, int, Optional[float]]], absent: Sequence[Tuple[int, bool]]) -> dict:
@@ -153,6 +155,83 @@ def save_cells(session: Session, ctx: Ctx, assessment_id: int, cells: Sequence[T
         upsert(sid, tid, marks, sid in absent_now)
     session.flush()
     return dict(saved=len(clean) + len(absent), summary=_summary([(s, None) for s in students.values()], list(plan.items()), drafts))
+
+
+def correct_scores(session: Session, ctx: Ctx, assessment_id: int, cells: Sequence[Tuple[int, int, Optional[float]]], absent: Sequence[Tuple[int, bool]], reason: str) -> dict:
+    """Correct marks AFTER publishing. A reason is required and the change is written to the audit log with the old and new values.
+    A student added to the class after publishing has no scores yet; the first correction adds them. The caller queues the recompute."""
+    from app.services import auth as auth_svc
+    a, cls, sub, typ = _load(session, ctx, assessment_id)
+    if a.erp_exam_ref:
+        _fail(409, "This assessment comes from the ERP. Correct the marks there; they come back on the next sync.")
+    if a.status != "published":
+        _fail(409, "Marks on a draft are edited on the sheet itself. Corrections are for published assessments.")
+    if not can_mark(session, ctx, a.class_id, a.subject_id, a.sections):
+        _fail(403, "Only someone assigned to every section of this assessment, or an administrator, can correct its marks.")
+    reason = (reason or "").strip()
+    if len(reason) < 3:
+        _fail(422, "Say why the marks are being corrected (at least a few words). It is kept in the change log.")
+    students = {s.student_id: s for s, _ in sheet_students(session, ctx, a)}
+    plan = {int(t): float(m) for t, m in (a.plan or [])}
+    scores = {(sc.student_id, sc.topic_id): sc for sc in session.scalars(select(Score).where(Score.assessment_id == assessment_id, Score.topic_id.is_not(None)))}
+    absent_after = {sid for (sid, _), sc in scores.items() if sc.absent_flag}
+    for sid, flag in absent:
+        (absent_after.add if flag else absent_after.discard)(sid)
+    given = defaultdict(dict)
+    for sid, tid, marks in cells:
+        given[sid][tid] = marks
+    problems: List[str] = []
+    for sid, _ in absent:
+        if sid not in students:
+            problems.append("That student is not on this sheet, or not in your sections.")
+    for sid, tid, marks in cells:
+        st = students.get(sid)
+        if st is None:
+            problems.append("That student is not on this sheet, or not in your sections.")
+        elif tid not in plan:
+            problems.append("That topic is not tagged on this assessment.")
+        elif marks is None:
+            problems.append("%s: a published mark cannot be cleared. Enter the right mark, or mark the student absent." % st.name)
+        elif not math.isfinite(marks) or marks < 0:
+            problems.append("Marks cannot be negative.")
+        elif marks > plan[tid] + 1e-9:
+            problems.append("%s scored more than the %g marks available for this topic." % (st.name, plan[tid]))
+        elif sid in absent_after:
+            problems.append("%s is marked absent. Untick absent before entering marks." % st.name)
+    for sid in {sid for sid, flag in absent if not flag}:                       # absent -> present needs every mark
+        missing = [t for t in plan if given.get(sid, {}).get(t) is None]
+        if sid in students and missing:
+            problems.append("%s is no longer absent, so enter a mark for every topic." % students[sid].name)
+    if problems:
+        raise MarksError(422, problems[0] + (" (and %d more problem%s)" % (len(problems) - 1, "" if len(problems) == 2 else "s") if len(problems) > 1 else ""))
+    changes: List[dict] = []
+    touched = set()
+
+    def put(sid: int, tid: int, marks: float, is_absent: bool) -> None:
+        sc = scores.get((sid, tid))
+        old = None if sc is None else ("absent" if sc.absent_flag else sc.marks_obtained)
+        new = "absent" if is_absent else marks
+        if sc is None:
+            session.add(Score(school_id=a.school_id, student_id=sid, assessment_id=assessment_id, topic_id=tid, marks_obtained=marks, max_marks=plan[tid], absent_flag=is_absent))
+        elif old == new:
+            return
+        else:
+            sc.marks_obtained, sc.absent_flag = marks, is_absent
+        changes.append(dict(student=students[sid].name, topic_id=tid, old=old, new=new))
+        touched.add(sid)
+
+    for sid, flag in absent:
+        for tid in plan:
+            if flag:
+                put(sid, tid, 0.0, True)
+    for sid, tid, marks in cells:
+        put(sid, tid, two_places(marks), False)
+    if not changes:
+        _fail(422, "Nothing was changed.")
+    session.flush()
+    auth_svc.audit(session, "assessment.marks_corrected", None, a.school_id, 200,
+                   dict(assessment_id=assessment_id, title=a.title, reason=reason, count=len(changes), changes=changes[:100], by=ctx.user), actor=ctx.email or ctx.user)
+    return dict(changed=len(changes), student_ids=sorted(touched))
 
 
 def clear_for_topics(session: Session, assessment_id: int, new_plan: Sequence[Sequence[float]]) -> int:

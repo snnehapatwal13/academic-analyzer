@@ -65,6 +65,19 @@ def _student_by_admission(session: Session, school_id: int, admission_no: str) -
     return session.scalar(select(Student).where(Student.school_id == school_id, func.lower(Student.admission_no) == admission_no.lower()))
 
 
+def _check_roll(session: Session, class_id: int, section: Optional[str], roll_no: Optional[str], own_enrolment_id: Optional[int]) -> None:
+    """A roll number is unique within a class section (among active students)."""
+    if not roll_no:
+        return
+    if len(roll_no) > 20:
+        raise PeopleError(422, "Roll number is too long (20 characters at most).")
+    stmt = select(Enrolment).where(Enrolment.class_id == class_id, Enrolment.status == "active", func.lower(Enrolment.roll_no) == roll_no.lower(),
+                                   func.lower(func.coalesce(Enrolment.section, "")) == (section or "").lower())
+    clash = session.scalar(stmt)
+    if clash is not None and clash.enrolment_id != own_enrolment_id:
+        raise PeopleError(409, "Roll number %s is already taken in this section." % roll_no)
+
+
 def _active_enrolment(session: Session, student_id: int, year: str) -> Optional[Enrolment]:
     return session.scalar(select(Enrolment).where(Enrolment.student_id == student_id, Enrolment.academic_year == year, Enrolment.status == "active"))
 
@@ -91,7 +104,7 @@ def _plan(session: Session, school_id: int, cls: Class, admission_no: str, name:
     return "update", stu
 
 
-def _apply(session: Session, school_id: int, cls: Class, admission_no: str, name: str, section: Optional[str]) -> Tuple[str, Student]:
+def _apply(session: Session, school_id: int, cls: Class, admission_no: str, name: str, section: Optional[str], roll_no: Optional[str] = None) -> Tuple[str, Student]:
     action, stu = _plan(session, school_id, cls, admission_no, name, section)
     section = _find_section(session, cls.class_id, section, cls.grade)
     admission_no, name = admission_no.strip(), name.strip()
@@ -102,23 +115,28 @@ def _apply(session: Session, school_id: int, cls: Class, admission_no: str, name
     else:
         stu.name = name
     enr = _active_enrolment(session, stu.student_id, cls.academic_year)
+    roll_no = (roll_no or "").strip() or None
     if enr is None:
-        session.add(Enrolment(school_id=school_id, student_id=stu.student_id, class_id=cls.class_id, section=section, academic_year=cls.academic_year, status="active"))
+        _check_roll(session, cls.class_id, section, roll_no, None)
+        session.add(Enrolment(school_id=school_id, student_id=stu.student_id, class_id=cls.class_id, section=section, roll_no=roll_no, academic_year=cls.academic_year, status="active"))
     else:
         enr.section = section if section is not None else enr.section
+        if roll_no is not None:
+            _check_roll(session, cls.class_id, enr.section, roll_no, enr.enrolment_id)
+            enr.roll_no = roll_no
     session.flush()
     return action, stu
 
 
 # --------------------------------------------------------------- one student
-def create_student(session: Session, school_id: int, class_id: int, admission_no: str, name: str, section: Optional[str]) -> Student:
+def create_student(session: Session, school_id: int, class_id: int, admission_no: str, name: str, section: Optional[str], roll_no: Optional[str] = None) -> Student:
     cls = _own(session, Class, school_id, class_id, "Class")
     if _student_by_admission(session, school_id, admission_no.strip()):
         raise PeopleError(409, "Admission number %s already belongs to a student." % admission_no.strip())
-    return _apply(session, school_id, cls, admission_no, name, section)[1]
+    return _apply(session, school_id, cls, admission_no, name, section, roll_no)[1]
 
 
-def update_student(session: Session, school_id: int, student_id: int, name: Optional[str], admission_no: Optional[str]) -> Student:
+def update_student(session: Session, school_id: int, student_id: int, name: Optional[str], admission_no: Optional[str], roll_no: Optional[str] = None) -> Student:
     s = _own(session, Student, school_id, student_id, "Student")
     if name is not None:
         if not name.strip():
@@ -132,6 +150,12 @@ def update_student(session: Session, school_id: int, student_id: int, name: Opti
         if clash is not None and clash.student_id != student_id:
             raise PeopleError(409, "Admission number %s already belongs to %s." % (adm, clash.name))
         s.admission_no = adm                    # erp_student_ref is left alone: it is how the ERP knows this student
+    if roll_no is not None:
+        enr = session.scalar(select(Enrolment).where(Enrolment.student_id == student_id, Enrolment.status == "active").order_by(Enrolment.enrolment_id.desc()))
+        if enr is not None:
+            r = roll_no.strip() or None
+            _check_roll(session, enr.class_id, enr.section, r, enr.enrolment_id)
+            enr.roll_no = r
     session.flush()
     return s
 
@@ -185,7 +209,7 @@ def list_students(session: Session, school_id: int, class_id: Optional[int], sec
     total = session.scalar(select(func.count()).select_from(stmt.subquery()))
     rows = session.execute(stmt.order_by(Class.grade, func.coalesce(Enrolment.section, ""), Student.name).limit(page_size).offset((page - 1) * page_size)).all()
     items = [dict(enrolment_id=e.enrolment_id, student_id=s.student_id, name=s.name, admission_no=s.admission_no, class_id=c.class_id, grade=c.grade,
-                  academic_year=e.academic_year, section=e.section, status=e.status) for e, s, c in rows]
+                  academic_year=e.academic_year, section=e.section, roll_no=e.roll_no, status=e.status) for e, s, c in rows]
     return dict(items=items, total=total, page=page, page_size=page_size)
 
 

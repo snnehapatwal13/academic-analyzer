@@ -115,6 +115,23 @@ def save_sheet(assessment_id: int, b: SheetIn, ctx: Ctx = Depends(staff_only), s
                                             [(x.student_id, x.absent) for x in b.absent]))
 
 
+class CorrectionIn(BaseModel):
+    reason: str = Field(min_length=3, max_length=500, description="why the marks are being corrected; kept in the change log")
+    cells: List[CellIn] = Field(default_factory=list)
+    absent: List[AbsentIn] = Field(default_factory=list)
+
+
+@router.post("/assessments/{assessment_id}/corrections")
+def correct_marks(assessment_id: int, b: CorrectionIn, ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
+    """Correct marks of a PUBLISHED assessment. Needs a reason, is written to the audit log with old and new values, and recomputes the students whose marks changed."""
+    out = _guard(lambda: sheets.correct_scores(session, ctx, assessment_id, [(c.student_id, c.topic_id, c.marks) for c in b.cells],
+                                               [(x.student_id, x.absent) for x in b.absent], b.reason))
+    session.commit()                                                          # the corrected scores must be saved before the recompute starts
+    sid, ids = ctx.school_id, out["student_ids"]
+    job_id = get_runner().enqueue("recompute: marks corrected (assessment %d)" % assessment_id, recompute_job, sid, sid, ids)
+    return dict(changed=out["changed"], job_id=job_id)
+
+
 @router.post("/assessments/{assessment_id}/publish")
 def publish(assessment_id: int, ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
     """Locks the sheet, writes the marks as scores and queues a recompute for the students on it. Poll /jobs/{job_id} to see the predictions update.

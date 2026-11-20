@@ -1,20 +1,44 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Me, ROLE_HOME, ROLE_LABEL, Role, useMe, useSession } from '@/lib/auth';
+import AppFrame, { NavItem, SidebarCtx } from '@/components/AppFrame';
+import Icon from '@/components/Icon';
 import NotificationBell from '@/components/NotificationBell';
+import ThemePicker from '@/components/ThemePicker';
 import { t } from '@/lib/i18n';
+
+const adminNav = (): NavItem[] => [
+  { href: '/admin', label: t('nav.admin.home'), icon: 'home' },
+  { href: '/admin/academics', label: t('nav.admin.academics'), icon: 'building' },
+  { href: '/admin/curriculum', label: t('nav.admin.curriculum'), icon: 'book' },
+  { href: '/admin/assessments', label: t('nav.admin.assessments'), icon: 'edit' },
+  { href: '/admin/students', label: t('nav.admin.students'), icon: 'users' },
+  { href: '/admin/teachers', label: t('nav.admin.teachers'), icon: 'users' },
+  { href: '/admin/users', label: t('nav.admin.users'), icon: 'users' },
+  { href: '/admin/invitations', label: t('nav.admin.invitations'), icon: 'inbox' },
+  { href: '/admin/analytics', label: t('nav.admin.analytics'), icon: 'chart' },
+  { href: '/admin/requests', label: t('nav.admin.requests'), icon: 'inbox' },
+  { href: '/admin/jobs', label: t('nav.admin.jobs'), icon: 'refresh' },
+  { href: '/admin/settings', label: t('nav.admin.settings'), icon: 'settings' },
+];
+const platformNav = (): NavItem[] => [{ href: '/platform', label: t('nav.platform.schools'), icon: 'building' }];
+const defaultNav = (role: Role): NavItem[] | undefined => (role === 'school_admin' ? adminNav() : role === 'super_admin' ? platformNav() : undefined);
 
 /**
  * Wraps every signed-in area. Sends signed-out visitors to /login and people who wandered into another role's area back
  * to their own home. The server enforces access too; this only keeps the screens tidy.
+ *
+ * It draws the frame (header, theme picker, sidebar, page area). A role that needs its own sidebar content (class picker, child picker)
+ * passes `frame={false}` and draws an <AppFrame> itself; everyone else gets the default menu for their role.
  */
-export default function RoleShell({ allow, title, wide = false, children }: { allow: Role[]; title: string; wide?: boolean; children: (me: Me) => React.ReactNode }) {
+export default function RoleShell({ allow, title, wide = false, frame = true, children }: { allow: Role[]; title: string; wide?: boolean; frame?: boolean; children: (me: Me) => React.ReactNode }) {
   const router = useRouter();
   const me = useMe();
   const session = useSession();
   const data = me.data;
+  const [navOpen, setNavOpen] = useState(false);
 
   useEffect(() => {
     if (me.isLoading) return;
@@ -41,25 +65,32 @@ export default function RoleShell({ allow, title, wide = false, children }: { al
     router.replace('/login');
   }
 
+  const body = children(data);
   return (
-    <div className="min-h-screen bg-neutral-50">
-      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-neutral-900 focus:px-3 focus:py-1.5 focus:text-sm focus:font-semibold focus:text-white">
-        {t('shell.skip')}
-      </a>
-      <header className="border-b border-neutral-200 bg-white px-4 py-3" aria-label={t('shell.header')}>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-neutral-900 text-sm font-bold text-white" aria-label={t('app.name')} role="img">A</span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold leading-tight">{title}</p>
+    <SidebarCtx.Provider value={{ open: navOpen, setOpen: setNavOpen }}>
+      <div className="app-shell">
+        <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-neutral-900 focus:px-3 focus:py-1.5 focus:text-sm focus:font-semibold focus:text-white">
+          {t('shell.skip')}
+        </a>
+        <header className="app-header pr-3" aria-label={t('shell.header')}>
+          <div className="app-brand">
+            <span className="app-brand-mark" aria-label={t('app.name')} role="img">A</span>
+            <span className="hidden truncate text-sm font-semibold sm:inline">{t('app.name')}</span>
+          </div>
+          <button type="button" className="ml-2 grid h-8 w-8 place-items-center rounded-full hover:bg-neutral-100 md:hidden" aria-label={t('shell.openMenu')} aria-expanded={navOpen} onClick={() => setNavOpen(!navOpen)}>
+            <Icon name="menu" className="h-5 w-5" />
+          </button>
+          <div className="ml-3 min-w-0 flex-1">
+            <p className="truncate text-[17px] font-semibold leading-tight">{title}</p>
             <p className="truncate text-xs text-neutral-500">{data.school ?? t('shell.allSchools')}</p>
           </div>
-          <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+          <div className="flex items-center gap-2 sm:gap-3">
             {data.memberships.length > 1 && (
               <select
                 aria-label={t('shell.switchSchool')}
                 value={data.school_id ?? ''}
                 onChange={(e) => session.switchSchool(Number(e.target.value)).then((m) => router.replace(ROLE_HOME[m.role]))}
-                className="rounded-lg border border-neutral-300 px-2 py-1 text-xs"
+                className="hidden max-w-[200px] rounded-lg border border-neutral-300 px-2 py-1 text-xs sm:block"
               >
                 {data.memberships.map((m) => (
                   <option key={`${m.school_id}-${m.role}`} value={m.school_id}>
@@ -69,26 +100,30 @@ export default function RoleShell({ allow, title, wide = false, children }: { al
               </select>
             )}
             {data.acting_as_owner && (
-              <button
-                onClick={() => session.switchSchool(null).then((m) => router.replace(ROLE_HOME[m.role]))}
-                className="rounded-lg border border-neutral-300 px-2 py-1 text-xs font-semibold hover:bg-neutral-100"
-              >
+              <button onClick={() => session.switchSchool(null).then((m) => router.replace(ROLE_HOME[m.role]))} className="btn_border">
                 {t('shell.backToSchools')}
               </button>
             )}
             {data.school_id !== null && <NotificationBell />}
-            <div className="text-right">
-              <p className="max-w-[140px] truncate text-sm font-medium">{data.user.name}</p>
+            <ThemePicker />
+            <div className="hidden text-right sm:block">
+              <p className="max-w-[140px] truncate text-[13px] font-medium leading-tight">{data.user.name}</p>
               <p className="text-xs text-neutral-500">{ROLE_LABEL[data.role]}</p>
             </div>
-            <button onClick={signOut} className="shrink-0 rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold hover:bg-neutral-100">
+            <button onClick={signOut} className="btn_border shrink-0">
               {t('shell.signOut')}
             </button>
           </div>
-        </div>
-      </header>
-      <main id="main-content" className={`mx-auto px-4 py-5 sm:px-6 sm:py-6 ${wide ? 'max-w-7xl' : 'max-w-4xl'}`}>{children(data)}</main>
-    </div>
+        </header>
+        {frame ? (
+          <AppFrame nav={defaultNav(data.role)} navLabel={t('shell.pages')} ariaLabel={t('shell.menu')}>
+            <div id="main-content" className={`mx-auto ${wide ? 'max-w-7xl' : 'max-w-4xl'}`}>{body}</div>
+          </AppFrame>
+        ) : (
+          <main id="main-content" className="flex flex-1 flex-col min-h-0">{body}</main>
+        )}
+      </div>
+    </SidebarCtx.Provider>
   );
 }
 

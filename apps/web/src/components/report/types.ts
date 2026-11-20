@@ -50,6 +50,7 @@ export interface Domain {
 }
 export interface HistoryEvent {
   kind: string;
+  assessment_id?: number | null;
   event: string;
   date: string;
   P: number;
@@ -105,7 +106,7 @@ export interface Recommendation {
   load: string;
 }
 export interface Report {
-  student: { id: number; name: string; admission_no: string | null; section: string | null; target: number | null };
+  student: { id: number; name: string; admission_no: string | null; section: string | null; target: number | null; grade?: number | null; roll_no?: string | null };
   as_of: string | null;
   config_version: number;
   overall: { current: number; P: number; low: number; high: number; confidence: string; risk: string; trend: string } | null;

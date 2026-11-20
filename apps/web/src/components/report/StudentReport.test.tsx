@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { renderWithClient, respond } from '@/test-utils';
-import StudentReport, { shortLabel } from './StudentReport';
+import StudentReport, { chartLabel, shortLabel } from './StudentReport';
 import type { Report } from './types';
 
 // Recharts needs real layout; here we only check that it is handed the right points.
@@ -29,7 +29,7 @@ const maths = {
     factors: ['Maths Pre-board 72% at weight 3 lifts the recent average', 'Weak Probability score: 42% (exam weight 0.10)'],
   },
   history: [
-    { kind: 'assessment', assessment_id: 2, event: 'After Maths Class Test 2', date: '2026-08-12', P: 60, low: 55, high: 65, confidence: 'Low', risk: 'High', escalated: true },
+    { kind: 'assessment', assessment_id: 3, event: 'After Maths Class Test 2', date: '2026-08-12', P: 60, low: 55, high: 65, confidence: 'Low', risk: 'High', escalated: true },
     { kind: 'reassessment', assessment_id: 9, event: 'After reassessment: Circles', date: '2026-09-20', P: 66, low: 62, high: 70, confidence: 'Moderate', risk: 'Medium', escalated: false },
   ],
   domains: [
@@ -70,7 +70,9 @@ const calls = (spy: ReturnType<typeof manage>, method: string) => spy.mock.calls
 it('shows who the student is and the overall prediction as a range, with their own target', async () => {
   view();
   expect(await screen.findByRole('heading', { name: 'Asha Verma' })).toBeInTheDocument();
-  expect(screen.getByText(/A1 · Section A/)).toHaveTextContent('rules v3');
+  expect(screen.getByLabelText('Class and roll number')).toHaveTextContent('Section A');
+  expect(screen.getByLabelText('Class and roll number')).toHaveTextContent('Admission no A1');
+  expect(screen.getByText(/rules v3/)).toBeInTheDocument();
   expect(screen.getByText(/target 85%/)).toBeInTheDocument();
   const overall = screen.getByLabelText('Overall prediction');
   expect(overall).toHaveTextContent('67–78%');
@@ -149,32 +151,43 @@ it('draws progress from the scores and the predictions on their dates; with too 
   expect(await screen.findByText(/Chart appears after two assessments/)).toBeInTheDocument();
 });
 
-it('drills down subject to domain to topic, and collapses a domain', async () => {
+it('picks a topic from a drop-down grouped by domain and shows its domain and numbers', async () => {
   view();
-  const polynomials = await screen.findByText('Polynomials');
-  const row = polynomials.closest('tr')!;
-  expect(row).toHaveTextContent('84%');
-  expect(row).toHaveTextContent('Strong');
-  expect(row).toHaveTextContent('Strength');
-  expect(row).toHaveTextContent('10%');
-  const panel = screen.getByRole('tabpanel', { name: 'Mathematics' });
-  expect(within(panel).getByText('Quadratics').closest('tr')).toHaveTextContent('#1');
-  expect(within(panel).getByText('Triangles').closest('tr')).toHaveTextContent('not assessed yet');
-  await userEvent.click(within(panel).getByRole('button', { name: /Algebra/ }));
-  expect(within(panel).queryByText('Polynomials')).not.toBeInTheDocument();
-  expect(within(panel).getByText('Circles')).toBeInTheDocument();
+  const panel = await screen.findByRole('tabpanel', { name: 'Mathematics' });
+  const pick = within(panel).getByRole('combobox', { name: 'Choose a topic' });
+  expect(within(pick).getByRole('group', { name: 'Algebra' })).toBeInTheDocument();
+  expect(within(pick).getByRole('group', { name: 'Geometry' })).toBeInTheDocument();
+  const detail = within(panel).getByLabelText('Topic detail');
+  expect(detail).toHaveTextContent('Quadratics');             // the work-on-first topic is open by default
+  expect(detail).toHaveTextContent('Algebra');
+  expect(detail).toHaveTextContent('#1');
+  await userEvent.selectOptions(pick, 'Polynomials – 84%');
+  expect(detail).toHaveTextContent('84%');
+  expect(detail).toHaveTextContent('Strong');
+  expect(detail).toHaveTextContent('10%');
+  await userEvent.selectOptions(pick, 'Triangles – not assessed yet');
+  expect(detail).toHaveTextContent('Not assessed yet');
+  expect(detail).toHaveTextContent('Geometry');
 });
 
 it('shows the before and after of a reassessed topic and its sources', async () => {
   view();
-  const circles = (await screen.findByText('Circles')).closest('tr')!;
-  expect(circles).toHaveTextContent('48.5% → 70% after reassessment');
-  await userEvent.click(within(circles).getByRole('button', { name: 'Sources for Circles' }));
+  const panel = await screen.findByRole('tabpanel', { name: 'Mathematics' });
+  await userEvent.selectOptions(within(panel).getByRole('combobox', { name: 'Choose a topic' }), 'Circles – 70%');
+  expect(within(panel).getByLabelText('Topic detail')).toHaveTextContent('48.5% → 70% after reassessment');
+  await userEvent.click(within(panel).getByRole('button', { name: 'Sources for Circles' }));
   const dialog = screen.getByRole('dialog', { name: 'Circles: the assessments behind this' });
   expect(dialog).toHaveTextContent('Reassessment · Circles');
   expect(within(dialog).getByText('reassessment')).toBeInTheDocument();
   await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
+it('labels the chart axis with the test in words, never the subject name', () => {
+  expect(chartLabel('Unit Test 1 - Mathematics', 'Mathematics')).toBe('Unit Test 1');
+  expect(chartLabel('Mathematics Weekly Test 2', 'Mathematics')).toBe('Weekly Test 2');
+  expect(chartLabel('After Half-Yearly Exam - Science', 'Science')).toBe('Half-Yearly');
+  expect(chartLabel('Reassessment · Circles', 'Mathematics')).toBe('Reassessment · Circles');
 });
 
 it('lists what to work on with the recommended action, extras and the practice so far', async () => {
