@@ -2,6 +2,7 @@
 6 subjects per class, 5 chapters (one topic each) per subject, four assessments that are shown to the system plus a held-out final exam.
 
   python -m scripts.school250 gen      write the seven CSV files to pilot/school250/ (same seed gives the same files)
+  python -m scripts.school250 enrich   add practice tasks, requests, teachers and invitations to a loaded school (load runs it too)
   python -m scripts.school250 load     build data/school250.db from those files, recompute, then run a blind test against the held-out final
                                        (use --reset to rebuild). Never touches the demo or pilot database.
 
@@ -265,9 +266,10 @@ def load(reset: bool) -> None:
                 session.add(TeacherAssignment(school_id=sid, user_id=u.user_id, class_id=assign, is_class_teacher=False))
             if guardian_of:
                 session.add(Guardian(school_id=sid, user_id=u.user_id, student_id=guardian_of, relationship="father"))
+        session.add(User(email="owner@school250.test", name="Platform Owner", password_hash=sec.hash_password(PASSWORD), is_super_admin=True, status="active"))
         user("admin@school250.test", "School Admin", "school_admin")
         user("teacher8@school250.test", "Class 8 Teacher", "teacher", assign=classes[8])
-        logins = ["admin@school250.test", "teacher8@school250.test"]
+        logins = ["owner@school250.test", "admin@school250.test", "teacher8@school250.test"]
         pick = {}
         for s in students:
             if s["grade"] == 8 and s["section"] == "A" and s["profile"] in ("excellent", "poor", "declining") and s["profile"] not in pick:
@@ -322,11 +324,126 @@ def load(reset: bool) -> None:
     print("\nlogins (password %s):\n  %s" % (PASSWORD, "\n  ".join(logins)))
 
 
+def enrich() -> None:
+    """Add day-to-day activity on top of a loaded school so every screen has something to show: practice tasks in each state,
+    student requests (pending, approved, declined), more teachers, waiting invitations and notifications. Uses the app's own services."""
+    from sqlalchemy import select
+    from app import security as sec
+    from app.db import get_engine, session_scope
+    from app.models import (Class, Enrolment, Intervention, Membership, PredictionRecord, Recommendation, Score, Section, Student, StudentRequest, Subject,
+                            TeacherAssignment, Topic, User)
+    from app.services import family, interventions as iv_svc, notifications, requests_svc
+
+    engine = get_engine()
+    with session_scope(engine, bypass=True) as session:
+        sid = session.scalar(select(Class.school_id).limit(1))
+        if sid is None:
+            raise SystemExit("Load the school first: python -m scripts.school250 load")
+        if session.scalar(select(Intervention.intervention_id).limit(1)):
+            raise SystemExit("Already enriched. Run load --reset first to start over.")
+        classes = {c.grade: c for c in session.scalars(select(Class).where(Class.school_id == sid))}
+        teacher = "teacher8@school250.test"
+
+        # 1. more teachers: one class teacher per grade, plus a section-B teacher for class 8
+        def add_teacher(email, name, grade, section=None):
+            u = session.scalar(select(User).where(User.email == email))
+            if u is None:
+                u = User(email=email, name=name, password_hash=sec.hash_password(PASSWORD), status="active")
+                session.add(u)
+                session.flush()
+                session.add(Membership(school_id=sid, user_id=u.user_id, role="teacher"))
+            sec_id = None
+            if section:
+                sec_id = session.scalar(select(Section.section_id).where(Section.class_id == classes[grade].class_id, Section.name == section))
+            session.add(TeacherAssignment(school_id=sid, user_id=u.user_id, class_id=classes[grade].class_id, section_id=sec_id, is_class_teacher=bool(section)))
+        for g, nm in ((6, "Meera Kulkarni"), (7, "Sanjay Rao"), (9, "Farah Sheikh"), (10, "Rohit Bansal")):
+            add_teacher("teacher%d@school250.test" % g, "%s (Class %d teacher)" % (nm, g), g)
+        add_teacher("teacher8b@school250.test", "Anita Nair (Class 8, Section B)", 8, "B")
+        session.flush()
+
+        # 2. practice tasks: open recommendations of the weakest students, moved through the loop
+        def open_recs(grade, limit):
+            rows = session.execute(
+                select(Recommendation, Student).join(Student, Student.student_id == Recommendation.student_id)
+                .join(Enrolment, (Enrolment.student_id == Student.student_id) & (Enrolment.status == "active"))
+                .where(Recommendation.school_id == sid, Recommendation.status == "open", Recommendation.topic_id.is_not(None),
+                       Recommendation.action_type.in_(("weak", "ni")), Enrolment.class_id == classes[grade].class_id)
+                .order_by(Recommendation.priority_rank.asc().nulls_last(), Recommendation.rec_id)).all()
+            seen, out = set(), []
+            for rec, st in rows:                        # one task per student so the list reads like real use
+                if st.student_id in seen:
+                    continue
+                seen.add(st.student_id)
+                out.append(rec)
+                if len(out) == limit:
+                    break
+            return out
+        made = []
+        for rec in open_recs(8, 14):
+            made.append(iv_svc.assign(session, sid, rec.rec_id, teacher))
+        for g in (6, 7, 9, 10):
+            for rec in open_recs(g, 3):
+                made.append(iv_svc.assign(session, sid, rec.rec_id, "teacher%d@school250.test" % g))
+        c8 = made[:14]
+        for iv in c8[4:12]:
+            iv_svc.start(session, sid, iv.intervention_id)               # 8 in progress
+        for iv in c8[8:12]:
+            iv_svc.complete(session, sid, iv.intervention_id)            # 4 finished, reassessment waiting to be marked
+        for iv, (got, mx) in zip(c8[10:12], ((11, 15), (6, 15))):
+            iv_svc.record_result(session, sid, iv.intervention_id, got, mx)   # 2 reassessed, loop closed
+        session.flush()
+
+        # 3. student requests from class 8 and a few from other classes
+        asked = {iv.student_id for iv in made}                           # students already on practice ask about a different topic
+        msgs = ["I did not understand this chapter. Can you help?", "I would like to try a short test on this to check myself.",
+                "I lost marks here in the last test and want to fix it.", "Can I get extra practice before the next exam?"]
+        def candidates(grade):
+            q = (select(Score.student_id, Score.topic_id).join(Enrolment, (Enrolment.student_id == Score.student_id) & (Enrolment.status == "active"))
+                 .where(Score.school_id == sid, Enrolment.class_id == classes[grade].class_id, Score.marks_obtained < Score.max_marks * 0.5).distinct()
+                 .order_by(Score.student_id, Score.topic_id))
+            seen, out = set(), []
+            for stu, top in session.execute(q).all():
+                if stu not in seen:
+                    seen.add(stu)
+                    out.append((stu, top))
+            return out
+        reqs = []
+        pool8 = [c for c in candidates(8) if c[0] not in asked][:10]
+        for i, (stu, top) in enumerate(pool8):
+            reqs.append(requests_svc.create_request(session, sid, stu, top, requests_svc.KINDS[i % 2], msgs[i % 4]))
+        for g in (6, 7, 9, 10):
+            for stu, top in candidates(g)[:2]:
+                reqs.append(requests_svc.create_request(session, sid, stu, top, requests_svc.KINDS[0], msgs[0]))
+        session.flush()
+        for r in reqs[:3]:
+            requests_svc.decide(session, sid, r.request_id, True, teacher)
+        for r, why in zip(reqs[3:5], ("This topic is covered in class next week. Please ask again after that.", "Please finish your current practice first.")):
+            requests_svc.decide(session, sid, r.request_id, False, teacher, why)
+
+        # 4. invitations still waiting, so the admin has something in Invitations
+        stu = session.scalars(select(Student).where(Student.school_id == sid).order_by(Student.student_id.desc()).limit(6)).all()
+        admin = session.scalar(select(User).where(User.email == "admin@school250.test"))
+        for i, st in enumerate(stu):
+            if i % 2 == 0:
+                family.add_guardian(session, sid, admin, st.student_id, "parent.new%d@school250.test" % i, "Parent of %s" % st.name, "mother")
+            else:
+                family.invite_student_login(session, sid, admin, st.student_id, "student.new%d@school250.test" % i, st.name)
+
+        # 5. notifications: high-risk alerts for the class 8 teacher and the admin, plus one for each practice request
+        high = [r[0] for r in session.execute(select(PredictionRecord.student_id).where(PredictionRecord.school_id == sid, PredictionRecord.risk == "High",
+                                                                                         PredictionRecord.scenario == "official").distinct()).all()]
+        notifications.notify_high_risk(session, sid, high[:40])
+        print("added: %d practice tasks, %d requests (3 approved, 2 declined, rest pending), 5 teachers, 6 waiting invitations" % (len(made), len(reqs)))
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "gen"
     if cmd == "gen":
         generate()
     elif cmd == "load":
         load("--reset" in sys.argv)
+        enrich()
+    elif cmd == "enrich":
+        enrich()
     else:
         raise SystemExit(__doc__)

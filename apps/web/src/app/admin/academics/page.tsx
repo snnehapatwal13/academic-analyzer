@@ -309,7 +309,10 @@ export default function AcademicsPage() {
             <Link href="/admin" className="text-sm text-neutral-500 hover:underline">
               ← Back
             </Link>
-            <h1 className="text-xl font-semibold">Academic years, classes and sections</h1>
+            <div>
+              <h1 className="text-xl font-semibold">Academic years, classes and sections</h1>
+              <p className="text-xs text-neutral-500">Set up the year, its classes and sections first. Everything else (students, teachers, tests) hangs off these.</p>
+            </div>
           </div>
           {years.isError ? <Error error={years.error} /> : <YearsPanel years={years.data ?? []} />}
           <ClassesPanel years={years.data ?? []} />

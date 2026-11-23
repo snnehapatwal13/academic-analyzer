@@ -74,7 +74,7 @@ function Wizard() {
       {!report && (
         <label className="mt-3 inline-block text-sm font-medium">
           Choose a CSV file
-          <input type="file" accept=".csv,text/csv" onChange={onFile} className="mt-1 block text-sm" />
+          <input type="file" accept=".csv,text/csv" onChange={onFile} className="mt-1 block text-sm text-neutral-600 file:mr-3 file:rounded file:border file:border-neutral-300 file:bg-white file:px-3 file:py-1 file:text-xs file:font-medium file:text-neutral-800 hover:file:bg-neutral-50" />
         </label>
       )}
       {preview.isPending && <p className="mt-3 text-sm text-neutral-500">Checking the file…</p>}
@@ -136,7 +136,10 @@ export default function InvitationsPage() {
         <div className="space-y-5">
           <div className="flex items-center gap-3">
             <Link href="/admin" className="text-sm text-neutral-500 hover:underline">← Back</Link>
-            <h1 className="text-xl font-semibold">Invite students and parents</h1>
+            <div>
+              <h1 className="text-xl font-semibold">Invite students and parents</h1>
+              <p className="text-xs text-neutral-500">Send login links in bulk. Each person sets their own password.</p>
+            </div>
           </div>
           <Wizard />
         </div>

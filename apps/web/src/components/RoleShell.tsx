@@ -104,6 +104,7 @@ export default function RoleShell({ allow, title, wide = false, frame = true, ch
                 {t('shell.backToSchools')}
               </button>
             )}
+            <div id="header-slot" className="flex items-center gap-2" />
             {data.school_id !== null && <NotificationBell />}
             <ThemePicker />
             <div className="hidden text-right sm:block">

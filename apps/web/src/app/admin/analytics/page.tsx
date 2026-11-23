@@ -31,7 +31,10 @@ export default function AnalyticsPage() {
         <div className="space-y-5">
           <div className="flex items-center gap-3">
             <Link href="/admin" className="text-sm text-neutral-500 hover:underline">← Back</Link>
-            <h1 className="text-xl font-semibold">School analytics</h1>
+            <div>
+              <h1 className="text-xl font-semibold">School analytics</h1>
+              <p className="text-xs text-neutral-500">Where students are at risk across the school and which topics are weakest. Use it to decide where to focus teaching.</p>
+            </div>
           </div>
 
           {q.isError && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{(q.error as Error).message}</p>}

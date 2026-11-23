@@ -11,7 +11,10 @@ export default function AdminRequests() {
         <div className="space-y-5">
           <div className="flex items-center gap-3">
             <Link href="/admin" className="text-sm text-neutral-500 hover:underline">← Back</Link>
-            <h1 className="text-xl font-semibold">Student requests</h1>
+            <div>
+              <h1 className="text-xl font-semibold">Student requests</h1>
+              <p className="text-xs text-neutral-500">Requests for help from students and parents. Approve or decline them.</p>
+            </div>
           </div>
           <p className="text-sm text-neutral-600">Requests for help or a short topic test from students and parents across the school.</p>
           <RequestsInbox />

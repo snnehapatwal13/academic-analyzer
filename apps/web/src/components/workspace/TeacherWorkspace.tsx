@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import AppFrame from '@/components/AppFrame';
 import Icon from '@/components/Icon';
 import { t } from '@/lib/i18n';
@@ -19,7 +20,6 @@ export const NAV: { href: string; label: string; hint?: string; icon: string }[]
   { href: '/teacher/assessments', label: t('nav.teacher.assessments'), hint: t('nav.teacher.assessments.hint'), icon: 'book' },
 ];
 
-const select = 'w-full rounded-lg border border-neutral-300 bg-white px-2 py-1.5 text-sm';
 
 function HelpDrawer({ onClose }: { onClose: () => void }) {
   useEffect(() => {
@@ -53,41 +53,39 @@ function HelpDrawer({ onClose }: { onClose: () => void }) {
 export default function TeacherWorkspace({ children }: { children: React.ReactNode }) {
   const ws = useWorkspace();
   const [help, setHelp] = useState(false);
-  const top = (
-    <div className="sidebar-card space-y-2" aria-label="Workspace">
+  // the class and section pickers live in the page header (top right); a portal puts them there
+  const [slot, setSlot] = useState<HTMLElement | null | undefined>(undefined);
+  useEffect(() => setSlot(document.getElementById('header-slot')), []);
+  const picker = (
+    <div className="mr-3 flex items-center gap-3 border-r border-neutral-200 pr-4" aria-label="Workspace">
       {ws.loading ? (
-        <p className="text-sm text-neutral-500">Loading…</p>
+        <p className="text-xs text-neutral-500">Loading…</p>
       ) : ws.classes.length === 0 ? (
-        <p className="text-sm text-neutral-600">You have no classes assigned yet. Ask your school administrator to assign you.</p>
+        <p className="max-w-[220px] text-xs text-neutral-600">You have no classes assigned yet. Ask your school administrator to assign you.</p>
       ) : (
         <>
-          <label className="block text-xs font-semibold uppercase text-neutral-500">
-            Class
-            <select aria-label="Class" className={`${select} mt-1 font-normal normal-case`} value={ws.classId ?? ''} onChange={(e) => ws.setClassId(Number(e.target.value))}>
-              {ws.classes.map((c) => (
-                <option key={c.class_id} value={c.class_id}>
-                  Class {c.grade} · {c.academic_year}
+          <select aria-label="Class" className="h-8 rounded-md border border-neutral-300 bg-white px-3 pr-8 text-xs" value={ws.classId ?? ''} onChange={(e) => ws.setClassId(Number(e.target.value))}>
+            {ws.classes.map((c) => (
+              <option key={c.class_id} value={c.class_id}>
+                Class {c.grade} · {c.academic_year}
+              </option>
+            ))}
+          </select>
+          {ws.sections.length > 0 && (
+            <select aria-label="Section" className="h-8 rounded-md border border-neutral-300 bg-white px-3 pr-8 text-xs" value={ws.section} onChange={(e) => ws.setSection(e.target.value)}>
+              <option value="">All my sections</option>
+              {ws.sections.map((s) => (
+                <option key={s} value={s}>
+                  Section {s}
                 </option>
               ))}
             </select>
-          </label>
-          {ws.sections.length > 0 && (
-            <label className="block text-xs font-semibold uppercase text-neutral-500">
-              Section
-              <select aria-label="Section" className={`${select} mt-1 font-normal normal-case`} value={ws.section} onChange={(e) => ws.setSection(e.target.value)}>
-                <option value="">All my sections</option>
-                {ws.sections.map((s) => (
-                  <option key={s} value={s}>
-                    Section {s}
-                  </option>
-                ))}
-              </select>
-            </label>
           )}
         </>
       )}
     </div>
   );
+  const top = slot === undefined ? null : slot ? createPortal(picker, slot) : <div className="sidebar-card">{picker}</div>;
   const helpBtn = (
     <button className="nav-link-btn w-full text-left" onClick={() => setHelp(true)}>
       <Icon name="help" />

@@ -16,6 +16,7 @@ interface StudentRow {
   student_id: number;
   name: string;
   admission_no: string | null;
+  roll_no?: string | null;
   class_id: number;
   grade: number;
   academic_year: string;
@@ -179,7 +180,7 @@ function ImportWizard() {
       {!report && (
         <label className="mt-3 inline-block text-sm font-medium">
           Choose a CSV file
-          <input type="file" accept=".csv,text/csv" onChange={onFile} className="mt-1 block text-sm" />
+          <input type="file" accept=".csv,text/csv" onChange={onFile} className="mt-1 block text-sm text-neutral-600 file:mr-3 file:rounded file:border file:border-neutral-300 file:bg-white file:px-3 file:py-1 file:text-xs file:font-medium file:text-neutral-800 hover:file:bg-neutral-50" />
         </label>
       )}
       {preview.isPending && <p className="mt-3 text-sm text-neutral-500">Checking the file…</p>}
@@ -389,13 +390,13 @@ function StudentsTable({ classes }: { classes: ClassRow[] }) {
       ) : (
         <table className="mt-4 w-full text-left text-sm">
           <thead className="text-xs uppercase text-neutral-500">
-            <tr><th className="py-2 pr-3">Admission no.</th><th className="pr-3">Name</th><th className="pr-3">Class</th><th className="pr-3">Section</th><th className="pr-3">Status</th><th><span className="sr-only">Actions</span></th></tr>
+            <tr><th className="py-2 pr-3">Admission no.</th><th className="pr-3">Name</th><th className="pr-3">Class</th><th className="pr-3">Section</th><th className="pr-3">Roll no.</th><th className="pr-3">Status</th><th><span className="sr-only">Actions</span></th></tr>
           </thead>
           <tbody>
             {list.data?.items.flatMap((r) =>
               editing === r.enrolment_id ? [(
                 <tr key={r.enrolment_id} className="border-t border-neutral-100 bg-neutral-50">
-                  <td colSpan={6} className="py-2">
+                  <td colSpan={7} className="py-2">
                     <form onSubmit={(e) => save(e, r)} className="flex flex-wrap items-center gap-2">
                       <input name="admission_no" aria-label="Admission number" defaultValue={r.admission_no ?? ''} required className={`${input} w-28`} />
                       <input name="name" aria-label="Name" defaultValue={r.name} required className={`${input} w-56`} />
@@ -411,7 +412,8 @@ function StudentsTable({ classes }: { classes: ClassRow[] }) {
                   <td className="pr-3 font-medium">{r.name}</td>
                   <td className="pr-3">Class {r.grade} · {r.academic_year}</td>
                   <td className="pr-3">{r.section ?? '—'}</td>
-                  <td className="pr-3">{r.status}</td>
+                  <td className="pr-3">{r.roll_no ?? '—'}</td>
+                  <td className="pr-3"><span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${r.status === 'active' ? 'bg-green-50 text-green-700' : 'bg-neutral-100 text-neutral-600'}`}>{r.status}</span></td>
                   <td className="flex justify-end gap-2 py-2">
                     <button className={small} aria-label={`Access for ${r.name}`} onClick={() => setAccessFor(accessFor === r.student_id ? null : r.student_id)}>Access</button>
                     <button className={small} aria-label={`Edit ${r.name}`} onClick={() => setEditing(r.enrolment_id)}>Edit</button>
@@ -453,7 +455,10 @@ export default function StudentsPage() {
         <div className="space-y-5">
           <div className="flex items-center gap-3">
             <Link href="/admin" className="text-sm text-neutral-500 hover:underline">← Back</Link>
-            <h1 className="text-xl font-semibold">Students</h1>
+            <div>
+              <h1 className="text-xl font-semibold">Students</h1>
+              <p className="text-xs text-neutral-500">Add, import, edit or withdraw students, and give a student or parent their login.</p>
+            </div>
           </div>
           {classes.isError ? <ErrorNote error={classes.error} /> : classes.isLoading ? <p className="text-sm text-neutral-500">Loading…</p> : list.length === 0 ? (
             <div className={card}><p className="text-sm">No classes yet. <Link href="/admin/academics" className="underline">Add a class first</Link>, then come back to add students.</p></div>

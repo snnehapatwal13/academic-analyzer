@@ -12,7 +12,7 @@ export const THEMES: { id: ThemeColor; label: string; swatch: string }[] = [
   { id: 'lightblue', label: 'Violet', swatch: '#7859fc' },
 ];
 const KEY = 'aa-theme';
-const DEFAULT = { color: 'blue' as ThemeColor, mode: 'light' as ThemeMode };
+const DEFAULT = { color: 'orange' as ThemeColor, mode: 'light' as ThemeMode };
 
 function read(): { color: ThemeColor; mode: ThemeMode } {
   try {

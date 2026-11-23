@@ -151,7 +151,10 @@ export default function JobsPage() {
         <div className="space-y-5">
           <div className="flex items-center gap-3">
             <Link href="/admin" className="text-sm text-neutral-500 hover:underline">← Back</Link>
-            <h1 className="text-xl font-semibold">Jobs, sync &amp; audit</h1>
+            <div>
+              <h1 className="text-xl font-semibold">Jobs, sync &amp; audit</h1>
+              <p className="text-xs text-neutral-500">Run a data sync or recalculate predictions, and see who changed what and when.</p>
+            </div>
           </div>
           <div role="tablist" className="flex flex-wrap gap-2">
             {TABS.map(([id, label]) => (

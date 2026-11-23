@@ -53,7 +53,10 @@ export default function UsersPage() {
         <div className="space-y-5">
           <div className="flex items-center gap-3">
             <Link href="/admin" className="text-sm text-neutral-500 hover:underline">← Back</Link>
-            <h1 className="text-xl font-semibold">Users &amp; roles</h1>
+            <div>
+              <h1 className="text-xl font-semibold">Users &amp; roles</h1>
+              <p className="text-xs text-neutral-500">Everyone who can log in. Unlock accounts, force a password reset or deactivate someone who has left.</p>
+            </div>
           </div>
 
           {resetLink && (

@@ -27,11 +27,12 @@ const KIND: Record<string, { label: string; style: string }> = {
   reassessment: { label: 'Reassessment', style: 'bg-purple-100 text-purple-800' },
 };
 
-function Stat({ label, value, tone = '' }: { label: string; value: React.ReactNode; tone?: string }) {
+function Stat({ label, value, tone = '', hint }: { label: string; value: React.ReactNode; tone?: string; hint?: string }) {
   return (
     <div className={card}>
       <p className="text-xs font-semibold uppercase text-neutral-500">{label}</p>
       <p className={`mt-1 text-2xl font-semibold tabular-nums ${tone}`}>{value}</p>
+      {hint && <p className="mt-1 text-[11px] leading-snug text-neutral-500">{hint}</p>}
     </div>
   );
 }
@@ -97,13 +98,13 @@ export default function TeacherDashboard() {
         <>
           {noResults && <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">There are no results yet. Predictions appear here once an assessment has been published.</p>}
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
-            <Stat label="Students" value={s.students} />
-            <Stat label="High risk" value={s.high} tone="text-red-700" />
-            <Stat label="Medium risk" value={s.medium} tone="text-amber-700" />
-            <Stat label="Low risk" value={s.low} tone="text-green-700" />
-            <Stat label="Predicted average" value={noResults ? '—' : `${s.predicted_average}%`} />
-            <Stat label="Practice running" value={s.interventions_running} />
-            <Stat label="Reassessments to mark" value={s.reassessments_to_mark} />
+            <Stat label="Students" value={s.students} hint="Everyone in this class or section." />
+            <Stat label="High risk" value={s.high} tone="text-red-700" hint="Likely to do poorly. Start with these." />
+            <Stat label="Medium risk" value={s.medium} tone="text-amber-700" hint="Could slip. Keep an eye on them." />
+            <Stat label="Low risk" value={s.low} tone="text-green-700" hint="On track. No action needed." />
+            <Stat label="Predicted average" value={noResults ? '—' : `${s.predicted_average}%`} hint="Where the class is likely to land." />
+            <Stat label="Practice running" value={s.interventions_running} hint="Students currently working on a topic." />
+            <Stat label="Reassessments to mark" value={s.reassessments_to_mark} hint="Short topic tests waiting for you." />
           </div>
 
           <div className="grid gap-5 lg:grid-cols-2">

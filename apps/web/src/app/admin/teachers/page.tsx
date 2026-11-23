@@ -250,7 +250,10 @@ export default function TeachersPage() {
         <div className="space-y-5">
           <div className="flex items-center gap-3">
             <Link href="/admin" className="text-sm text-neutral-500 hover:underline">← Back</Link>
-            <h1 className="text-xl font-semibold">Teachers and assignments</h1>
+            <div>
+              <h1 className="text-xl font-semibold">Teachers and assignments</h1>
+              <p className="text-xs text-neutral-500">Add teachers and choose which classes and sections each one can see and mark.</p>
+            </div>
           </div>
           {teachers.isError ? <ErrorNote error={teachers.error} /> : teachers.isLoading || classes.isLoading ? <p className="text-sm text-neutral-500">Loading…</p> : (
             <>

@@ -10,9 +10,11 @@
   color-scheme: light;
   --background: #f8f8f9;
   --foreground: #222222;
-  /* default theme: near-black ("blue" in the original) */
-  --tc: #222222; --tc-hover: #111111; --tc-tint: #dedee2;
+  /* default theme: orange (the charcoal theme is "blue" in the original) */
+  --tc: #f75820; --tc-hover: #dc3900; --tc-tint: #fee6dd;
+  --brand-bg: #ffffff; --brand-text: #222222;
 }
+body.theme-blue      { --tc: #222222; --tc-hover: #111111; --tc-tint: #dedee2; }
 body.theme-green     { --tc: #16a34a; --tc-hover: #15803d; --tc-tint: #dcf1e4; }
 body.theme-red       { --tc: #e02424; --tc-hover: #b91c1c; --tc-tint: #fbdede; }
 body.theme-orange    { --tc: #f75820; --tc-hover: #dc3900; --tc-tint: #fee6dd; }
@@ -24,12 +26,12 @@ body {
   --primary-active: var(--tc-tint);
   --primary-active-bg: color-mix(in srgb, var(--tc) 12%, transparent);
   /* light sidebar: grey panel, coloured active item */
-  --sidebar-bg: #f8f8f9; --sidebar-text: #222222; --sidebar-sub: #222222;
+  --sidebar-bg: #ffffff; --sidebar-text: #222222; --sidebar-sub: #222222;
   --sidebar-active-bg: var(--tc-tint); --sidebar-active-text: var(--tc);
 }
 body.theme-dark {
   /* dark sidebar: the solid theme colour with white text */
-  --sidebar-bg: var(--tc); --sidebar-text: #ffffff; --sidebar-sub: rgba(255, 255, 255, 0.78);
+  --sidebar-bg: var(--tc); --brand-bg: var(--tc); --brand-text: #ffffff; --sidebar-text: #ffffff; --sidebar-sub: rgba(255, 255, 255, 0.78);
   --sidebar-active-bg: rgba(255, 255, 255, 0.18); --sidebar-active-text: #ffffff;
 }
 
@@ -73,19 +75,25 @@ body.theme-dark {
   button { cursor: pointer; }
   button:disabled { cursor: default; }
   th { font-weight: 500; }
+  /* compact data tables: grey header, 12px cells, hairline row separators */
+  table { font-size: 12px; }
+  thead th, table > tr:first-child > th { background: #f7f6f5; color: #555; font-size: 12px; font-weight: 600; }
+  th, td { padding-top: 6px; padding-bottom: 6px; }
+  tbody tr { border-color: #eeeeee; }
+  tbody tr:hover { background: #fafaf9; }
 }
 
 /* Cards: white box, 8px radius, soft shadow (these beat utility classes on purpose) */
-.rounded-2xl.bg-white, .rounded-xl.bg-white { box-shadow: 0 1px 8px #00000014; }
-.rounded-2xl.bg-white.border, .rounded-xl.bg-white.border { border-color: #8d909933; }
+.rounded-2xl.bg-white, .rounded-xl.bg-white { box-shadow: 0 1px 2px #0000000a; }
+.rounded-2xl.bg-white.border, .rounded-xl.bg-white.border { border-color: #e6e6e6; }
 
 /* ───────────── app shell ───────────── */
 .app-shell { min-height: 100vh; display: flex; flex-direction: column; background: #f8f8f9; }
-.app-header { position: sticky; top: 0; z-index: 30; height: 60px; display: flex; align-items: center; background: #fff; box-shadow: 0 4px 12px #0000001a; }
-.app-brand { width: 240px; height: 60px; flex-shrink: 0; display: flex; align-items: center; gap: 10px; padding: 10px 21px; background: var(--theme-primary); color: #fff; box-shadow: 0 3px 6px #0000002e; }
-.app-brand-mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: rgba(255, 255, 255, 0.2); font-weight: 700; }
+.app-header { position: sticky; top: 0; z-index: 30; height: 60px; display: flex; align-items: center; background: #fff; border-bottom: 1px solid #ececec; }
+.app-brand { width: 240px; height: 60px; flex-shrink: 0; display: flex; align-items: center; gap: 10px; padding: 10px 21px; background: var(--brand-bg); color: var(--brand-text); border-bottom: 1px solid #ececec; }
+.app-brand-mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--theme-primary); color: #fff; font-weight: 700; }
 .app-body { display: flex; flex: 1; min-height: 0; }
-.app-sidebar { width: 240px; flex-shrink: 0; position: sticky; top: 60px; height: calc(100vh - 60px); overflow-y: auto; padding: 8px 10px 20px; background: var(--sidebar-bg); box-shadow: 0 3px 10px #0000001a; scrollbar-width: none; }
+.app-sidebar { width: 240px; flex-shrink: 0; position: sticky; top: 60px; height: calc(100vh - 60px); overflow-y: auto; padding: 8px 10px 20px; background: var(--sidebar-bg); border-right: 1px solid #ececec; scrollbar-width: none; }
 .main-content { flex: 1; min-width: 0; background: #f8f8f9; }
 .page-inner { padding: 15px 20px 24px; }
 

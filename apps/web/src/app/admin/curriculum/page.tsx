@@ -217,7 +217,10 @@ export default function CurriculumPage() {
         <div className="space-y-5">
           <div className="flex flex-wrap items-center gap-3">
             <Link href="/admin" className="text-sm text-neutral-500 hover:underline">← Back</Link>
-            <h1 className="text-xl font-semibold">Subjects, domains and topics</h1>
+            <div>
+              <h1 className="text-xl font-semibold">Subjects, domains and topics</h1>
+              <p className="text-xs text-neutral-500">What is taught. Each topic gets an exam weight, and marks are tagged to topics to find weak spots.</p>
+            </div>
             {classes.data && classes.data.items.length > 0 && (
               <select aria-label="Class" value={classId ?? ''} onChange={(e) => setPicked(Number(e.target.value))} className={`${input} ml-auto`}>
                 {classes.data.items.map((c) => (

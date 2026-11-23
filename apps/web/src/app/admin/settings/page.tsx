@@ -272,7 +272,10 @@ export default function SettingsPage() {
         <div className="space-y-5">
           <div className="flex items-center gap-3">
             <Link href="/admin" className="text-sm text-neutral-500 hover:underline">← Back</Link>
-            <h1 className="text-xl font-semibold">Rules and settings</h1>
+            <div>
+              <h1 className="text-xl font-semibold">Rules and settings</h1>
+              <p className="text-xs text-neutral-500">Risk thresholds, pass marks and test weights. Changing them changes the predictions.</p>
+            </div>
           </div>
           <div role="tablist" className="flex flex-wrap gap-2">
             {TABS.map(([id, label]) => (
