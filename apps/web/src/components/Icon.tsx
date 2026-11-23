@@ -16,6 +16,7 @@ const PATHS: Record<string, string> = {
   refresh: 'M23 4v6h-6M1 20v-6h6M3.5 9a9 9 0 0114.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0020.5 15',
   building: 'M3 21h18M5 21V7l7-4 7 4v14M9 9h1M14 9h1M9 13h1M14 13h1M9 17h6',
   menu: 'M3 6h18M3 12h18M3 18h18',
+  chevron: 'M6 9l6 6 6-6',
   palette: 'M12 22a10 10 0 110-20c5.5 0 10 3.6 10 8 0 3-2.5 4-4.5 4H15a2 2 0 00-1.5 3.3c.6.8.3 2.7-1.5 4.7zM7.5 11h.01M12 7.5h.01M16.5 11h.01',
 };
 

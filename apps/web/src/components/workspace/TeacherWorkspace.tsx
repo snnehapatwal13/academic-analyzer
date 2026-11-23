@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '@/lib/api';
 import AppFrame from '@/components/AppFrame';
 import Icon from '@/components/Icon';
 import { t } from '@/lib/i18n';
@@ -53,6 +55,10 @@ function HelpDrawer({ onClose }: { onClose: () => void }) {
 export default function TeacherWorkspace({ children }: { children: React.ReactNode }) {
   const ws = useWorkspace();
   const [help, setHelp] = useState(false);
+  // the Reports entry opens a drop-down with one line per report
+  const reports = useQuery<{ id: string; name: string; description: string }[]>({ queryKey: ['reports', 'catalogue'], queryFn: () => api('GET', '/workspace/reports') });
+  const list = Array.isArray(reports.data) ? reports.data : [];
+  const nav = NAV.map((n) => (n.href === '/teacher/reports' && list.length > 0 ? { ...n, sub: list.map((r) => ({ href: `/teacher/reports/${r.id}`, label: r.name, hint: r.description })) } : n));
   // the class and section pickers live in the page header (top right); a portal puts them there
   const [slot, setSlot] = useState<HTMLElement | null | undefined>(undefined);
   useEffect(() => setSlot(document.getElementById('header-slot')), []);
@@ -94,7 +100,7 @@ export default function TeacherWorkspace({ children }: { children: React.ReactNo
   );
   return (
     <>
-      <AppFrame top={top} nav={NAV} navLabel="Pages" ariaLabel="Workspace" bottom={helpBtn}>
+      <AppFrame top={top} nav={nav} navLabel="Pages" ariaLabel="Workspace" bottom={helpBtn}>
         <div className="mx-auto max-w-7xl">{children}</div>
       </AppFrame>
       {help && <HelpDrawer onClose={() => setHelp(false)} />}
