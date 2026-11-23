@@ -84,7 +84,7 @@ export default function AnalyticsPage() {
                         <span className="mr-2 text-xs text-neutral-500">#{i + 1}</span>{t.topic}
                       </td>
                       <td className="text-neutral-600">{t.subject}</td>
-                      <td className={`font-semibold ${t.avg_pct < 40 ? 'text-red-600' : t.avg_pct < 60 ? 'text-amber-700' : 'text-neutral-900'}`}>
+                      <td className={`font-semibold ${t.avg_pct < 40 ? 'text-red-600' : t.avg_pct < 60 ? 'text-amber-700' : 'text-[#222222]'}`}>
                         {t.avg_pct}%
                       </td>
                       <td className="text-neutral-500">{t.n}</td>

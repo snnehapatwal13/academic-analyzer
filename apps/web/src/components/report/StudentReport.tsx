@@ -255,7 +255,7 @@ function SubjectPanel({ subject, target, tabId }: { subject: SubjectReport; targ
               </div>
 
               <details className="mt-4 text-sm">
-                <summary className="cursor-pointer font-medium text-neutral-700 hover:text-neutral-900">Why this range?</summary>
+                <summary className="cursor-pointer font-medium text-neutral-700 hover:text-[#222222]">Why this range?</summary>
                 <div className="mt-2 space-y-1.5 rounded-lg bg-neutral-50 p-3 text-neutral-600">
                   <p>
                     Base estimate {p.base}%

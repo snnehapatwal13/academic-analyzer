@@ -205,7 +205,7 @@ export default function MarksGrid({ assessmentId }: { assessmentId: number }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
         <p className="text-sm text-neutral-600">
-          {a.for_student && <strong className="mr-2 text-neutral-900">For {a.for_student}</strong>}
+          {a.for_student && <strong className="mr-2 text-[#222222]">For {a.for_student}</strong>}
           {a.subject} · {a.type} · Class {a.grade}{a.sections ? ` (${a.sections.join(', ')})` : ''} · {a.date} · out of {a.max_marks}
         </p>
         <p role="status" aria-label="Save status" className={`ml-auto text-sm font-medium ${status.kind === 'error' ? 'text-red-700' : status.kind === 'saved' ? 'text-green-700' : 'text-neutral-500'}`}>

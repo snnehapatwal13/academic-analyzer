@@ -49,9 +49,9 @@ export default function StudentInsight({ report }: { report: Report }) {
   return (
     <section aria-label="Student insight" className="space-y-3">
       <div className={card}>
-        <h2 className="text-sm font-semibold">Overall insight</h2>
+        <h2 className="text-sm font-semibold text-[var(--theme-primary)]">Overall insight</h2>
         <p className="mt-0.5 text-xs text-neutral-500">A short summary of how this student is doing, in plain words.</p>
-        <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-neutral-800">
+        <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[#222222] marker:text-neutral-400">
           {ins.summary.map((t) => <li key={t}>{t}</li>)}
         </ul>
         <p className="mt-2 text-xs text-neutral-500">Worked out from the marks so far. An estimate, not a guarantee.</p>

@@ -69,7 +69,7 @@ export default function MarksImport({ assessmentId, beforeUpload, onApplied }: {
       {!report && (
         <label className="mt-3 inline-block text-sm font-medium">
           Choose a CSV file
-          <input type="file" accept=".csv,.tsv,.txt,text/csv" onChange={onFile} className="mt-1 block text-sm text-neutral-600 file:mr-3 file:rounded file:border file:border-neutral-300 file:bg-white file:px-3 file:py-1 file:text-xs file:font-medium file:text-neutral-800 hover:file:bg-neutral-50" />
+          <input type="file" accept=".csv,.tsv,.txt,text/csv" onChange={onFile} className="mt-1 block text-sm text-neutral-600 file:mr-3 file:rounded file:border file:border-neutral-300 file:bg-white file:px-3 file:py-1 file:text-xs file:font-medium file:text-[#222222] hover:file:bg-neutral-50" />
         </label>
       )}
       {preview.isPending && <p className="mt-3 text-sm text-neutral-500">Checking the file…</p>}

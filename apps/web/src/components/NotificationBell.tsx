@@ -81,7 +81,7 @@ export default function NotificationBell() {
           <div className="flex items-center justify-between border-b border-neutral-100 px-4 py-3">
             <h2 className="text-sm font-semibold">{t('bell.title')}</h2>
             {unread > 0 && (
-              <button onClick={() => markAll.mutate()} className="text-xs text-neutral-500 hover:text-neutral-800">
+              <button onClick={() => markAll.mutate()} className="text-xs text-neutral-500 hover:text-[#222222]">
                 {t('bell.markAll')}
               </button>
             )}
@@ -99,7 +99,7 @@ export default function NotificationBell() {
                 >
                   <span className="mt-0.5 text-base" aria-hidden="true">{KIND_ICON[n.kind] ?? '🔔'}</span>
                   <div className="min-w-0 flex-1 text-left">
-                    <p className={`truncate text-xs font-semibold ${n.read ? 'text-neutral-500' : 'text-neutral-900'}`}>{n.title}</p>
+                    <p className={`truncate text-xs font-semibold ${n.read ? 'text-neutral-500' : 'text-[#222222]'}`}>{n.title}</p>
                     <p className="mt-0.5 line-clamp-2 text-xs text-neutral-500">{n.body}</p>
                     <p className="mt-1 text-[10px] text-neutral-500">{new Date(n.created_at).toLocaleString()}</p>
                   </div>

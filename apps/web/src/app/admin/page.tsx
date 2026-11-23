@@ -137,7 +137,7 @@ export default function AdminHome() {
                   <li key={s.href} className="flex gap-3">
                     <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-neutral-900 text-xs font-bold text-white">{s.step}</span>
                     <div>
-                      <Link href={s.href} className="text-sm font-semibold text-neutral-900 underline underline-offset-2 hover:text-neutral-600">{s.label}</Link>
+                      <Link href={s.href} className="text-sm font-semibold text-[#222222] underline underline-offset-2 hover:text-[var(--theme-primary)]">{s.label}</Link>
                       <p className="mt-0.5 text-xs text-neutral-500">{s.desc}</p>
                     </div>
                   </li>
@@ -152,7 +152,7 @@ export default function AdminHome() {
                 <ul className="mt-3 divide-y divide-neutral-100">
                   {MANAGE_LINKS.map((l) => (
                     <li key={l.href} className="py-2.5">
-                      <Link href={l.href} className="text-sm font-semibold text-neutral-900 underline underline-offset-2 hover:text-neutral-600">{l.label}</Link>
+                      <Link href={l.href} className="text-sm font-semibold text-[#222222] underline underline-offset-2 hover:text-[var(--theme-primary)]">{l.label}</Link>
                       <p className="mt-0.5 text-xs text-neutral-500">{l.desc}</p>
                     </li>
                   ))}
