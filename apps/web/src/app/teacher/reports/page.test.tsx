@@ -48,7 +48,8 @@ it('opens a report as a table, with a row count and a download link', async () =
   expect(within(preview).getByRole('columnheader', { name: 'Predicted %' })).toBeInTheDocument();
   expect(preview).toHaveTextContent('Asha Verma');
   expect(preview).toHaveTextContent('2 rows · 2 students');
-  expect(within(preview).getByRole('link', { name: 'Download CSV' })).toHaveAttribute('href', '/api/workspace/classes/5/reports/perf/csv');
+  expect(within(preview).getByRole('link', { name: 'Download PDF' })).toHaveAttribute('href', '/api/workspace/classes/5/reports/perf/pdf');
+  expect(within(preview).getByRole('link', { name: 'Download Word' })).toHaveAttribute('href', '/api/workspace/classes/5/reports/perf/docx');
   expect(screen.getByRole('button', { name: /Class performance summary/ })).toHaveAttribute('aria-pressed', 'true');
 });
 
@@ -66,7 +67,7 @@ it('asks for the chosen section and puts it in the download link too', async () 
   view();
   await userEvent.click(await screen.findByRole('button', { name: /Coverage report/ }));
   await waitFor(() => expect(spy.mock.calls.some((c) => String(c[0]).includes('/reports/cov?section=B'))).toBe(true));
-  await waitFor(() => expect(screen.getByRole('link', { name: 'Download CSV' })).toHaveAttribute('href', '/api/workspace/classes/5/reports/cov/csv?section=B'));
+  await waitFor(() => expect(screen.getByRole('link', { name: 'Download PDF' })).toHaveAttribute('href', '/api/workspace/classes/5/reports/cov/pdf?section=B'));
 });
 
 it('previews only the first fifty rows and says the file has them all', async () => {
@@ -75,7 +76,7 @@ it('previews only the first fifty rows and says the file has them all', async ()
   await userEvent.click(await screen.findByRole('button', { name: /Class performance summary/ }));
   await screen.findByText('Student 0');
   expect(screen.getAllByRole('row')).toHaveLength(51);
-  expect(screen.getByText('Showing the first 50 of 73 rows. The CSV file has all of them.')).toBeInTheDocument();
+  expect(screen.getByText('Showing the first 50 of 73 rows. The PDF and Word files have all of them.')).toBeInTheDocument();
 });
 
 it('says when a report has nothing in it yet', async () => {

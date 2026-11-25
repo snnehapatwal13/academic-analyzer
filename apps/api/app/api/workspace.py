@@ -57,3 +57,21 @@ def report_csv(class_id: int, report_id: str, section: Optional[str] = None, ctx
     r = _report(session, ctx, class_id, section, report_id)
     name = "class-%s%s-%s.csv" % (r["class"]["grade"], "-" + section if section else "", report_id)
     return Response(reports.to_csv(r), media_type="text/csv; charset=utf-8", headers={"Content-Disposition": 'attachment; filename="%s"' % name})
+
+
+def _download(session, ctx, class_id, section, report_id, ext, make, media):
+    r = _report(session, ctx, class_id, section, report_id)
+    name = "class-%s%s-%s.%s" % (r["class"]["grade"], "-" + section if section else "", report_id, ext)
+    return Response(make(r), media_type=media, headers={"Content-Disposition": 'attachment; filename="%s"' % name})
+
+
+@router.get("/classes/{class_id}/reports/{report_id}/pdf")
+def report_pdf(class_id: int, report_id: str, section: Optional[str] = None, ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
+    """The same report as a PDF."""
+    return _download(session, ctx, class_id, section, report_id, "pdf", reports.to_pdf, "application/pdf")
+
+
+@router.get("/classes/{class_id}/reports/{report_id}/docx")
+def report_docx(class_id: int, report_id: str, section: Optional[str] = None, ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
+    """The same report as a Word document."""
+    return _download(session, ctx, class_id, section, report_id, "docx", reports.to_docx, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")

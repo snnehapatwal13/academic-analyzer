@@ -40,7 +40,7 @@ export default function ReportsView({ id = null }: { id?: string | null }) {
       <div>
         <h1 className="text-xl font-semibold">{id !== null ? (catalogue.data?.find((e) => e.id === id)?.name ?? 'Report') : 'Reports'}</h1>
         <p className="text-sm text-neutral-500">
-          {id !== null ? (catalogue.data?.find((e) => e.id === id)?.description ?? '') + ' ' : 'Ten reports from the stored results for '}Class {ws.cls?.grade}{ws.section ? ` · Section ${ws.section}` : ''}.{id !== null ? ' Download it as a CSV file for Excel.' : ' Open one to preview it, or download it as a CSV file for Excel.'}
+          {id !== null ? (catalogue.data?.find((e) => e.id === id)?.description ?? '') + ' ' : 'Ten reports from the stored results for '}Class {ws.cls?.grade}{ws.section ? ` · Section ${ws.section}` : ''}.{id !== null ? ' Download it as a PDF or Word file.' : ' Open one to preview it, or download it as a PDF or Word file.'}
         </p>
       </div>
 
@@ -75,7 +75,10 @@ export default function ReportsView({ id = null }: { id?: string | null }) {
               <div className="flex flex-wrap items-center gap-3">
                 <h2 className="text-base font-semibold">{r.name}</h2>
                 <span className="text-xs text-neutral-500">{r.rows.length} row{r.rows.length === 1 ? '' : 's'} · {r.students} student{r.students === 1 ? '' : 's'} · made {new Date(r.generated_at + 'Z').toLocaleString()}</span>
-                <a href={`/api${base}/csv${section}`} download className="ml-auto rounded-lg bg-neutral-900 px-4 py-1.5 text-sm font-semibold text-white">Download CSV</a>
+                <span className="ml-auto flex gap-2">
+                  <a href={`/api${base}/pdf${section}`} download className="btn_primary">Download PDF</a>
+                  <a href={`/api${base}/docx${section}`} download className="btn_border">Download Word</a>
+                </span>
               </div>
               {r.rows.length === 0 ? (
                 <p className="mt-4 text-sm text-neutral-500">There is nothing to show in this report yet.</p>
@@ -92,7 +95,7 @@ export default function ReportsView({ id = null }: { id?: string | null }) {
                       ))}
                     </tbody>
                   </table>
-                  {r.rows.length > PREVIEW && <p className="mt-3 text-xs text-neutral-500">Showing the first {PREVIEW} of {r.rows.length} rows. The CSV file has all of them.</p>}
+                  {r.rows.length > PREVIEW && <p className="mt-3 text-xs text-neutral-500">Showing the first {PREVIEW} of {r.rows.length} rows. The PDF and Word files have all of them.</p>}
                 </div>
               )}
             </>

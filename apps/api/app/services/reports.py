@@ -202,3 +202,87 @@ def to_csv(report: dict) -> str:
     for r in report["rows"]:
         w.writerow([_safe(v) for v in r])
     return "﻿" + out.getvalue()
+
+
+def _title_lines(report: dict) -> Tuple[str, str]:
+    c = report["class"]
+    scope = "Class %s%s · %s" % (c["grade"], " · Section %s" % report["section"] if report.get("section") else "", c["academic_year"])
+    made = datetime.fromisoformat(report["generated_at"]).strftime("%d %b %Y, %H:%M")
+    return report["name"], "%s · %d student%s · made %s" % (scope, report["students"], "" if report["students"] == 1 else "s", made)
+
+
+def _cell(v) -> str:
+    return "—" if v in ("", None) else str(_safe(v))
+
+
+def to_pdf(report: dict) -> bytes:
+    """A landscape A4 table: title, who and when, the header row repeated on every page."""
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import A4, landscape
+    from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+    from reportlab.lib.units import mm
+    from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+    title, sub = _title_lines(report)
+    buf = io.BytesIO()
+    doc = SimpleDocTemplate(buf, pagesize=landscape(A4), leftMargin=12 * mm, rightMargin=12 * mm, topMargin=12 * mm, bottomMargin=12 * mm, title=title)
+    base = getSampleStyleSheet()
+    cell = ParagraphStyle("cell", parent=base["BodyText"], fontSize=8, leading=10)
+    head = ParagraphStyle("head", parent=cell, fontName="Helvetica-Bold", textColor=colors.HexColor("#555555"))
+    story = [Paragraph(title, ParagraphStyle("t", parent=base["Title"], alignment=0, fontSize=16, spaceAfter=2)),
+             Paragraph(sub, ParagraphStyle("s", parent=cell, textColor=colors.HexColor("#6b6b6b"))), Spacer(1, 6 * mm)]
+    if not report["rows"]:
+        story.append(Paragraph("There is nothing to show in this report yet.", cell))
+    else:
+        data = [[Paragraph(str(c), head) for c in report["columns"]]] + [[Paragraph(_cell(v), cell) for v in r] for r in report["rows"]]
+        t = Table(data, repeatRows=1)
+        t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#f7f6f5")), ("LINEBELOW", (0, 0), (-1, -1), 0.4, colors.HexColor("#e3e3e3")),
+                               ("VALIGN", (0, 0), (-1, -1), "TOP"), ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 3)]))
+        story.append(t)
+
+    def footer(canvas, d):
+        canvas.setFont("Helvetica", 7)
+        canvas.setFillColor(colors.HexColor("#6b6b6b"))
+        canvas.drawRightString(landscape(A4)[0] - 12 * mm, 7 * mm, "Page %d" % d.page)
+    doc.build(story, onFirstPage=footer, onLaterPages=footer)
+    return buf.getvalue()
+
+
+def to_docx(report: dict) -> bytes:
+    """A Word document (landscape) with the report as one table, header row repeated on every page."""
+    from docx import Document
+    from docx.enum.section import WD_ORIENT
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+    from docx.shared import Mm, Pt
+
+    title, sub = _title_lines(report)
+    d = Document()
+    s = d.sections[0]
+    s.orientation, s.page_width, s.page_height = WD_ORIENT.LANDSCAPE, Mm(297), Mm(210)
+    s.left_margin = s.right_margin = s.top_margin = s.bottom_margin = Mm(12)
+    d.add_heading(title, level=1)
+    d.add_paragraph(sub)
+    if not report["rows"]:
+        d.add_paragraph("There is nothing to show in this report yet.")
+    else:
+        t = d.add_table(rows=1, cols=len(report["columns"]))
+        t.style = "Light Grid Accent 1"
+        for i, c in enumerate(report["columns"]):
+            t.rows[0].cells[i].text = str(c)
+        trpr = t.rows[0]._tr.get_or_add_trPr()
+        hdr = OxmlElement("w:tblHeader")
+        hdr.set(qn("w:val"), "true")
+        trpr.append(hdr)
+        for r in report["rows"]:
+            cells = t.add_row().cells
+            for i, v in enumerate(r):
+                cells[i].text = _cell(v)
+        for row in t.rows:
+            for c in row.cells:
+                for p in c.paragraphs:
+                    for run in p.runs:
+                        run.font.size = Pt(8)
+    out = io.BytesIO()
+    d.save(out)
+    return out.getvalue()

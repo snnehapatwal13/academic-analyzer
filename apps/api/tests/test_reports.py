@@ -121,6 +121,21 @@ def test_practice_reports_and_the_settings_log(env, data):
     assert cfg["rows"][1][0] == 1 and cfg["rows"][1][3] == "Initial settings"
 
 
+def test_pdf_and_word_downloads(env, data):
+    pdf = client_as("admin").get(R % (env.cls[10], "perf") + "/pdf")
+    assert pdf.status_code == 200 and pdf.headers["content-type"] == "application/pdf"
+    assert pdf.headers["content-disposition"] == 'attachment; filename="class-10-perf.pdf"'
+    assert pdf.content.startswith(b"%PDF")
+    word = client_as("admin").get(R % (env.cls[10], "perf") + "/docx", params=dict(section="A"))
+    assert word.status_code == 200 and word.headers["content-disposition"].endswith('class-10-A-perf.docx"')
+    from docx import Document
+    doc = Document(io.BytesIO(word.content))
+    cells = [c.text for c in doc.tables[0].rows[1].cells]
+    assert doc.tables[0].rows[0].cells[0].text == "Student" and cells[0] == "Asha"
+    idle = client_as("idle")
+    assert idle.get(R % (env.cls[10], "perf") + "/pdf").status_code == 403 and idle.get(R % (env.cls[10], "perf") + "/docx").status_code == 403
+
+
 def test_csv_download(env, data):
     r = client_as("admin").get(R % (env.cls[10], "perf") + "/csv")
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/csv")
