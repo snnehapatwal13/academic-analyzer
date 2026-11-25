@@ -30,22 +30,18 @@ export function NavLinks({ items, label, children }: { items: NavItem[]; label: 
   );
 }
 
-/** A menu entry with a drop-down of pages under it. The label opens the section's own page; the arrow folds the list. */
+/** A menu entry that only folds out a list of pages under it; the pages themselves are the sub-items. */
 function NavGroup({ item, path, active, close }: { item: NavItem; path: string; active: (href: string) => boolean; close: () => void }) {
   const inside = path === item.href || path.startsWith(item.href + '/');
   const [open, setOpen] = useState(inside);
   useEffect(() => { if (inside) setOpen(true); }, [inside]);
   return (
     <div>
-      <div className="nav-link-btn nav-group-head" aria-current={path === item.href ? 'page' : undefined} data-inside={inside}>
-        <Link href={item.href} title={item.hint} className="flex min-w-0 flex-1 items-center gap-2" onClick={close}>
-          <Icon name={item.icon ?? 'home'} />
-          <span>{item.label}</span>
-        </Link>
-        <button type="button" aria-label={`${open ? 'Hide' : 'Show'} ${item.label} list`} aria-expanded={open} onClick={() => setOpen(!open)} className="nav-chevron" data-open={open}>
-          <Icon name="chevron" />
-        </button>
-      </div>
+      <button type="button" className="nav-link-btn nav-group-head w-full text-left" title={item.hint} aria-expanded={open} data-inside={inside} onClick={() => setOpen(!open)}>
+        <Icon name={item.icon ?? 'home'} />
+        <span className="flex-1">{item.label}</span>
+        <span className="nav-chevron" data-open={open}><Icon name="chevron" /></span>
+      </button>
       {open && (
         <ul className="nav-sub" aria-label={item.label}>
           {item.sub!.map((c) => (

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { renderWithClient, respond } from '@/test-utils';
 import { WorkspaceProvider } from '@/components/workspace/WorkspaceProvider';
-import ReportsPage from './page';
+import ReportsPage from '@/components/ReportsView';
 
 beforeEach(() => window.localStorage.clear());
 afterEach(() => vi.restoreAllMocks());

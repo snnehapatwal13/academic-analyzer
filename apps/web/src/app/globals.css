@@ -102,9 +102,8 @@ body.theme-dark {
 .nav-link-btn:hover, .nav-link-btn[aria-current="page"] { color: var(--sidebar-active-text); }
 .nav-link-btn[aria-current="page"] { background: var(--sidebar-active-bg); }
 .nav-link-btn:hover:not([aria-current="page"]) { background: color-mix(in srgb, var(--sidebar-active-bg) 55%, transparent); }
-.nav-group-head { cursor: default; }
 .nav-group-head[data-inside="true"] { color: var(--sidebar-active-text); }
-.nav-group-head[aria-current="page"] { background: var(--sidebar-active-bg); }
+.nav-group-head:hover { background: color-mix(in srgb, var(--sidebar-active-bg) 55%, transparent); }
 .nav-chevron { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 4px; color: inherit; transition: transform 0.2s; }
 .nav-chevron svg { width: 14px; height: 14px; }
 .nav-chevron[data-open="true"] { transform: rotate(180deg); }
