@@ -222,11 +222,42 @@ function SchoolsTable() {
   );
 }
 
+type Key = Parameters<typeof t>[0];
+const READY: { title: Key; desc: Key; items: (Key | string)[] }[] = [
+  { title: 'platform.ready.boards.title', desc: 'platform.ready.boards.desc', items: ['platform.ready.boards.cbse', 'platform.ready.boards.icse', 'platform.ready.boards.igcse', 'platform.ready.boards.state'] },
+  { title: 'platform.ready.subjects.title', desc: 'platform.ready.subjects.desc', items: ['platform.ready.subjects.en', 'platform.ready.subjects.maths', 'platform.ready.subjects.sci', 'platform.ready.subjects.ss', 'platform.ready.subjects.hi', 'platform.ready.subjects.cs'] },
+  { title: 'platform.ready.roles.title', desc: 'platform.ready.roles.desc', items: ['platform.ready.roles.admin', 'platform.ready.roles.teacher', 'platform.ready.roles.student', 'platform.ready.roles.parent'] },
+  { title: 'platform.ready.bulk.title', desc: 'platform.ready.bulk.desc', items: ['platform.ready.bulk.teachers', 'platform.ready.bulk.students', 'platform.ready.bulk.parents'] },
+];
+
+function ReadyForEverySchool() {
+  return (
+    <section>
+      <h2 className="text-sm font-semibold text-[#222222]">{t('platform.ready.title')}</h2>
+      <p className="mb-3 text-xs text-neutral-500">{t('platform.ready.sub')}</p>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {READY.map((r) => (
+          <div key={r.title} className="rounded-2xl border border-neutral-200 bg-white p-5">
+            <h3 className="text-sm font-semibold text-[#222222]">{t(r.title)}</h3>
+            <p className="mt-1 text-xs text-neutral-500">{t(r.desc)}</p>
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {r.items.map((i) => (
+                <span key={i} className="rounded-full bg-[var(--tc-tint)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--theme-primary)]">{i.startsWith('platform.') ? t(i as Key) : i}</span>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export default function PlatformHome() {
   return (
     <RoleShell allow={['super_admin']} title={t('platform.title')} wide>
       {() => (
         <div className="space-y-5">
+          <ReadyForEverySchool />
           <CreateSchoolForm />
           <SchoolsTable />
         </div>

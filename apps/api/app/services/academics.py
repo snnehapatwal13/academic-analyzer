@@ -137,8 +137,8 @@ def list_classes(session: Session, school_id: int, year: Optional[str], q: Optio
     stmt = select(Class).where(Class.school_id == school_id)
     if only is not None:                                  # a teacher: only the classes they are assigned to
         stmt = stmt.where(Class.class_id.in_(only)) if only else stmt.where(Class.class_id == -1)
-    if year:
-        stmt = stmt.where(Class.academic_year == year)
+    if year and year.strip():
+        stmt = stmt.where(Class.academic_year.contains(year.strip()))   # partial: typing 2026 finds 2026-27
     if q and q.strip():
         stmt = stmt.where(cast(Class.grade, String).contains(q.strip().lower().replace("class", "").strip()))
     total = session.scalar(select(func.count()).select_from(stmt.subquery()))

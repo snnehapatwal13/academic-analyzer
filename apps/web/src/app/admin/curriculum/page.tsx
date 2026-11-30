@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
 import RoleShell from '@/components/RoleShell';
+import ClassPicker, { useClassPicker } from '@/components/admin/ClassPicker';
 import { api } from '@/lib/api';
 
 interface Topic {
@@ -28,15 +29,13 @@ interface Subject {
   weights_ok: boolean;
   problem: string | null;
 }
-interface ClassRow {
-  id: number;
-  grade: number;
-  academic_year: string;
-}
+// Ready-made subjects, offered as suggestions while typing a new subject.
+const COMMON = ['English', 'Mathematics', 'Science', 'Social Science', 'Hindi', 'Computer Science', 'Physics', 'Chemistry', 'Biology', 'History', 'Geography', 'Economics', 'Physical Education', 'Art', 'Environmental Studies', 'General Knowledge'];
 
 const input = 'rounded-lg border border-neutral-300 px-2 py-1 text-sm';
 const small = 'rounded-lg border border-neutral-300 px-2.5 py-1 text-xs font-semibold hover:bg-neutral-100 disabled:opacity-40';
 const card = 'rounded-2xl border border-neutral-200 bg-white p-6';
+const primary = 'rounded-lg bg-neutral-900 px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-40';
 
 function ErrorNote({ error }: { error: unknown }) {
   return error ? (
@@ -53,7 +52,8 @@ function useChange<V>(fn: (v: V) => Promise<unknown>) {
 
 const pct = (x: number) => Math.round(x * 10000) / 100;
 
-function SubjectCard({ subject, showArchived }: { subject: Subject; showArchived: boolean }) {
+function SubjectCard({ subject, showArchived, defaultOpen }: { subject: Subject; showArchived: boolean; defaultOpen: boolean }) {
+  const [open, setOpen] = useState(defaultOpen);
   // The draft holds the percentages being typed; it starts from what is saved.
   const saved = Object.fromEntries(subject.domains.flatMap((d) => d.topics.filter((t) => t.is_active).map((t) => [t.id, String(pct(t.exam_weight))])));
   const [draft, setDraft] = useState<Record<number, string>>({});
@@ -82,10 +82,13 @@ function SubjectCard({ subject, showArchived }: { subject: Subject; showArchived
   return (
     <section className={card} aria-label={subject.name}>
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-base font-semibold">{subject.name}</h2>
-        <span className="text-xs text-neutral-500">Final paper: {subject.final_max_marks} marks</span>
+        <button type="button" aria-expanded={open} aria-label={`${open ? 'Hide' : 'Show'} topics of ${subject.name}`} onClick={() => setOpen(!open)} className="flex h-6 w-6 items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-100">
+          <span aria-hidden="true" className={`inline-block text-xs transition-transform ${open ? 'rotate-90' : ''}`}>▶</span>
+        </button>
+        <h2 className="text-sm font-semibold">{subject.name}</h2>
+        <span className="text-xs text-neutral-500">{subject.topics} topic{subject.topics === 1 ? '' : 's'} · Final paper {subject.final_max_marks} marks</span>
         <span
-          className={`rounded-full px-2 py-0.5 text-xs font-semibold ${balanced ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'}`}
+          className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${balanced ? 'bg-green-50 text-green-700' : 'bg-amber-50 text-amber-700'}`}
           aria-label={`${subject.name} weights total`}
         >
           Weights {Math.round(total * 100) / 100}%{balanced ? ' ✓' : ' — must be 100%'}
@@ -97,6 +100,8 @@ function SubjectCard({ subject, showArchived }: { subject: Subject; showArchived
         </span>
       </div>
 
+      {open && (
+        <>
       {subject.domains.length === 0 && <p className="mt-3 text-sm text-neutral-500">No domains yet. Add one to start adding topics.</p>}
       {subject.domains.map((d) => (
         <div key={d.id} className="mt-4">
@@ -157,13 +162,15 @@ function SubjectCard({ subject, showArchived }: { subject: Subject; showArchived
         <button
           disabled={!balanced || !dirty || save.isPending}
           onClick={() => save.mutate(undefined)}
-          className="rounded-lg bg-neutral-900 px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-40"
+          className={primary}
         >
           {save.isPending ? 'Saving…' : 'Save weights'}
         </button>
         {!balanced && <span className="text-xs text-amber-700">{subject.problem && !dirty ? subject.problem : 'Topic weights must add up to exactly 100% before you can save.'}</span>}
         {balanced && dirty && <span className="text-xs text-neutral-500">Unsaved changes</span>}
       </div>
+        </>
+      )}
       <ErrorNote error={err} />
     </section>
   );
@@ -186,31 +193,47 @@ function ClassCurriculum({ classId }: { classId: number }) {
 
   if (data.isError) return <ErrorNote error={data.error} />;
   if (data.isLoading) return <p className="text-sm text-neutral-500">Loading…</p>;
+  const subjects = data.data ?? [];
+  const have = new Set(subjects.map((x) => x.name.toLowerCase()));
+  const topics = subjects.reduce((n, x) => n + x.topics, 0);
+  const off = subjects.filter((x) => !x.weights_ok).length;
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center gap-4">
-        <form onSubmit={onSubmit} className="flex flex-wrap items-center gap-2">
-          <input name="name" required placeholder="New subject" aria-label="New subject name" className={`${input} w-48`} />
-          <input name="marks" type="number" min={1} defaultValue={100} aria-label="Final exam marks" className={`${input} w-20`} />
-          <button className="rounded-lg bg-neutral-900 px-3 py-1.5 text-sm font-semibold text-white">Add subject</button>
+      <section className={card}>
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="text-sm font-semibold">Add a subject</h2>
+          <span className="text-xs text-neutral-500">
+            {subjects.length} subject{subjects.length === 1 ? '' : 's'} · {topics} topic{topics === 1 ? '' : 's'}
+            {subjects.length > 0 && (off ? <span className="ml-1 text-amber-700">· {off} need weights fixed</span> : <span className="ml-1 text-green-700">· all weights balanced</span>)}
+          </span>
+          <label className="ml-auto flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} /> Show archived topics
+          </label>
+        </div>
+        <form onSubmit={onSubmit} className="mt-3 flex flex-wrap items-center gap-2">
+          <input name="name" required list="common-subjects" placeholder="Pick or type a subject" aria-label="New subject name" className={`${input} w-64`} />
+          <datalist id="common-subjects">
+            {COMMON.filter((n) => !have.has(n.toLowerCase())).map((n) => <option key={n} value={n} />)}
+          </datalist>
+          <label className="flex items-center gap-1.5 text-sm text-neutral-600">
+            Final exam marks
+            <input name="marks" type="number" min={1} defaultValue={100} aria-label="Final exam marks" className={`${input} w-20`} />
+          </label>
+          <button className={primary}>Add subject</button>
         </form>
-        <label className="ml-auto flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} /> Show archived topics
-        </label>
-      </div>
-      <ErrorNote error={add.error} />
-      {data.data?.length === 0 && <p className="text-sm text-neutral-500">This class has no subjects yet. Add the first one above.</p>}
-      {data.data?.map((s) => (
-        <SubjectCard key={s.id} subject={s} showArchived={showArchived} />
+        <ErrorNote error={add.error} />
+      </section>
+      {subjects.length === 0 && <p className="text-sm text-neutral-500">This class has no subjects yet. Add the first one above.</p>}
+      {subjects.map((s, i) => (
+        <SubjectCard key={s.id} subject={s} showArchived={showArchived} defaultOpen={i === 0} />
       ))}
     </div>
   );
 }
 
 export default function CurriculumPage() {
-  const [picked, setPicked] = useState<number | null>(null);
-  const classes = useQuery<{ items: ClassRow[] }>({ queryKey: ['academics', 'classes', 'all'], queryFn: () => api('GET', '/academics/classes?page_size=100') });
-  const classId = picked ?? classes.data?.items[0]?.id ?? null;
+  const pick = useClassPicker();
+  const { classes, items, current, year } = pick;
   return (
     <RoleShell allow={['school_admin']} title="School admin" wide>
       {() => (
@@ -218,26 +241,20 @@ export default function CurriculumPage() {
           <div className="flex flex-wrap items-center gap-3">
             <Link href="/admin" className="text-sm text-neutral-500 hover:underline">← Back</Link>
             <div>
-              <h1 className="text-xl font-semibold">Subjects, domains and topics</h1>
-              <p className="text-xs text-neutral-500">What is taught. Each topic gets an exam weight, and marks are tagged to topics to find weak spots.</p>
+              <h1 className="text-xl font-semibold">Subjects and topics</h1>
+              <p className="text-xs text-neutral-500">What each class is taught. Topic weights must add up to 100% per subject; marks are tagged to topics to find weak spots.</p>
             </div>
-            {classes.data && classes.data.items.length > 0 && (
-              <select aria-label="Class" value={classId ?? ''} onChange={(e) => setPicked(Number(e.target.value))} className={`${input} ml-auto`}>
-                {classes.data.items.map((c) => (
-                  <option key={c.id} value={c.id}>Class {c.grade} · {c.academic_year}</option>
-                ))}
-              </select>
-            )}
           </div>
-          <p className="text-sm text-neutral-600">
-            Each topic&apos;s weight is its share of the final paper. The topics of a subject must add up to exactly 100% before the weights can be saved.
-            A topic that has marks cannot be deleted; archive it instead.
-          </p>
-          {classes.isError ? <ErrorNote error={classes.error} /> : classes.data && classes.data.items.length === 0 ? (
+          {classes.isError ? <ErrorNote error={classes.error} /> : classes.data && items.length === 0 ? (
             <div className={card}>
-              <p className="text-sm">No classes yet. <Link href="/admin/academics" className="underline">Add a class first</Link>.</p>
+              <p className="text-sm">No classes are set up for {year || 'this year'} yet. <Link href="/admin/academics" className="underline">Set them up first</Link>.</p>
             </div>
-          ) : classId ? <ClassCurriculum classId={classId} /> : null}
+          ) : (
+            <>
+              <ClassPicker pick={pick} />
+              {current && <ClassCurriculum key={current.id} classId={current.id} />}
+            </>
+          )}
         </div>
       )}
     </RoleShell>

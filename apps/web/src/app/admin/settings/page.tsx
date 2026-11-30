@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
 import RoleShell from '@/components/RoleShell';
+import ClassPicker, { useClassPicker } from '@/components/admin/ClassPicker';
 import { api } from '@/lib/api';
 
 const input = 'rounded-lg border border-neutral-300 px-2 py-1 text-sm';
@@ -26,12 +27,25 @@ function useChange<V, R = unknown>(fn: (v: V) => Promise<R>) {
 
 function Pager({ page, total, size, set }: { page: number; total: number; size: number; set: (p: number) => void }) {
   const pages = Math.max(1, Math.ceil(total / size));
-  if (pages <= 1) return null;
+  if (total === 0 || pages <= 1) return null;
   return (
-    <div className="mt-4 flex items-center gap-3 text-sm">
-      <button className={small} disabled={page <= 1} onClick={() => set(page - 1)}>Previous</button>
-      <span>Page {page} of {pages}</span>
-      <button className={small} disabled={page >= pages} onClick={() => set(page + 1)}>Next</button>
+    <div className="mt-4 flex items-center justify-end gap-3 text-sm">
+      <span className="text-neutral-600">{(page - 1) * size + 1}–{Math.min(page * size, total)} of {total}</span>
+      <button className={small} aria-label="Previous page" disabled={page <= 1} onClick={() => set(page - 1)}>‹ Previous</button>
+      <button className={small} aria-label="Next page" disabled={page >= pages} onClick={() => set(page + 1)}>Next ›</button>
+    </div>
+  );
+}
+
+/** Same heading on every tab: a title and one line saying what it does. */
+function Head({ title, note, aside }: { title: string; note: string; aside?: React.ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-start gap-3">
+      <div>
+        <h2 className="text-sm font-semibold">{title}</h2>
+        <p className="mt-0.5 text-xs text-neutral-500">{note}</p>
+      </div>
+      {aside && <div className="ml-auto">{aside}</div>}
     </div>
   );
 }
@@ -44,7 +58,7 @@ interface Thresholds {
   defaults: Record<string, number>;
 }
 const GROUPS: [string, string[]][] = [
-  ['Performance bands (a topic or subject percentage)', ['bands.strong', 'bands.average', 'bands.needs_improvement']],
+  ['Performance bands (% of a topic or subject)', ['bands.strong', 'bands.average', 'bands.needs_improvement']],
   ['Targets and risk', ['priority.target', 'risk.low_min', 'risk.medium_min', 'risk.pass_mark']],
   ['Recommendations', ['recommendation.max_active_topics', 'recommendation.cycle_days', 'recommendation.exit_pct', 'recommendation.coverage_trigger']],
 ];
@@ -64,23 +78,35 @@ function ThresholdsTab() {
   const dirty = Object.keys(draft).some((k) => Number(draft[k]) !== values[k]);
   return (
     <section className={card}>
-      <p className="text-sm text-neutral-600">
-        What counts as weak, average or strong, and when a student is at risk. Every change is saved as version {q.data.version + 1} with your name and the old and new values.
-      </p>
-      {GROUPS.map(([title, keys]) => (
-        <fieldset key={title} className="mt-5">
-          <legend className="text-sm font-semibold">{title}</legend>
-          <div className="mt-2 grid gap-3 sm:grid-cols-2">
-            {keys.map((k) => (
-              <label key={k} className="text-sm">
-                {labels[k]}
-                <input type="number" step="any" value={draft[k] ?? values[k]} onChange={(e) => setDraft({ ...draft, [k]: e.target.value })} className={`${input} mt-1 block w-full`} />
-                {Number(draft[k] ?? values[k]) !== defaults[k] && <span className="text-xs text-neutral-500">Default is {defaults[k]}</span>}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      ))}
+      <Head
+        title="Risk thresholds"
+        note="What counts as weak, average or strong, and when a student is at risk. Each change is saved as a new version with your name."
+        aside={<span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[11px] font-medium text-neutral-600">Current version {q.data.version}</span>}
+      />
+      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+        {GROUPS.map(([title, keys]) => (
+          <fieldset key={title} className="rounded-xl border border-neutral-200 p-4">
+            <legend className="px-1 text-xs font-semibold uppercase text-neutral-500">{title}</legend>
+            <div className="space-y-3">
+              {keys.map((k) => {
+                const now = Number(draft[k] ?? values[k]);
+                return (
+                  <label key={k} className="block text-sm">
+                    {labels[k]}
+                    <input type="number" step="any" value={draft[k] ?? values[k]} onChange={(e) => setDraft({ ...draft, [k]: e.target.value })} className={`${input} mt-1 block w-full`} />
+                    {now !== defaults[k] && (
+                      <span className="mt-1 flex items-center gap-2 text-xs text-neutral-500">
+                        Default is {defaults[k]}
+                        <button type="button" className="underline" onClick={() => setDraft({ ...draft, [k]: String(defaults[k]) })}>Reset</button>
+                      </span>
+                    )}
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+        ))}
+      </div>
       <div className="mt-5 flex items-center gap-3">
         <button className={primary} disabled={!dirty || save.isPending} onClick={() => save.mutate(undefined)}>{save.isPending ? 'Saving…' : 'Save thresholds'}</button>
         {dirty && <button className={small} onClick={() => setDraft({})}>Discard</button>}
@@ -107,14 +133,14 @@ function TypesTab() {
   }
   return (
     <section className={card}>
-      <p className="text-sm text-neutral-600">A bigger weight means that kind of test counts for more in a student&apos;s results. The final exam is the prediction target, so it has no weight and cannot be changed.</p>
+      <Head title="Assessment types" note="A bigger weight means that kind of test counts for more in a student's results. The final exam is what we predict, so it has no weight." />
       {q.isError ? <ErrorNote error={q.error} /> : (
         <table className="mt-4 w-full text-left text-sm">
           <thead className="text-xs uppercase text-neutral-500"><tr><th className="py-2">Type</th><th>Weight</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
             {q.data?.map((t) => (
               <tr key={t.id} className="border-t border-neutral-100">
-                <td className="py-2 font-medium">{t.name}{t.is_final && <span className="ml-2 rounded bg-neutral-100 px-1.5 py-0.5 text-xs">final exam</span>}</td>
+                <td className="py-2 font-medium">{t.name}{t.is_final && <span className="ml-2 rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-medium text-neutral-600">final exam</span>}</td>
                 <td>
                   {t.is_final ? '—' : (
                     <input aria-label={`Weight of ${t.name}`} type="number" step="any" min={0.01} defaultValue={t.weight} className={`${input} w-24`}
@@ -129,7 +155,7 @@ function TypesTab() {
           </tbody>
         </table>
       )}
-      <form onSubmit={onSubmit} className="mt-4 flex flex-wrap items-center gap-2">
+      <form onSubmit={onSubmit} className="mt-4 flex flex-wrap items-center gap-2 border-t border-neutral-100 pt-4">
         <input name="name" required placeholder="New type, e.g. Lab test" aria-label="New type name" className={`${input} w-56`} />
         <input name="weight" required type="number" step="any" min={0.01} defaultValue={1} aria-label="New type weight" className={`${input} w-24`} />
         <button className={primary}>Add type</button>
@@ -155,7 +181,7 @@ function RulesTab() {
   }
   return (
     <section className={card}>
-      <p className="text-sm text-neutral-600">What a teacher is advised to do when a condition is met. Built-in rules can be switched off or reworded; rules you add are notes for teachers.</p>
+      <Head title="Recommendation rules" note="What a teacher is advised to do when a condition is met. Switch built-in rules off or reword them; rules you add are notes for teachers." />
       {q.isError ? <ErrorNote error={q.error} /> : (
         <ul className="mt-4 divide-y divide-neutral-100">
           {q.data?.map((r) => (
@@ -171,7 +197,7 @@ function RulesTab() {
           ))}
         </ul>
       )}
-      <form onSubmit={onSubmit} className="mt-4 grid gap-2 sm:grid-cols-4">
+      <form onSubmit={onSubmit} className="mt-4 grid gap-2 border-t border-neutral-100 pt-4 sm:grid-cols-4">
         <input name="condition" required placeholder="When…" aria-label="Rule condition" className={input} />
         <input name="action" required placeholder="Do…" aria-label="Rule action" className={input} />
         <input name="load" required placeholder="How often" aria-label="Rule load" className={input} />
@@ -183,15 +209,13 @@ function RulesTab() {
 }
 
 // ---------------------------------------------------------------- targets
-interface ClassRow { id: number; grade: number; academic_year: string }
 interface TargetList { school_target: number; total: number; items: { student_id: number; name: string; admission_no: string | null; target: number | null }[] }
 
 function TargetsTab() {
-  const classes = useQuery<{ items: ClassRow[] }>({ queryKey: ['academics', 'classes', 'all'], queryFn: () => api('GET', '/academics/classes?page_size=100') });
-  const [picked, setPicked] = useState<number | null>(null);
+  const pick = useClassPicker();
   const [term, setTerm] = useState('');
   const [page, setPage] = useState(1);
-  const classId = picked ?? classes.data?.items[0]?.id ?? null;
+  const classId = pick.current?.id ?? null;
   const list = useQuery<TargetList>({
     queryKey: ['settings', 'targets', classId, term, page],
     queryFn: () => api('GET', `/settings/targets?class_id=${classId}&page=${page}&page_size=10${term ? `&q=${encodeURIComponent(term)}` : ''}`),
@@ -199,25 +223,33 @@ function TargetsTab() {
     placeholderData: (p) => p,
   });
   const set = useChange((v: { id: number; target: number | null }) => api('PUT', `/students/${v.id}/target`, { target: v.target }));
-  if (classes.data && classes.data.items.length === 0) return <section className={card}><p className="text-sm">No classes yet. <Link href="/admin/academics" className="underline">Add a class first</Link>.</p></section>;
+  if (pick.classes.data && pick.items.length === 0) return <section className={card}><p className="text-sm">No classes are set up for {pick.year || 'this year'} yet. <Link href="/admin/academics" className="underline">Set them up first</Link>.</p></section>;
   return (
     <section className={card}>
-      <p className="text-sm text-neutral-600">A student&apos;s own target replaces the school target{list.data ? ` (${list.data.school_target}%)` : ''} when judging their risk. Leave it empty to use the school target.</p>
-      <div className="mt-3 flex flex-wrap items-center gap-3">
-        <select aria-label="Class" className={input} value={classId ?? ''} onChange={(e) => { setPicked(Number(e.target.value)); setPage(1); }}>
-          {classes.data?.items.map((c) => <option key={c.id} value={c.id}>Class {c.grade} · {c.academic_year}</option>)}
-        </select>
+      <Head
+        title="Student targets"
+        note={`A student's own target replaces the school target${list.data ? ` (${list.data.school_target}%)` : ''} when judging their risk. Leave it empty to use the school target.`}
+      />
+      <div className="mt-4">
+        <ClassPicker pick={pick} onChange={() => setPage(1)} />
+      </div>
+      <div className="mt-3 flex">
         <input aria-label="Search students" placeholder="Search by name or admission no." value={term} onChange={(e) => { setTerm(e.target.value); setPage(1); }} className={`${input} ml-auto w-64`} />
       </div>
       {list.isError ? <ErrorNote error={list.error} /> : list.data?.items.length === 0 ? (
-        <p className="mt-4 text-sm text-neutral-500">{term ? 'No student matches.' : 'No students in this class yet. They arrive with the people setup (M3).'}</p>
+        <p className="mt-4 text-sm text-neutral-500">{term ? 'No student matches.' : 'No students in this class yet.'}</p>
       ) : (
         <table className="mt-4 w-full text-left text-sm">
           <thead className="text-xs uppercase text-neutral-500"><tr><th className="py-2">Student</th><th>Admission no.</th><th>Target %</th></tr></thead>
           <tbody>
             {list.data?.items.map((s) => (
               <tr key={s.student_id} className="border-t border-neutral-100">
-                <td className="py-2 font-medium">{s.name}</td>
+                <td className="py-2 font-medium">
+                  <span className="flex items-center gap-2.5">
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-[var(--theme-primary)]/30 bg-[var(--tc-tint)] text-xs font-semibold text-[var(--theme-primary)]" aria-hidden="true">{s.name.trim().charAt(0).toUpperCase()}</span>
+                    {s.name}
+                  </span>
+                </td>
                 <td>{s.admission_no ?? '—'}</td>
                 <td>
                   <input aria-label={`Target for ${s.name}`} type="number" min={0} max={100} placeholder={String(list.data?.school_target)} defaultValue={s.target ?? ''} className={`${input} w-24`}
@@ -244,11 +276,11 @@ function HistoryTab() {
   if (q.isError) return <ErrorNote error={q.error} />;
   return (
     <section className={card}>
-      <p className="text-sm text-neutral-600">Every settings change, newest first. Earlier versions are kept, so you can always see what applied when.</p>
+      <Head title="History" note="Every settings change, newest first, so you can always see what applied when." />
       <ol className="mt-4 space-y-4">
         {q.data?.items.map((v) => (
           <li key={v.version} className="border-l-2 border-neutral-200 pl-4 text-sm">
-            <p><span className="font-semibold">Version {v.version}</span> · {new Date(v.saved).toLocaleString()} · {v.by}</p>
+            <p><span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-semibold">Version {v.version}</span> · {new Date(v.saved).toLocaleString()} · {v.by}</p>
             {v.changes.length > 0 ? (
               <ul className="mt-1 list-disc pl-5 text-neutral-700">
                 {v.changes.map((c, i) => <li key={i}>{c.label}: <span className="line-through">{show(c.old)}</span> → <strong>{show(c.new)}</strong></li>)}
@@ -274,13 +306,13 @@ export default function SettingsPage() {
             <Link href="/admin" className="text-sm text-neutral-500 hover:underline">← Back</Link>
             <div>
               <h1 className="text-xl font-semibold">Rules and settings</h1>
-              <p className="text-xs text-neutral-500">Risk thresholds, pass marks and test weights. Changing them changes the predictions.</p>
+              <p className="text-xs text-neutral-500">Risk thresholds, test weights and recommendation rules. Changing them changes the predictions.</p>
             </div>
           </div>
-          <div role="tablist" className="flex flex-wrap gap-2">
+          <div role="tablist" className="flex flex-wrap gap-1 border-b border-neutral-200">
             {TABS.map(([id, label]) => (
               <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-                className={`rounded-full px-4 py-1.5 text-sm font-medium ${tab === id ? 'bg-neutral-900 text-white' : 'border border-neutral-300 bg-white hover:bg-neutral-100'}`}>
+                className={`-mb-px border-b-2 px-3 py-2 text-sm ${tab === id ? 'border-[var(--theme-primary)] font-semibold text-[var(--theme-primary)]' : 'border-transparent font-medium text-neutral-600 hover:text-[var(--theme-primary)]'}`}>
                 {label}
               </button>
             ))}

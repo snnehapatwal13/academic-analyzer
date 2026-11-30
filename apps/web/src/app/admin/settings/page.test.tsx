@@ -78,3 +78,26 @@ it('adds an assessment type', async () => {
   const post = spy.mock.calls.find((c) => (c[1] as RequestInit | undefined)?.method === 'POST')!;
   expect(JSON.parse((post[1] as RequestInit).body as string)).toEqual({ name: 'Lab test', weight: 1 });
 });
+
+it('offers Reset on a changed threshold and puts the default back', async () => {
+  mockApi();
+  renderWithClient(<SettingsPage />);
+  const weak = await screen.findByLabelText('Weak below (%)');
+  await userEvent.clear(weak);
+  await userEvent.type(weak, '65');
+  await userEvent.click(screen.getByRole('button', { name: 'Reset' }));
+  expect(screen.getByLabelText('Weak below (%)')).toHaveValue(40);
+  expect(screen.getByRole('button', { name: 'Save thresholds' })).toBeDisabled();
+});
+
+it('student targets use the same class pills as the curriculum page', async () => {
+  mockApi((url) => {
+    if (url.includes('/academics/classes')) return respond(200, { items: [{ id: 5, grade: 9, academic_year: '2026-27' }, { id: 6, grade: 10, academic_year: '2026-27' }], total: 2 });
+    if (url.includes('/settings/targets')) return respond(200, { school_target: 75, total: 1, items: [{ student_id: 1, name: 'Asha', admission_no: 'A1', target: null }] });
+    return undefined;
+  });
+  renderWithClient(<SettingsPage />);
+  await userEvent.click(await screen.findByRole('tab', { name: 'Student targets' }));
+  expect(await screen.findByRole('button', { name: 'Class IX' })).toHaveAttribute('aria-pressed', 'true');
+  expect(await screen.findByLabelText('Target for Asha')).toBeInTheDocument();
+});

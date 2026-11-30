@@ -181,3 +181,25 @@ def save_subject_weights(session: Session, school_id: int, subject_id: int, weig
         note = "%s exam weights: %s" % (s.name, "; ".join(changes))
         version = _bump(session, school_id, note if len(note) <= 480 else note[:477] + "...", by)
     return dict(subject_id=subject_id, changed=len(changes), version=version)
+
+
+COMMON_SUBJECTS = ["English", "Mathematics", "Science", "Social Science", "Hindi", "Computer Science",
+                   "Physics", "Chemistry", "Biology", "History", "Geography", "Economics",
+                   "Physical Education", "Art", "Environmental Studies", "General Knowledge"]
+
+
+def add_common_subjects(session: Session, school_id: int, class_id: int, names: Optional[List[str]] = None) -> dict:
+    """Adds the ready-made subjects a class does not have yet; existing ones are left alone."""
+    added, skipped = [], []
+    for n in (names if names else COMMON_SUBJECTS):
+        if n not in COMMON_SUBJECTS:
+            _fail(422, "%s is not one of the ready-made subjects." % n)
+        try:
+            add_subject(session, school_id, class_id, n, 100)
+            added.append(n)
+        except CurriculumError as e:  # already there
+            if getattr(e, "status", None) == 409:
+                skipped.append(n)
+            else:
+                raise
+    return dict(added=added, skipped=skipped)

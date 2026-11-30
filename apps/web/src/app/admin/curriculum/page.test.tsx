@@ -80,3 +80,15 @@ it('flags a subject whose weights are out and explains why', async () => {
   expect(badge).toHaveTextContent('90% — must be 100%');
   expect(within(screen.getByLabelText('Mathematics')).getByText(/add up to 90.0%/)).toBeInTheDocument();
 });
+
+it('opens the first subject, folds the rest, and has a single class picker', async () => {
+  const geo = { ...maths(), id: 8, name: 'Science', domains: [{ id: 4, name: 'Core', topics: [topic(9, 'Light', 1)] }] };
+  mockApi([maths(), geo]);
+  renderWithClient(<CurriculumPage />);
+  await screen.findByText('Algebra basics');
+  expect(screen.queryByText('Light')).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Show topics of Science' }));
+  expect(await screen.findByText('Light')).toBeInTheDocument();
+  expect(screen.getAllByRole('group', { name: 'Class' })).toHaveLength(1);
+  expect(screen.getByRole('button', { name: 'Class IX' })).toHaveAttribute('aria-pressed', 'true');
+});

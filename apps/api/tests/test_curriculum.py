@@ -224,3 +224,18 @@ def test_roles_and_school_isolation(env):
     assert other.patch("%s/subjects/%d" % (C, m["id"]), json=dict(name="X"), headers=H).status_code == 404
     assert other.delete("%s/subjects/%d" % (C, m["id"]), headers=H).status_code == 404
     assert other.patch("%s/topics/%d" % (C, m["domains"][0]["topics"][0]["id"]), json=dict(is_active=False), headers=H).status_code == 404
+
+
+def test_common_subjects_and_bulk_teachers(env):
+    c = client_as("admin@g.test")
+    names = c.get(C + "/common-subjects").json()
+    assert "Hindi" in names and "English" in names
+    cid = class_id(env)
+    r = c.post(f"{C}/classes/{cid}/subjects/common", json={"names": ["Hindi", "English"]}, headers=H)
+    assert r.status_code == 201 and "Hindi" in r.json()["added"] and "English" in r.json()["skipped"]
+    assert c.post(f"{C}/classes/{cid}/subjects/common", json={"names": ["Nope"]}, headers=H).status_code == 422
+    csv = "name,email\nMeena Iyer,meena@g.test\nBad,not-an-email\nDup,meena@g.test\n"
+    p = c.post("/api/v1/people/teachers/import/preview", json={"csv": csv}, headers=H).json()
+    assert p["counts"] == dict(invite=1, error=2) and not p["sent"]
+    s = c.post("/api/v1/people/teachers/import/send", json={"csv": csv}, headers=H).json()
+    assert s["counts"]["invite"] == 1 and s["sent"]

@@ -25,36 +25,46 @@ function mockApi(extra?: (url: string, init?: RequestInit) => Response | undefin
   });
 }
 
-it('shows years with the current one marked, and classes with their sections', async () => {
+it('shows years with the current one marked, and the fixed classes I–XII', async () => {
   mockApi();
   renderWithClient(<AcademicsPage />);
   expect(await screen.findByText('Current')).toBeInTheDocument();
-  expect(await screen.findByText('Class 9')).toBeInTheDocument();
+  expect(await screen.findByText('Class IX')).toBeInTheDocument();
+  expect(screen.getByText('Class XII')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Make 2027-28 current' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /^Delete Class/ })).not.toBeInTheDocument();
+  expect(screen.getAllByLabelText('Academic year')).toHaveLength(1);
 });
 
-it('adds a class from the template', async () => {
+it('sets up the classes a year is missing, from the board template', async () => {
   const spy = mockApi((url, init) => (init?.method === 'POST' && url.endsWith('/academics/classes') ? respond(201, {}) : undefined));
   renderWithClient(<AcademicsPage />);
-  await userEvent.type(await screen.findByLabelText('Class'), '10');
-  await userEvent.click(screen.getByRole('button', { name: 'Add class' }));
-  await waitFor(() => expect(spy.mock.calls.some((c) => (c[1] as RequestInit | undefined)?.method === 'POST')).toBe(true));
+  await userEvent.click(await screen.findByRole('button', { name: /^Set up Class I, II/ }));
+  await waitFor(() => expect(spy.mock.calls.filter((c) => (c[1] as RequestInit | undefined)?.method === 'POST' && String(c[0]).endsWith('/academics/classes')).length).toBe(11));
   const post = spy.mock.calls.find((c) => (c[1] as RequestInit | undefined)?.method === 'POST')!;
-  expect(JSON.parse((post[1] as RequestInit).body as string)).toEqual({ grade: 10, academic_year: '2026-27', from_template: true });
-});
-
-it('shows the server message when a class cannot be deleted', async () => {
-  vi.spyOn(window, 'confirm').mockReturnValue(true);
-  mockApi((url, init) => (init?.method === 'DELETE' ? respond(409, { detail: 'Class 9 has students enrolled, so it cannot be deleted.' }) : undefined));
-  renderWithClient(<AcademicsPage />);
-  await userEvent.click(await screen.findByRole('button', { name: 'Delete Class 9 2026-27' }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('has students enrolled');
+  expect(JSON.parse((post[1] as RequestInit).body as string)).toEqual({ grade: 1, academic_year: '2026-27', from_template: true });
 });
 
 it('opens a class to manage its sections', async () => {
   mockApi();
   renderWithClient(<AcademicsPage />);
-  await userEvent.click(await screen.findByRole('button', { name: 'Sections of Class 9 2026-27' }));
-  expect(await screen.findByLabelText('New section for Class 9')).toBeInTheDocument();
+  await userEvent.click(await screen.findByRole('button', { name: 'Sections of Class IX 2026-27' }));
+  expect(await screen.findByLabelText('New section for Class IX')).toBeInTheDocument();
   expect(screen.getByText(/Section A/)).toBeInTheDocument();
+});
+
+it('adds a ready-made subject from a dropdown', async () => {
+  const spy = mockApi((url, init) => {
+    if (url.endsWith('/curriculum/common-subjects')) return respond(200, ['Maths', 'Science']);
+    if (url.endsWith('/curriculum/classes/5')) return respond(200, [{ id: 1, name: 'Maths' }]);
+    if (init?.method === 'POST' && url.endsWith('/curriculum/classes/5/subjects/common')) return respond(201, { added: ['Science'], skipped: [] });
+    return undefined;
+  });
+  renderWithClient(<AcademicsPage />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Subjects of Class IX 2026-27' }));
+  const pick = await screen.findByLabelText('Add a subject to Class IX');
+  expect(screen.queryByRole('option', { name: 'Maths' })).not.toBeInTheDocument();
+  await userEvent.selectOptions(pick, 'Science');
+  await userEvent.click(screen.getByRole('button', { name: 'Add' }));
+  await waitFor(() => expect(spy.mock.calls.some((c) => String(c[0]).endsWith('/subjects/common') && (c[1] as RequestInit | undefined)?.method === 'POST')).toBe(true));
 });

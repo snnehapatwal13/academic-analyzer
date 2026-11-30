@@ -390,7 +390,7 @@ function StudentsTable({ classes }: { classes: ClassRow[] }) {
       ) : (
         <table className="mt-4 w-full text-left text-sm">
           <thead className="text-xs uppercase text-neutral-500">
-            <tr><th className="py-2 pr-3">Admission no.</th><th className="pr-3">Name</th><th className="pr-3">Class</th><th className="pr-3">Section</th><th className="pr-3">Roll no.</th><th className="pr-3">Status</th><th><span className="sr-only">Actions</span></th></tr>
+            <tr><th className="py-2 pr-3">Admission no.</th><th className="pr-3">Student</th><th className="pr-3">Class</th><th className="pr-3">Section</th><th className="pr-3">Roll no.</th><th className="pr-3">Status</th><th><span className="sr-only">Actions</span></th></tr>
           </thead>
           <tbody>
             {list.data?.items.flatMap((r) =>
@@ -409,7 +409,12 @@ function StudentsTable({ classes }: { classes: ClassRow[] }) {
               )] : [(
                 <tr key={r.enrolment_id} className={`border-t border-neutral-100 ${r.status === 'withdrawn' ? 'text-neutral-500' : ''}`}>
                   <td className="py-2 pr-3">{r.admission_no ?? '—'}</td>
-                  <td className="pr-3 font-medium">{r.name}</td>
+                  <td className="pr-3">
+                    <span className="flex items-center gap-2.5 font-medium">
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-[var(--theme-primary)]/30 bg-[var(--tc-tint)] text-xs font-semibold text-[var(--theme-primary)]" aria-hidden="true">{r.name.trim().charAt(0).toUpperCase()}</span>
+                      {r.name}
+                    </span>
+                  </td>
                   <td className="pr-3">Class {r.grade} · {r.academic_year}</td>
                   <td className="pr-3">{r.section ?? '—'}</td>
                   <td className="pr-3">{r.roll_no ?? '—'}</td>
@@ -434,11 +439,11 @@ function StudentsTable({ classes }: { classes: ClassRow[] }) {
           </tbody>
         </table>
       )}
-      {pages > 1 && (
-        <div className="mt-4 flex items-center gap-3 text-sm">
-          <button className={small} disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
-          <span>Page {page} of {pages}</span>
-          <button className={small} disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</button>
+      {list.data && list.data.total > 0 && (
+        <div className="mt-4 flex items-center justify-end gap-3 text-sm">
+          <span className="text-neutral-600">{(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, list.data.total)} of {list.data.total}</span>
+          <button className={small} aria-label="Previous page" disabled={page <= 1} onClick={() => setPage(page - 1)}>‹ Previous</button>
+          <button className={small} aria-label="Next page" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next ›</button>
         </div>
       )}
       <ErrorNote error={err} />
@@ -447,6 +452,7 @@ function StudentsTable({ classes }: { classes: ClassRow[] }) {
 }
 
 export default function StudentsPage() {
+  const [adding, setAdding] = useState<null | 'one' | 'file'>(null);
   const classes = useQuery<{ items: ClassRow[] }>({ queryKey: ['academics', 'classes', 'all'], queryFn: () => api('GET', '/academics/classes?page_size=100') });
   const list = classes.data?.items ?? [];
   return (
@@ -459,13 +465,22 @@ export default function StudentsPage() {
               <h1 className="text-xl font-semibold">Students</h1>
               <p className="text-xs text-neutral-500">Add, import, edit or withdraw students, and give a student or parent their login.</p>
             </div>
+            <div className="ml-auto flex items-center gap-2">
+              <button type="button" onClick={() => setAdding(adding === 'file' ? null : 'file')} className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-[#222222] hover:bg-neutral-50">Import file</button>
+              <button type="button" onClick={() => setAdding(adding === 'one' ? null : 'one')} className="rounded-lg bg-[var(--theme-primary)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">+ Add student</button>
+            </div>
           </div>
+          <nav aria-label="Student sections" className="flex gap-1 border-b border-neutral-200">
+            <span className="-mb-px border-b-2 border-[var(--theme-primary)] px-3 py-2 text-sm font-semibold text-[var(--theme-primary)]">Students</span>
+            <Link href="/admin/invitations" className="-mb-px border-b-2 border-transparent px-3 py-2 text-sm font-medium text-neutral-600 hover:text-[var(--theme-primary)]">Invitations</Link>
+            <Link href="/admin/requests" className="-mb-px border-b-2 border-transparent px-3 py-2 text-sm font-medium text-neutral-600 hover:text-[var(--theme-primary)]">Requests</Link>
+          </nav>
           {classes.isError ? <ErrorNote error={classes.error} /> : classes.isLoading ? <p className="text-sm text-neutral-500">Loading…</p> : list.length === 0 ? (
             <div className={card}><p className="text-sm">No classes yet. <Link href="/admin/academics" className="underline">Add a class first</Link>, then come back to add students.</p></div>
           ) : (
             <>
-              <AddStudent classes={list} />
-              <ImportWizard />
+              {adding === 'one' && <AddStudent classes={list} />}
+              {adding === 'file' && <ImportWizard />}
               <StudentsTable classes={list} />
             </>
           )}

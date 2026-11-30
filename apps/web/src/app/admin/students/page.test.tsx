@@ -42,6 +42,7 @@ it('adds a student and shows the server message when it is refused', async () =>
   let attempt = 0;
   const spy = mockApi((url, init) => (init?.method === 'POST' && url.endsWith('/people/students') ? (attempt++ === 0 ? respond(409, { detail: 'Admission number A1 already belongs to a student.' }) : respond(201, {})) : undefined));
   renderWithClient(<StudentsPage />);
+  await userEvent.click(await screen.findByRole('button', { name: '+ Add student' }));
   await userEvent.type(await screen.findByLabelText('Admission no.'), 'A1');
   await userEvent.type(screen.getByLabelText('Name'), 'New Kid');
   await userEvent.click(screen.getByRole('button', { name: 'Add student' }));
@@ -60,6 +61,7 @@ it('import wizard: preview shows row errors, then imports only the valid rows', 
   });
   renderWithClient(<StudentsPage />);
   const file = new File(['admission_no,name,class,section\nS1,Asha,10,A\nS2,Bela,10,Z\n'], 'kids.csv', { type: 'text/csv' });
+  await userEvent.click(await screen.findByRole('button', { name: 'Import file' }));
   await userEvent.upload(await screen.findByLabelText('Choose a CSV file'), file);
   expect(await screen.findByText(/Section Z does not exist in Class 10/)).toBeInTheDocument();
   expect(screen.getByRole('status')).toHaveTextContent('1 new, 0 to update, 1 with errors');
@@ -74,6 +76,7 @@ it('import wizard: preview shows row errors, then imports only the valid rows', 
 it('import wizard: can show only the rows with errors', async () => {
   mockApi((url) => (url.endsWith('/import/preview') ? respond(200, report(false)) : undefined));
   renderWithClient(<StudentsPage />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Import file' }));
   await userEvent.upload(await screen.findByLabelText('Choose a CSV file'), new File(['x'], 'k.csv', { type: 'text/csv' }));
   await screen.findByText(/Section Z does not exist/);
   await userEvent.click(screen.getByLabelText('Show only rows with errors'));
@@ -84,6 +87,7 @@ it('import wizard: can show only the rows with errors', async () => {
 it('import wizard: a file with the wrong columns shows the server message and nothing to import', async () => {
   mockApi((url) => (url.endsWith('/import/preview') ? respond(422, { detail: 'The file needs these columns: admission_no, name, class.' }) : undefined));
   renderWithClient(<StudentsPage />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Import file' }));
   await userEvent.upload(await screen.findByLabelText('Choose a CSV file'), new File(['id,x\n1,2\n'], 'bad.csv', { type: 'text/csv' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('needs these columns');
   expect(screen.queryByRole('button', { name: /^Import \d/ })).not.toBeInTheDocument();

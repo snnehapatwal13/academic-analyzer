@@ -239,6 +239,23 @@ def invitations_send(b: ImportIn, ctx: Ctx = Depends(admin_only), session: Sessi
     return _guard_fam(lambda: fam.run_bulk(session, ctx.school_id, _inviter(ctx, session), b.csv, send=True))
 
 
+@router.get("/teachers/import/template", response_class=PlainTextResponse)
+def teachers_template(ctx: Ctx = Depends(admin_only)):
+    return PlainTextResponse(fam.TEACHER_TEMPLATE, media_type="text/csv", headers={"Content-Disposition": 'attachment; filename="teachers-template.csv"'})
+
+
+@router.post("/teachers/import/preview")
+def teachers_preview(b: ImportIn, ctx: Ctx = Depends(admin_only), session: Session = Depends(get_session)):
+    out = _guard_fam(lambda: fam.run_bulk_teachers(session, ctx.school_id, _inviter(ctx, session), b.csv, send=False))
+    session.rollback()
+    return out
+
+
+@router.post("/teachers/import/send")
+def teachers_send(b: ImportIn, ctx: Ctx = Depends(admin_only), session: Session = Depends(get_session)):
+    return _guard_fam(lambda: fam.run_bulk_teachers(session, ctx.school_id, _inviter(ctx, session), b.csv, send=True))
+
+
 # ----------------------------------------------------------------- M8.1 user management
 @router.get("/users")
 def list_users(role: Optional[str] = None, q: Optional[str] = None,

@@ -3,7 +3,7 @@
 Adding or deleting a domain or topic uses the existing /domains and /topics endpoints (api/setup.py)."""
 from __future__ import annotations
 
-from typing import Dict, Optional
+from typing import Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -53,6 +53,20 @@ class SubjectPatch(BaseModel):
 def add_subject(class_id: int, b: SubjectIn, ctx: Ctx = Depends(admin_only), session: Session = Depends(get_session)):
     s = _guard(lambda: svc.add_subject(session, ctx.school_id, class_id, b.name, b.final_max_marks))
     return dict(id=s.subject_id, name=s.name, final_max_marks=s.final_max_marks)
+
+
+@router.get("/common-subjects")
+def common_subjects(ctx: Ctx = Depends(staff_only)):
+    return svc.COMMON_SUBJECTS
+
+
+class CommonIn(BaseModel):
+    names: Optional[List[str]] = None
+
+
+@router.post("/classes/{class_id}/subjects/common", status_code=201)
+def add_common(class_id: int, b: CommonIn, ctx: Ctx = Depends(admin_only), session: Session = Depends(get_session)):
+    return _guard(lambda: svc.add_common_subjects(session, ctx.school_id, class_id, b.names))
 
 
 @router.patch("/subjects/{subject_id}")

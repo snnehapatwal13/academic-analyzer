@@ -139,7 +139,7 @@ it('analytics page shows class risk chart', async () => {
   mockFetch();
   renderWithClient(<AnalyticsPage />);
   expect(await screen.findByRole('heading', { name: /School analytics/i })).toBeInTheDocument();
-  expect(await screen.findByText(/Class 10/)).toBeInTheDocument();
+  expect((await screen.findAllByText(/Class X$/)).length).toBeGreaterThanOrEqual(1);
 });
 
 it('analytics page shows weakest topics table', async () => {
@@ -147,5 +147,5 @@ it('analytics page shows weakest topics table', async () => {
   renderWithClient(<AnalyticsPage />);
   expect(await screen.findByText('Quadratic Equations')).toBeInTheDocument();
   expect(screen.getByText('Organic Chemistry')).toBeInTheDocument();
-  expect(screen.getByText('38.5%')).toBeInTheDocument();
+  expect(screen.getAllByText('38.5%').length).toBeGreaterThanOrEqual(1);
 });

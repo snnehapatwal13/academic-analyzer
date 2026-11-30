@@ -36,12 +36,13 @@ it('lists teachers, flags one with no assignments, and shows pending invitations
   expect(await screen.findByRole('cell', { name: 'Ira Iyer' })).toBeInTheDocument();
   expect(screen.getByText('None yet')).toBeInTheDocument();
   expect(screen.getByText(/Newt · new@x.test/)).toBeInTheDocument();
-  expect(await screen.findByText('Assignments (1)')).toBeInTheDocument();
+  expect(await screen.findByText('Assigned teachers (1)')).toBeInTheDocument();
 });
 
 it('invites a teacher with the teacher role', async () => {
   const spy = mockApi((url, init) => (init?.method === 'POST' && url.endsWith('/auth/invite') ? respond(201, {}) : undefined));
   renderWithClient(<TeachersPage />);
+  await userEvent.click(await screen.findByRole('button', { name: '+ Add teacher' }));
   await userEvent.type(await screen.findByLabelText(/Teacher.s name/), 'Mina');
   await userEvent.type(screen.getByLabelText('Email'), 'mina@x.test');
   await userEvent.click(screen.getByRole('button', { name: 'Invite teacher' }));
@@ -70,7 +71,7 @@ it('class teacher disables the subject and sends no subject; a refusal shows the
   renderWithClient(<TeachersPage />);
   await screen.findByText('Assign a teacher');
   await userEvent.selectOptions(await screen.findByLabelText('Subject'), 'All subjects');
-  await userEvent.click(screen.getByLabelText('Class teacher'));
+  await userEvent.selectOptions(screen.getByLabelText('Role'), 'Class teacher');
   expect(screen.getByLabelText('Subject')).toBeDisabled();
   await userEvent.click(screen.getByRole('button', { name: 'Assign' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('already the class teacher');

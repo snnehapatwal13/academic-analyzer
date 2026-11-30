@@ -3,6 +3,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
+import InviteUser from '@/components/admin/InviteUser';
 import RoleShell from '@/components/RoleShell';
 import { api } from '@/lib/api';
 
@@ -28,9 +29,9 @@ const ROLE_LABEL: Record<string, string> = {
 };
 
 function StatusBadge({ u }: { u: UserRow }) {
-  if (u.locked) return <span className="rounded bg-red-100 px-1.5 py-0.5 text-xs font-semibold text-red-700">Locked</span>;
-  if (u.membership_status === 'disabled') return <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-xs font-semibold text-neutral-500">Disabled</span>;
-  return <span className="rounded bg-green-100 px-1.5 py-0.5 text-xs font-semibold text-green-700">Active</span>;
+  if (u.locked) return <span className="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700">Locked</span>;
+  if (u.membership_status === 'disabled') return <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-semibold text-neutral-500">Disabled</span>;
+  return <span className="rounded-full bg-green-50 px-2 py-0.5 text-[11px] font-semibold text-green-700">Active</span>;
 }
 
 export default function UsersPage() {
@@ -38,6 +39,7 @@ export default function UsersPage() {
   const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
   const [resetLink, setResetLink] = useState<{ name: string; link: string } | null>(null);
+  const [inviting, setInviting] = useState(false);
   const qc = useQueryClient();
   const list = useQuery<UserList>({
     queryKey: ['admin', 'users', role, q, page],
@@ -57,7 +59,9 @@ export default function UsersPage() {
               <h1 className="text-xl font-semibold">Users &amp; roles</h1>
               <p className="text-xs text-neutral-500">Everyone who can log in. Unlock accounts, force a password reset or deactivate someone who has left.</p>
             </div>
+            <button type="button" onClick={() => setInviting(!inviting)} className="ml-auto rounded-lg bg-[var(--theme-primary)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">+ Invite user</button>
           </div>
+          {inviting && <InviteUser onDone={() => setInviting(false)} />}
 
           {resetLink && (
             <div role="dialog" aria-label="Reset link" className="rounded-2xl border border-neutral-200 bg-white p-5 text-sm space-y-2">
@@ -68,30 +72,30 @@ export default function UsersPage() {
             </div>
           )}
 
-          <div className="flex flex-wrap items-center gap-3">
-            <select aria-label="Role filter" value={role} onChange={(e) => { setRole(e.target.value); setPage(1); }} className={input}>
-              {ROLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-            </select>
-            <input aria-label="Search users" placeholder="Search by name or email" value={q}
-              onChange={(e) => { setQ(e.target.value); setPage(1); }} className={`${input} w-64`} />
-            <span className="ml-auto text-sm text-neutral-500">{list.data?.total ?? '—'} users</span>
-          </div>
+          <section className="rounded-2xl border border-neutral-200 bg-white p-6">
+            <div className="flex flex-wrap items-center gap-3">
+              <h2 className="text-sm font-semibold">Users{list.data ? ` (${list.data.total})` : ''}</h2>
+              <select aria-label="Role filter" value={role} onChange={(e) => { setRole(e.target.value); setPage(1); }} className={input}>
+                {ROLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select>
+              <input aria-label="Search users" placeholder="Search by name or email" value={q}
+                onChange={(e) => { setQ(e.target.value); setPage(1); }} className={`${input} ml-auto w-64`} />
+            </div>
 
-          <div className="rounded-2xl border border-neutral-200 bg-white">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-neutral-100">
+            <table className="mt-4 w-full text-left text-sm">
+              <thead>
                 <tr className="text-xs uppercase text-neutral-500">
-                  <th className="px-4 py-3">Name</th>
-                  <th className="px-4 py-3">Email</th>
-                  <th className="px-4 py-3">Role</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Last login</th>
-                  <th className="px-4 py-3"><span className="sr-only">Actions</span></th>
+                  <th className="py-2 pr-3">Name</th>
+                  <th className="pr-3">Email</th>
+                  <th className="pr-3">Role</th>
+                  <th className="pr-3">Status</th>
+                  <th className="pr-3">Last login</th>
+                  <th><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody>
                 {list.data?.items.length === 0 && (
-                  <tr><td colSpan={6} className="px-4 py-6 text-center text-sm text-neutral-500">No users match.</td></tr>
+                  <tr><td colSpan={6} className="py-6 text-center text-sm text-neutral-500">No users match.</td></tr>
                 )}
                 {list.data?.items.map((u) => (
                   <UserRow key={`${u.user_id}-${u.role}`} u={u}
@@ -103,15 +107,15 @@ export default function UsersPage() {
                 ))}
               </tbody>
             </table>
-          </div>
 
-          {pages > 1 && (
-            <div className="flex items-center gap-3 text-sm">
-              <button className={small} disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
-              <span>Page {page} of {pages}</span>
-              <button className={small} disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</button>
-            </div>
-          )}
+            {list.data && list.data.total > 0 && (
+              <div className="mt-4 flex items-center justify-end gap-3 text-sm">
+                <span className="text-neutral-600">{(page - 1) * 20 + 1}–{Math.min(page * 20, list.data.total)} of {list.data.total}</span>
+                <button className={small} aria-label="Previous page" disabled={page <= 1} onClick={() => setPage(page - 1)}>‹ Previous</button>
+                <button className={small} aria-label="Next page" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next ›</button>
+              </div>
+            )}
+          </section>
         </div>
       )}
     </RoleShell>
@@ -129,12 +133,17 @@ function UserRow({ u, onDeactivate, onActivate, onUnlock, onForceReset }: {
   };
   return (
     <tr className="border-t border-neutral-100">
-      <td className="px-4 py-2 font-medium">{u.name}</td>
-      <td className="px-4 py-2 text-neutral-600">{u.email}</td>
-      <td className="px-4 py-2">{ROLE_LABEL[u.role] ?? u.role}</td>
-      <td className="px-4 py-2"><StatusBadge u={u} /></td>
-      <td className="px-4 py-2 text-neutral-500">{u.last_login ? new Date(u.last_login).toLocaleDateString() : '—'}</td>
-      <td className="px-4 py-2">
+      <td className="py-2 pr-3">
+        <span className="flex items-center gap-2.5 font-medium">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-[var(--theme-primary)]/30 bg-[var(--tc-tint)] text-xs font-semibold text-[var(--theme-primary)]" aria-hidden="true">{u.name.trim().charAt(0).toUpperCase()}</span>
+          {u.name}
+        </span>
+      </td>
+      <td className="pr-3 text-neutral-600">{u.email}</td>
+      <td className="pr-3"><span className="rounded-full bg-[var(--tc-tint)] px-2 py-0.5 text-[11px] font-medium text-[var(--theme-primary)]">{ROLE_LABEL[u.role] ?? u.role}</span></td>
+      <td className="pr-3"><StatusBadge u={u} /></td>
+      <td className="pr-3 text-neutral-500">{u.last_login ? new Date(u.last_login).toLocaleDateString() : '—'}</td>
+      <td>
         <div className="flex flex-wrap justify-end gap-1">
           {u.locked && (
             <button className={small} disabled={busy === 'unlock'} onClick={() => act('unlock', onUnlock)}>

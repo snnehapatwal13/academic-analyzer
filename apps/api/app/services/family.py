@@ -208,3 +208,50 @@ def run_bulk(session: Session, school_id: int, inviter: Optional[User], text: st
         counts[res["status"] if res["status"] in counts else "error"] += 1
         rows.append(res)
     return dict(sent=send, counts=counts, total=len(rows), rows=rows)
+
+
+TEACHER_TEMPLATE = "name,email\nMeena Iyer,meena@example.com\nRavi Shah,ravi@example.com\n"
+
+
+def run_bulk_teachers(session: Session, school_id: int, inviter: Optional[User], text: str, send: bool) -> dict:
+    """Teacher invitations from a name,email CSV. Bad rows are skipped and reported; send=False only checks."""
+    if len(text.encode("utf-8")) > MAX_BYTES:
+        raise FamilyError(413, "That file is too large (1 MB at most).")
+    reader = csv.DictReader(io.StringIO(text.lstrip("\ufeff")))
+    cols = {(h or "").strip().lower(): h for h in (reader.fieldnames or [])}
+    missing = [c for c in ("name", "email") if c not in cols]
+    if missing:
+        raise FamilyError(422, "The file needs these columns: %s. Found: %s." % (", ".join(missing), ", ".join(reader.fieldnames or []) or "none"))
+    rows, seen, counts = [], set(), dict(invite=0, error=0)
+    for i, raw in enumerate(reader, start=2):
+        if i - 1 > MAX_ROWS:
+            raise FamilyError(413, "That file has more than %d rows. Split it into smaller files." % MAX_ROWS)
+        name, email = (raw.get(cols["name"]) or "").strip(), (raw.get(cols["email"]) or "").strip()
+        if not (name or email):
+            continue
+        res = dict(line=i, name=name, email=email, status="error", errors=[])
+        try:
+            if not name:
+                raise FamilyError(422, "A name is required.")
+            key = email.lower()
+            if key in seen:
+                raise FamilyError(409, "%s appears twice in this file." % email)
+            if send:
+                try:
+                    auth_svc.invite(session, school_id, inviter, email, name, "teacher", None)
+                except auth_svc.AuthError as e:
+                    raise FamilyError(e.status, e.message)
+            else:
+                n = sec.normalise_email(email)
+                if "@" not in n or "." not in n.split("@")[-1]:
+                    raise FamilyError(422, "Enter a valid email address.")
+                u = session.scalar(select(User).where(User.email == n))
+                if u and session.scalar(select(Membership).where(Membership.user_id == u.user_id, Membership.school_id == school_id, Membership.role == "teacher")):
+                    raise FamilyError(409, "%s is already a teacher here." % email)
+            seen.add(key)
+            res["status"] = "invite"
+        except FamilyError as e:
+            res["errors"].append(e.message)
+        counts[res["status"]] += 1
+        rows.append(res)
+    return dict(sent=send, counts=counts, total=len(rows), rows=rows)
