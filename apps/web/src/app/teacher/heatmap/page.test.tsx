@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { renderWithClient, respond } from '@/test-utils';
@@ -90,4 +90,31 @@ it('shows the server message when the heatmap cannot be loaded', async () => {
   mockApi(map(), () => respond(404, { detail: 'Subject not found' }));
   view();
   expect(await screen.findByRole('alert')).toHaveTextContent('Subject not found');
+});
+
+it('has an assessment dropdown: overall by default, or the result of one test alone', async () => {
+  const withTests = map({
+    assessments: [
+      { id: 11, title: 'Unit test 1', date: '2026-09-01', type: 'Unit test', max_marks: 20, students: 2, average: 70, highest: 90, lowest: 50, passed: 2 },
+      { id: 12, title: 'Mid-term', date: '2026-10-01', type: 'Exam', max_marks: 50, students: 2, average: 45, highest: 60, lowest: 30, passed: 1 },
+    ],
+    bands: { strong: 80, average: 60, needs_improvement: 40 },
+  });
+  const base = withTests.students as Record<string, unknown>[];
+  withTests.students = [{ ...base[0], overall: 82, overall_band: 'Strong', tests: { '11': 90, '12': 74 } }, { ...base[1], overall: 38, overall_band: 'Weak', tests: { '11': 50, '12': null } }] as never;
+  const spy = mockApi(withTests, (url) => (url.includes('assessment_id=12') ? respond(200, { ...withTests, assessment_id: 12, students: [{ ...base[0], overall: 74 }, { ...base[1], overall: null }] }) : undefined));
+  view();
+  const pick = await screen.findByLabelText('Assessment');
+  expect(within(pick).getAllByRole('option').map((o) => o.textContent)).toEqual(['All assessments (2)', 'Unit test 1 · 2026-09-01', 'Mid-term · 2026-10-01']);
+  expect(screen.queryByRole('region', { name: 'Assessments taken' })).not.toBeInTheDocument();      // a dropdown, not a panel of cards
+  expect(screen.getByLabelText('Asha Verma, overall: 82%')).toHaveClass('bg-green-200');
+  expect(screen.getByLabelText('Bela Rao, overall: 38%')).toHaveClass('bg-red-200');
+  const byTest = screen.getByRole('region', { name: 'Results by assessment' });
+  expect(within(byTest).getByLabelText('Asha Verma, Unit test 1: 90%')).toBeInTheDocument();
+  expect(within(byTest).getByLabelText('Bela Rao, Mid-term: absent')).toBeInTheDocument();
+  await userEvent.selectOptions(pick, '12');
+  await waitFor(() => expect(spy.mock.calls.some((c) => String(c[0]).includes('assessment_id=12'))).toBe(true));
+  expect(await screen.findByLabelText('Asha Verma, Mid-term: 74%')).toBeInTheDocument();
+  expect(screen.getByText(/class average/)).toHaveTextContent('45%');
+  expect(screen.queryByRole('region', { name: 'Results by assessment' })).not.toBeInTheDocument();     // the per-test table is for the overall view
 });

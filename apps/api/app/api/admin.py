@@ -190,4 +190,5 @@ def school_analytics(ctx: Ctx = Depends(admin_only), session: Session = Depends(
         for row in topic_rows
     ]
 
-    return dict(class_risk=class_risk, weak_topics=weak_topics)
+    from app.services import views
+    return dict(class_risk=class_risk, weak_topics=weak_topics, needs_help=views.school_needs_help(session, sid), assessments=views.assessment_analysis(session, sid))

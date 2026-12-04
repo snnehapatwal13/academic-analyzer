@@ -58,7 +58,7 @@ export default function StudentPlanPage() {
         )}
         {r.recommendations.blocked_by_limit && (
           <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
-            You are already working on the maximum number of topics. Finish one to unlock the next.
+            You work on a few topics at a time. The next ones appear as you finish these.
           </p>
         )}
       </section>

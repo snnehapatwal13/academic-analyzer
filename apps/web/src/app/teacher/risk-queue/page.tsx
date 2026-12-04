@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { RISK_BADGE } from '@/components/workspace/risk';
 import { useWorkspace } from '@/components/workspace/WorkspaceProvider';
 import { api } from '@/lib/api';
+import { classLabel } from '@/lib/classLabel';
 
 interface Row {
   student_id: number;
@@ -42,6 +43,10 @@ export default function RiskQueuePage() {
   const [sort, setSort] = useState('risk');
   const [page, setPage] = useState(1);
   useEffect(() => setPage(1), [subject, risk, term, sort, ws.classId, ws.section]);
+  useEffect(() => {      // the dashboard cards link here with ?level=High or ?level=Medium
+    const l = new URLSearchParams(window.location.search).get('level');
+    if (l === 'High' || l === 'Medium' || l === 'Low') setRisk(l);
+  }, []);
 
   const params = new URLSearchParams();
   if (subject) params.set('subject_id', subject);
@@ -68,7 +73,7 @@ export default function RiskQueuePage() {
     <div className="space-y-4">
       <div>
         <h1 className="text-xl font-semibold">Risk queue</h1>
-        <p className="text-sm text-neutral-500">Who to look at first. Class {ws.cls?.grade}{ws.section ? ` · Section ${ws.section}` : ''}.</p>
+        <p className="text-sm text-neutral-500">Who to look at first. {ws.cls ? classLabel(ws.cls) : ''}{ws.section ? ` · Section ${ws.section}` : ''}.</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">

@@ -28,14 +28,16 @@ const KIND: Record<string, { label: string; style: string }> = {
   reassessment: { label: 'Reassessment', style: 'bg-purple-100 text-purple-800' },
 };
 
-function Stat({ label, value, tone = '', hint }: { label: string; value: React.ReactNode; tone?: string; hint?: string }) {
-  return (
-    <div className={card}>
+function Stat({ label, value, tone = '', hint, href }: { label: string; value: React.ReactNode; tone?: string; hint?: string; href?: string }) {
+  const body = (
+    <>
       <p className="text-xs font-semibold uppercase text-neutral-500">{label}</p>
       <p className={`mt-1 text-2xl font-semibold tabular-nums ${tone}`}>{value}</p>
       {hint && <p className="mt-1 text-[11px] leading-snug text-neutral-500">{hint}</p>}
-    </div>
+      {href && <p className="mt-1 text-[11px] font-semibold text-[var(--theme-primary)]">See the students →</p>}
+    </>
   );
+  return href ? <Link href={href} className={`${card} block hover:border-neutral-400`}>{body}</Link> : <div className={card}>{body}</div>;
 }
 
 function RiskBars({ rows, total }: { rows: Dashboard['risk_by_subject']; total: number }) {
@@ -100,8 +102,8 @@ export default function TeacherDashboard() {
           {noResults && <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">There are no results yet. Predictions appear here once an assessment has been published.</p>}
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
             <Stat label="Students" value={s.students} hint="Everyone in this class or section." />
-            <Stat label="High risk" value={s.high} tone="text-red-700" hint="Likely to do poorly. Start with these." />
-            <Stat label="Medium risk" value={s.medium} tone="text-amber-700" hint="Could slip. Keep an eye on them." />
+            <Stat label="High risk" value={s.high} tone="text-red-700" hint="Weak: likely to do poorly. Start with these." href="/teacher/risk-queue?level=High" />
+            <Stat label="Medium risk" value={s.medium} tone="text-amber-700" hint="Could slip. Keep an eye on them." href="/teacher/risk-queue?level=Medium" />
             <Stat label="Low risk" value={s.low} tone="text-green-700" hint="On track. No action needed." />
             <Stat label="Predicted average" value={noResults ? '—' : `${s.predicted_average}%`} hint="Where the class is likely to land." />
             <Stat label="Practice running" value={s.interventions_running} hint="Students currently working on a topic." />
@@ -112,11 +114,19 @@ export default function TeacherDashboard() {
             <section className={card} aria-label="Risk by subject">
               <h2 className="text-sm font-semibold">Risk by subject</h2>
               <p className="mt-0.5 text-xs text-neutral-500">How many students in each subject are at low, medium or high risk of a poor final result.</p>
+              <ul className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-neutral-600" aria-label="Risk colours">
+                <li className="flex items-center gap-1.5"><span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full bg-red-500" />High risk</li>
+                <li className="flex items-center gap-1.5"><span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full bg-amber-400" />Medium risk</li>
+                <li className="flex items-center gap-1.5"><span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full bg-green-500" />Low risk</li>
+              </ul>
               <div className="mt-3"><RiskBars rows={d.risk_by_subject} total={s.students} /></div>
             </section>
 
             <section className={card} aria-label="Needs attention">
-              <h2 className="text-sm font-semibold">Needs attention</h2>
+              <div className="flex items-baseline gap-2">
+                <h2 className="text-sm font-semibold">Needs attention</h2>
+                {s.high + s.medium > d.needs_attention.length && <Link href="/teacher/risk-queue" className="ml-auto text-xs font-semibold text-[var(--theme-primary)] hover:underline">All {s.high + s.medium} →</Link>}
+              </div>
               <p className="mt-0.5 text-xs text-neutral-500">Students most at risk, with their likely final score and the topic to focus on first.</p>
               {d.needs_attention.length === 0 ? (
                 <p className="mt-3 text-sm text-neutral-500">{noResults ? 'Nobody to flag yet.' : 'Nobody is at medium or high risk. Well done.'}</p>

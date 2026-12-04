@@ -201,11 +201,11 @@ it('lists what to work on with the recommended action, extras and the practice s
   expect(screen.getByLabelText('Practice tasks')).toHaveTextContent('In progress');
 });
 
-it('warns when the student is at the limit of topics', async () => {
+it('explains that only the top topics are shown when there are more to work on', async () => {
   const r = base();
   r.recommendations.blocked_by_limit = true;
   view(r);
-  expect(await screen.findByText(/already works on the maximum number of topics/)).toBeInTheDocument();
+  expect(await screen.findByText(/just the top ones are shown/)).toBeInTheDocument();
 });
 
 it('shows the server message when the report cannot be opened', async () => {
@@ -248,12 +248,12 @@ it('shows why assigning was refused, such as the limit of three topics', async (
   expect(await screen.findByRole('alert')).toHaveTextContent('The student already has 3 active topics. Finish one first.');
 });
 
-it('disables assigning when the student is at the limit of three topics', async () => {
+it('still allows assigning when more topics are waiting: only the server enforces the limit of active topics', async () => {
   const blocked = base();
   blocked.recommendations.blocked_by_limit = true;
   manage(blocked);
-  expect(await screen.findByRole('button', { name: 'Assign practice for Quadratics' })).toBeDisabled();
-  expect(screen.getByText(/already works on the maximum number of topics/)).toBeInTheDocument();
+  expect(await screen.findByRole('button', { name: 'Assign practice for Quadratics' })).toBeEnabled();
+  expect(screen.getByText(/just the top ones are shown/)).toBeInTheDocument();
 });
 
 it('a read-only viewer sees the practice but no buttons', async () => {

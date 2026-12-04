@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.deps import Ctx, get_session, staff_only
 from app.scope import allowed_student_ids, class_ids, require_class
 from app.services.dashboard import scoped_ids
-from app.models import Class, Intervention, Recommendation, Subject, Topic
+from app.models import Assessment, Class, Intervention, Recommendation, Subject, Topic
 from app.services import views
 
 router = APIRouter(prefix="/classes", tags=["classes"])
@@ -47,12 +47,17 @@ def risk_queue(class_id: int, subject_id: Optional[int] = Query(None, descriptio
 
 @router.get("/{class_id}/topic-heatmap")
 def topic_heatmap(class_id: int, subject_id: int, section: Optional[str] = Query(None, description="only this section"),
+                  assessment_id: Optional[int] = Query(None, description="show the result of this one test instead of every test so far"),
                   ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
     _class(session, ctx, class_id)
     sub = session.get(Subject, subject_id)
     if sub is None or sub.school_id != ctx.school_id:
         raise HTTPException(404, "Subject not found")
-    return views.topic_heatmap(session, ctx.school_id, class_id, subject_id, scoped_ids(session, ctx, class_id, section))
+    if assessment_id is not None:
+        a = session.get(Assessment, assessment_id)
+        if a is None or a.school_id != ctx.school_id or a.class_id != class_id or a.subject_id != subject_id:
+            raise HTTPException(404, "Assessment not found")
+    return views.topic_heatmap(session, ctx.school_id, class_id, subject_id, scoped_ids(session, ctx, class_id, section), assessment_id)
 
 
 @router.get("/{class_id}/students")

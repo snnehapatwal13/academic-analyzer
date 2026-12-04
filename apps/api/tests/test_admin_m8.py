@@ -189,6 +189,8 @@ def test_school_analytics_returns_structure(env):
     assert r.status_code == 200
     data = r.json()
     assert "class_risk" in data and "weak_topics" in data
+    assert data["needs_help"]["counts"] == {"High": 0, "Medium": 0} and data["needs_help"]["students"] == []     # nothing predicted yet
+    assert isinstance(data["assessments"], list)
 
 
 def test_school_analytics_blocked_for_teacher(env):
@@ -202,3 +204,29 @@ def test_school_analytics_scoped_by_school(env):
     # Both return valid structure; class_risk is scoped (Greenfield has a class from clone_template, Lakeview does not)
     assert isinstance(r1["class_risk"], list)
     assert isinstance(r2["class_risk"], list)
+
+
+def test_test_and_exam_analysis_gives_average_spread_pass_and_weak_counts(env):
+    from app.models import Assessment, AssessmentType, Class, Domain, Score, Student, Subject, Topic
+    with env() as s:
+        cls = s.scalar(select(Class).where(Class.school_id == 1))
+        sub = s.scalar(select(Subject).where(Subject.class_id == cls.class_id))
+        topic = s.scalar(select(Topic).join(Domain, Domain.domain_id == Topic.domain_id).where(Domain.subject_id == sub.subject_id))
+        typ = AssessmentType(school_id=1, name="Unit test", weight=1.0, is_final=False)
+        s.add(typ)
+        s.flush()
+        a = Assessment(school_id=1, class_id=cls.class_id, subject_id=sub.subject_id, type_id=typ.type_id, title="Unit 1", date=date(2026, 11, 1), max_marks=20, status="published")
+        draft = Assessment(school_id=1, class_id=cls.class_id, subject_id=sub.subject_id, type_id=typ.type_id, title="Draft", date=date(2026, 11, 2), max_marks=20, status="draft")
+        s.add_all([a, draft])
+        s.flush()
+        for i, got in enumerate((18, 10, 4)):                         # 90%, 50%, 20%
+            st = Student(school_id=1, erp_student_ref="R%d" % i, name="S%d" % i, admission_no="R%d" % i)
+            s.add(st)
+            s.flush()
+            for asm in (a, draft):
+                s.add(Score(school_id=1, student_id=st.student_id, assessment_id=asm.assessment_id, topic_id=topic.topic_id, marks_obtained=got, max_marks=20))
+        s.commit()
+    rows = client_as("admin@g.test").get("/api/v1/school-analytics", headers=H).json()["assessments"]
+    assert [r["title"] for r in rows] == ["Unit 1"]                   # the draft does not count
+    r = rows[0]
+    assert (r["students"], r["average"], r["highest"], r["lowest"], r["passed"], r["weak"]) == (3, 53.3, 90.0, 20.0, 2, 1)

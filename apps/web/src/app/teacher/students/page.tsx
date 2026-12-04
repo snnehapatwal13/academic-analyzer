@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useWorkspace } from '@/components/workspace/WorkspaceProvider';
 import { api } from '@/lib/api';
+import { classLabel } from '@/lib/classLabel';
 
 interface Row { enrolment_id: number; student_id: number; name: string; admission_no: string | null; section: string | null; roll_no: string | null; grade: number }
 const card = 'rounded-2xl border border-neutral-200 bg-white p-5';
@@ -85,7 +86,7 @@ export default function TeacherStudents() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-semibold">Students · Class {ws.cls?.grade}{ws.section ? ` · Section ${ws.section}` : ''}</h1>
+        <h1 className="text-xl font-semibold">Students · {ws.cls ? classLabel(ws.cls) : ''}{ws.section ? ` · Section ${ws.section}` : ''}</h1>
         <p className="mt-1 text-xs text-neutral-500">Add a student to your class or fix a name, admission number or roll number. Click a name to open the student&apos;s report. Removing a student is done by the school administrator.</p>
       </div>
       <div className="flex flex-wrap items-center gap-3">

@@ -59,8 +59,8 @@ export default function InterventionsPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-xl font-semibold">Practice tracker</h1>
-        <p className="text-sm text-neutral-500">Each student works on up to three topics at a time. Assign practice from a student&apos;s report; follow it here.</p>
+        <h1 className="text-xl font-semibold">Practice tasks</h1>
+        <p className="text-sm text-neutral-500">Give a student practice on a weak topic, follow it through, and re-test to see whether it helped.</p>
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex flex-wrap gap-1" role="group" aria-label="Stage filter">

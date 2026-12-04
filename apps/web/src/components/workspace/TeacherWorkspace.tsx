@@ -17,10 +17,10 @@ export const NAV: { href: string; label: string; hint?: string; icon: string }[]
   { href: '/teacher/risk-queue', label: t('nav.teacher.riskQueue'), hint: t('nav.teacher.riskQueue.hint'), icon: 'alert' },
   { href: '/teacher/heatmap', label: t('nav.teacher.heatmap'), hint: t('nav.teacher.heatmap.hint'), icon: 'grid' },
   { href: '/teacher/interventions', label: t('nav.teacher.practice'), hint: t('nav.teacher.practice.hint'), icon: 'edit' },
-  { href: '/teacher/requests', label: t('nav.teacher.requests'), hint: t('nav.teacher.requests.hint'), icon: 'inbox' },
+  { href: '/teacher/assessments', label: t('nav.teacher.assessments'), hint: t('nav.teacher.assessments.hint'), icon: 'book' },
   { href: '/teacher/reports', label: t('nav.teacher.reports'), hint: t('nav.teacher.reports.hint'), icon: 'file' },
   { href: '/teacher/what-if', label: t('nav.teacher.whatIf'), hint: t('nav.teacher.whatIf.hint'), icon: 'sliders' },
-  { href: '/teacher/assessments', label: t('nav.teacher.assessments'), hint: t('nav.teacher.assessments.hint'), icon: 'book' },
+  { href: '/teacher/requests', label: t('nav.teacher.requests'), hint: t('nav.teacher.requests.hint'), icon: 'inbox' },
 ];
 
 

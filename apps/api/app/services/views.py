@@ -16,7 +16,8 @@ from app.engines.priority import classify_topic, priority_score
 from app.engines.recommendation import rules_from_settings
 from app.engines.risk import RISK_ORDER, risk_band
 from app.engines.trend import round_half_up
-from app.models import (Assessment, Class, Domain, Enrolment, Intervention, PerformanceRecord, PredictionRecord, Recommendation, Student, Subject, Topic)
+from app.models import AcademicYear as AcademicYearRef
+from app.models import (Assessment, AssessmentType, Class, Domain, Enrolment, Intervention, PerformanceRecord, PredictionRecord, Recommendation, Score, Student, Subject, Topic)
 from app.services.pipeline import compute_student
 
 
@@ -210,16 +211,61 @@ def risk_queue(session: Session, school_id: int, class_id: int, subject_id: Opti
     return sorted(out, key=lambda r: (RISK_ORDER[r["risk"]], -r["gap_to_target"]))
 
 
-def topic_heatmap(session: Session, school_id: int, class_id: int, subject_id: int, only: Optional[Set[int]] = None) -> dict:
+def topic_heatmap(session: Session, school_id: int, class_id: int, subject_id: int, only: Optional[Set[int]] = None, assessment_id: Optional[int] = None) -> dict:
+    """Students against the topics of one subject.
+
+    Without `assessment_id` each cell is the topic's result over every assessment so far. With one, it is the result of that single test.
+    The reply also lists the assessments taken (with class results) and gives each student an overall % and a % per assessment."""
+    from app.engines.classify import band_for
+    _, settings = load_config(session, school_id)
     topics = [(t, d) for t, d in session.execute(select(Topic, Domain).join(Domain, Domain.domain_id == Topic.domain_id)
                                                  .where(Topic.school_id == school_id, Domain.subject_id == subject_id).order_by(Domain.display_order, Topic.topic_id))]
+    students = class_students(session, school_id, class_id, only)
+    ids = [st.student_id for st in students]
+
+    taken = list(session.scalars(select(Assessment).where(Assessment.school_id == school_id, Assessment.class_id == class_id, Assessment.subject_id == subject_id,
+                                                          Assessment.status == "published", Assessment.for_student_id.is_(None)).order_by(Assessment.date, Assessment.assessment_id)))
+    # marks per (student, assessment) and per (student, assessment, topic), for the students in view
+    tot: Dict[tuple, list] = {}
+    by_topic: Dict[tuple, list] = {}
+    if ids and taken:
+        for aid, sid, tid, got, mx in session.execute(select(Score.assessment_id, Score.student_id, Score.topic_id, func.sum(Score.marks_obtained), func.sum(Score.max_marks))
+                                                      .where(Score.school_id == school_id, Score.assessment_id.in_([a.assessment_id for a in taken]), Score.student_id.in_(ids))
+                                                      .group_by(Score.assessment_id, Score.student_id, Score.topic_id)):
+            t = tot.setdefault((sid, aid), [0.0, 0.0])
+            t[0] += got or 0.0
+            t[1] += mx or 0.0
+            by_topic[(sid, aid, tid)] = [got or 0.0, mx or 0.0]
+    pct = lambda g, m: None if not m else round(100.0 * g / m, 1)       # noqa: E731
+    types = {t.type_id: t.name for t in session.scalars(select(AssessmentType).where(AssessmentType.school_id == school_id))}
+    listing = []
+    for a in taken:
+        res = [pct(*tot[(sid, a.assessment_id)]) for sid in ids if (sid, a.assessment_id) in tot]
+        res = [x for x in res if x is not None]
+        listing.append(dict(id=a.assessment_id, title=a.title, date=a.date.isoformat(), type=types.get(a.type_id, ""), max_marks=a.max_marks, students=len(res),
+                            average=round(sum(res) / len(res), 1) if res else None, highest=max(res) if res else None, lowest=min(res) if res else None,
+                            passed=sum(x >= settings.risk.pass_mark for x in res)))
+
     rows = []
-    for stu in class_students(session, school_id, class_id, only):
-        recs = {r["ref"]: r for r in performance_json(session, school_id, stu.student_id, "topic")}
-        rows.append(dict(student_id=stu.student_id, name=stu.name, admission_no=stu.admission_no,
-                         cells=[None if t.topic_id not in recs else dict(pct=recs[t.topic_id]["pct"], band=recs[t.topic_id]["band"], provisional=recs[t.topic_id]["provisional"],
-                                                                         n=recs[t.topic_id]["n_assessments"]) for t, _ in topics]))
-    return dict(subject_id=subject_id, topics=[dict(id=t.topic_id, name=t.name, domain=d.name, exam_weight=t.exam_weight) for t, d in topics], students=rows)
+    for stu in students:
+        sid = stu.student_id
+        per_test = {str(a.assessment_id): pct(*tot[(sid, a.assessment_id)]) for a in taken if (sid, a.assessment_id) in tot}
+        pool = [a.assessment_id for a in taken if (sid, a.assessment_id) in tot and (assessment_id is None or a.assessment_id == assessment_id)]
+        overall = pct(sum(tot[(sid, x)][0] for x in pool), sum(tot[(sid, x)][1] for x in pool)) if pool else None
+        if assessment_id is None:
+            recs = {r["ref"]: r for r in performance_json(session, school_id, sid, "topic")}
+            cells = [None if t.topic_id not in recs else dict(pct=recs[t.topic_id]["pct"], band=recs[t.topic_id]["band"], provisional=recs[t.topic_id]["provisional"],
+                                                              n=recs[t.topic_id]["n_assessments"]) for t, _ in topics]
+        else:
+            cells = []
+            for t, _ in topics:
+                g, m = by_topic.get((sid, assessment_id, t.topic_id), [0.0, 0.0])
+                p = pct(g, m)
+                cells.append(None if p is None else dict(pct=p, band=band_for(p, settings.bands), provisional=False, n=1))
+        rows.append(dict(student_id=sid, name=stu.name, admission_no=stu.admission_no, cells=cells, overall=overall,
+                         overall_band=None if overall is None else band_for(overall, settings.bands), tests=per_test))
+    return dict(subject_id=subject_id, assessment_id=assessment_id, assessments=listing, bands=dict(strong=settings.bands.strong, average=settings.bands.average, needs_improvement=settings.bands.needs_improvement),
+                topics=[dict(id=t.topic_id, name=t.name, domain=d.name, exam_weight=t.exam_weight) for t, d in topics], students=rows)
 
 
 def class_summary(session: Session, school_id: int, class_id: int, only: Optional[Set[int]] = None) -> dict:
@@ -344,3 +390,44 @@ def student_bundle(session: Session, school_id: int, student_id: int) -> dict:
                 students=[student_detail(session, school_id, student_id)], interventions=interventions_json(session, school_id, [student_id]),
                 requests=requests_json(session, school_id, student_id), jobs=[],
                 last_recompute=iso(latest_as_of(session, PredictionRecord, school_id, student_id)))
+
+
+def school_needs_help(session: Session, school_id: int, limit: int = 12) -> dict:
+    """Students at High or Medium overall risk across the current year's classes, High first. `counts` covers everyone, `students` the first `limit`."""
+    cur = session.scalar(select(Class.academic_year).join(AcademicYearRef, AcademicYearRef.label == Class.academic_year)
+                         .where(Class.school_id == school_id, AcademicYearRef.is_current.is_(True)).limit(1))
+    classes = list(session.scalars(select(Class).where(Class.school_id == school_id, Class.academic_year == cur).order_by(Class.grade))) if cur else []
+    rows = []
+    for c in classes:
+        for r in risk_queue(session, school_id, c.class_id):
+            if r["risk"] in ("High", "Medium"):
+                rows.append(dict(student_id=r["student_id"], name=r["name"], grade=c.grade, class_id=c.class_id, risk=r["risk"], predicted=r["predicted"],
+                                 low=r["low"], high=r["high"], gap_to_target=r["gap_to_target"], focus=r["top_priority"]))
+    rows.sort(key=lambda r: (RISK_ORDER[r["risk"]], -r["gap_to_target"]))
+    return dict(counts=dict(High=sum(r["risk"] == "High" for r in rows), Medium=sum(r["risk"] == "Medium" for r in rows)), students=rows[:limit])
+
+
+def assessment_analysis(session: Session, school_id: int, limit: int = 200) -> List[dict]:
+    """One line per published test or exam: how many students sat it, the average, the spread, how many passed and how many were weak."""
+    _, settings = load_config(session, school_id)
+    pass_mark, weak_below = settings.risk.pass_mark, settings.bands.needs_improvement
+    stmt = (select(Assessment.assessment_id, Assessment.title, Assessment.date, Class.grade, Subject.name, AssessmentType.name, Score.student_id,
+                   func.sum(Score.marks_obtained), func.sum(Score.max_marks))
+            .join(Score, Score.assessment_id == Assessment.assessment_id)
+            .join(Class, Class.class_id == Assessment.class_id)
+            .join(Subject, Subject.subject_id == Assessment.subject_id)
+            .join(AssessmentType, AssessmentType.type_id == Assessment.type_id)
+            .where(Assessment.school_id == school_id, Assessment.status == "published", Assessment.for_student_id.is_(None))
+            .group_by(Assessment.assessment_id, Assessment.title, Assessment.date, Class.grade, Subject.name, AssessmentType.name, Score.student_id))
+    by: Dict[int, dict] = {}
+    for aid, title, day, grade, subject, kind, _sid, got, mx in session.execute(stmt):
+        if not mx:
+            continue
+        a = by.setdefault(aid, dict(assessment_id=aid, title=title, date=day.isoformat(), grade=grade, subject=subject, type=kind, pcts=[]))
+        a["pcts"].append(100.0 * got / mx)
+    out = []
+    for a in by.values():
+        p = a.pop("pcts")
+        out.append(dict(a, students=len(p), average=round(sum(p) / len(p), 1), highest=round(max(p), 1), lowest=round(min(p), 1),
+                        passed=sum(x >= pass_mark for x in p), weak=sum(x < weak_below for x in p)))
+    return sorted(out, key=lambda a: (a["date"], a["assessment_id"]), reverse=True)[:limit]

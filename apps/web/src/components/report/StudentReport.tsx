@@ -531,7 +531,7 @@ export default function StudentReport({ studentId, canManage = false }: { studen
 
                   {canManage && rec?.rec_id != null && (
                     <div className="mt-3">
-                      <AssignPractice recId={rec.rec_id} topic={p.topic} disabled={r.recommendations.blocked_by_limit} onDone={() => undefined} />
+                      <AssignPractice recId={rec.rec_id} topic={p.topic} disabled={false} onDone={() => undefined} />
                     </div>
                   )}
                 </li>
@@ -550,7 +550,7 @@ export default function StudentReport({ studentId, canManage = false }: { studen
 
         {r.recommendations.blocked_by_limit && (
           <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
-            This student already works on the maximum number of topics at once. Finish one before adding another.
+            A student works on only a few topics at a time, so just the top ones are shown. More appear as practice is finished.
           </p>
         )}
       </div>

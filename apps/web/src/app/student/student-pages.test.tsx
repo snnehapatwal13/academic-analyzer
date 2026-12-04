@@ -111,7 +111,7 @@ it('plan page shows priority topic and active practice', async () => {
   expect(screen.getByText(/Due 2026-10-24/)).toBeInTheDocument();
 });
 
-it('plan page shows the "at the limit" warning when blocked', async () => {
+it('plan page explains that the next topics appear later when more are waiting', async () => {
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
     const url = String(input);
     if (url.endsWith('/auth/me')) return respond(200, STUDENT_ME);
@@ -119,7 +119,7 @@ it('plan page shows the "at the limit" warning when blocked', async () => {
     return respond(200, {});
   });
   renderWithClient(<StudentPlanPage />);
-  expect(await screen.findByText(/maximum number of topics/)).toBeInTheDocument();
+  expect(await screen.findByText(/next ones appear as you finish/)).toBeInTheDocument();
 });
 
 // --------------------------------------------------------- Progress page

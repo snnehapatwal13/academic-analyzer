@@ -63,10 +63,10 @@ export default function WhatIfPage() {
   });
 
   /* fetch topics for selected student + subject */
-  const topicsQ = useQuery<{ domains: { name: string; topics: { topic_id: number; name: string; pct: number | null; band: string | null }[] }[] }>({
+  const topicsQ = useQuery<{ domains: { name: string; topics: { id: number; name: string; pct?: number | null; band?: string | null }[] }[] }>({
     queryKey: ['student-report', studentId, subjectId],
     queryFn: async () => {
-      const r = await api<{ subjects: { name: string; id?: number; domains: { name: string; topics: { topic_id: number; name: string; pct: number | null; band: string | null }[] }[] }[] }>('GET', `/students/${studentId}/report`);
+      const r = await api<{ subjects: { name: string; id?: number; domains: { name: string; topics: { id: number; name: string; pct?: number | null; band?: string | null }[] }[] }[] }>('GET', `/students/${studentId}/report`);
       const sub = r.subjects.find((s: { name: string }) => ws.subjects.find((ws) => ws.id === subjectId && ws.name === s.name));
       return sub ?? { domains: [] };
     },
@@ -77,7 +77,7 @@ export default function WhatIfPage() {
   const topics = useMemo<TopicRow[]>(() => {
     if (!topicsQ.data) return [];
     return (topicsQ.data.domains ?? []).flatMap((d) =>
-      d.topics.map((t) => ({ topic_id: t.topic_id, name: t.name, domain: d.name, pct: t.pct, band: t.band }))
+      d.topics.map((t) => ({ topic_id: t.id, name: t.name, domain: d.name, pct: t.pct ?? null, band: t.band ?? null }))
     );
   }, [topicsQ.data]);
 

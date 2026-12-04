@@ -132,3 +132,13 @@ it('shows the server message when the dashboard cannot be loaded', async () => {
   view();
   expect(await screen.findByRole('alert')).toHaveTextContent('You are not assigned to this class.');
 });
+
+it('explains the risk bar colours with a legend of dots above the chart', async () => {
+  mockApi();
+  renderWithClient(<WorkspaceProvider><TeacherDashboard /></WorkspaceProvider>);
+  const legend = await screen.findByRole('list', { name: 'Risk colours' });
+  expect(legend).toHaveTextContent('High risk');
+  expect(legend).toHaveTextContent('Medium risk');
+  expect(legend).toHaveTextContent('Low risk');
+  expect(legend.querySelectorAll('span.rounded-full')).toHaveLength(3);
+});

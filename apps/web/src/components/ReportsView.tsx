@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useWorkspace } from '@/components/workspace/WorkspaceProvider';
 import { api } from '@/lib/api';
+import { classLabel } from '@/lib/classLabel';
 
 interface Entry {
   id: string;
@@ -40,7 +41,7 @@ export default function ReportsView({ id = null }: { id?: string | null }) {
       <div>
         <h1 className="text-xl font-semibold">{id !== null ? (catalogue.data?.find((e) => e.id === id)?.name ?? 'Report') : 'Reports'}</h1>
         <p className="text-sm text-neutral-500">
-          {id !== null ? (catalogue.data?.find((e) => e.id === id)?.description ?? '') + ' ' : 'Ten reports from the stored results for '}Class {ws.cls?.grade}{ws.section ? ` · Section ${ws.section}` : ''}.{id !== null ? ' Download it as a PDF or Word file.' : ' Open one to preview it, or download it as a PDF or Word file.'}
+          {id !== null ? (catalogue.data?.find((e) => e.id === id)?.description ?? '') + ' ' : 'Ten reports from the stored results for '}{ws.cls ? classLabel(ws.cls) : ''}{ws.section ? ` · Section ${ws.section}` : ''}.{id !== null ? ' Download it as a PDF or Word file.' : ' Open one to preview it, or download it as a PDF or Word file.'}
         </p>
       </div>
 

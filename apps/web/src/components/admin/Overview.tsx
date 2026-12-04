@@ -10,7 +10,9 @@ interface ClassItem { id: number; grade: number; sections: string[]; subjects: n
 interface Analytics {
   class_risk: { High: number; Medium: number; Low: number; total: number }[];
   weak_topics: { topic_id: number; topic: string; subject: string; avg_pct: number }[];
+  needs_help?: { counts: { High: number; Medium: number }; students: HelpRow[] };
 }
+interface HelpRow { student_id: number; name: string; grade: number; risk: 'High' | 'Medium'; low: number; high: number; focus: string | null }
 interface Req { status: string }
 
 const dash = '–';
@@ -39,9 +41,9 @@ function Bar({ label, value, total, color }: { label: string; value: number; tot
   );
 }
 
-function Panel({ icon, title, href, children }: { icon: string; title: string; href?: string; children: React.ReactNode }) {
+function Panel({ icon, title, href, children, wide = false }: { icon: string; title: string; href?: string; children: React.ReactNode; wide?: boolean }) {
   return (
-    <section className="flex flex-col rounded-2xl border border-neutral-200/80 bg-white p-5">
+    <section className={`flex flex-col rounded-2xl border border-neutral-200/80 bg-white p-5 ${wide ? 'md:col-span-2' : ''}`}>
       <div className="flex items-center gap-3">
         <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--tc-tint)] text-[var(--theme-primary)]"><Icon name={icon} className="h-4 w-4" /></span>
         <h3 className="text-sm font-semibold text-[#222222]">{title}</h3>
@@ -68,6 +70,7 @@ export default function Overview() {
   const rq = Array.isArray(reqs.data) ? reqs.data : [];
   const count = (s: string) => rq.filter((r) => r.status === s).length;
   const weak = (an.data?.weak_topics ?? []).slice(0, 4);
+  const help = an.data?.needs_help;
 
   return (
     <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
@@ -80,6 +83,29 @@ export default function Overview() {
         <Bar label="Low risk" value={risk.Low} total={risk.total} color="bg-green-400" />
         <Bar label="Medium risk" value={risk.Medium} total={risk.total} color="bg-amber-300" />
         <Bar label="High risk" value={risk.High} total={risk.total} color="bg-red-400" />
+      </Panel>
+
+      <Panel icon="alert" title="Students who need help" href="/admin/analytics" wide>
+        <div className="grid grid-cols-2 gap-2 sm:max-w-sm">
+          <Tile value={help ? help.counts.High : dash} label="High risk: weak, act now" tone="text-red-500" />
+          <Tile value={help ? help.counts.Medium : dash} label="Medium risk: keep watching" tone="text-amber-600" />
+        </div>
+        {help && help.students.length === 0 ? (
+          <p className="rounded-lg bg-green-50 px-3 py-2 text-xs text-green-800">Nobody is at medium or high risk right now.</p>
+        ) : (
+          <ul className="divide-y divide-neutral-100" aria-label="Students who need help">
+            {(help?.students ?? []).slice(0, 6).map((r) => (
+              <li key={r.student_id} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 py-1.5 text-sm">
+                <span className="font-medium text-[#222222]">{r.name}</span>
+                <span className="text-xs text-neutral-500">{classLabel(r)}</span>
+                <span className={`rounded px-1.5 py-0.5 text-xs font-semibold ${r.risk === 'High' ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-700'}`}>{r.risk}</span>
+                <span className="tabular-nums text-xs text-neutral-700">{r.low}–{r.high}% likely</span>
+                {r.focus && <span className="text-xs text-neutral-500">focus: {r.focus}</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+        {help && help.counts.High + help.counts.Medium > 6 && <p className="text-xs text-neutral-500">Showing the 6 most at risk of {help.counts.High + help.counts.Medium}. Each class teacher sees their own full list under At-risk students.</p>}
       </Panel>
 
       <Panel icon="users" title="Teacher overview" href="/admin/teachers">

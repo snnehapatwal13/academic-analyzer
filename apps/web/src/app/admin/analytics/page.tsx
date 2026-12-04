@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import RoleShell from '@/components/RoleShell';
 import { ROMAN } from '@/components/admin/ClassPicker';
+import TestAnalysis, { type TestRow } from '@/components/admin/TestAnalysis';
 import { api } from '@/lib/api';
 import { classLabel } from '@/lib/classLabel';
 
@@ -13,7 +14,7 @@ const card = 'rounded-2xl border border-neutral-200 bg-white p-6';
 
 interface ClassRisk { class_id: number; grade: number; academic_year: string; High: number; Medium: number; Low: number; total: number }
 interface WeakTopic { topic_id: number; topic: string; subject: string; avg_pct: number; n: number; grade?: number }
-interface Analytics { class_risk: ClassRisk[]; weak_topics: WeakTopic[] }
+interface Analytics { class_risk: ClassRisk[]; weak_topics: WeakTopic[]; assessments?: TestRow[] }
 
 const share = (n: number, of: number) => (of ? Math.round((n / of) * 100) : 0);
 const tone = (pct: number) => (pct < 40 ? 'bg-red-400' : pct < 60 ? 'bg-amber-300' : 'bg-green-400');
@@ -115,6 +116,8 @@ export default function AnalyticsPage() {
               )}
             </section>
           )}
+
+          {q.data && <TestAnalysis rows={q.data.assessments ?? []} />}
 
           {q.data && (
             <section className={card}>

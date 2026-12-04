@@ -108,6 +108,22 @@ def test_heatmap_and_summary(api):
     assert s["students"] == 6 and s["high"] + s["medium"] + s["low"] == 6
 
 
+def test_heatmap_lists_the_assessments_taken_and_can_show_one_test(api):
+    c, i = api
+    url = "/classes/%d/topic-heatmap?subject_id=%d" % (i["cls"], i["maths"])
+    h = c.get(url, headers=STAFF).json()
+    tests = h["assessments"]
+    assert len(tests) >= 2 and all(t["students"] > 0 and t["average"] is not None for t in tests)
+    assert [t["date"] for t in tests] == sorted(t["date"] for t in tests)                      # in the order they were taken
+    a = next(s for s in h["students"] if s["name"] == "Student A")
+    assert set(a["tests"]) == {str(t["id"]) for t in tests} and a["overall"] is not None and a["overall_band"]
+    one = c.get(url + "&assessment_id=%d" % tests[0]["id"], headers=STAFF).json()
+    a1 = next(s for s in one["students"] if s["name"] == "Student A")
+    assert a1["overall"] == a["tests"][str(tests[0]["id"])]                                    # a single test's overall is that test's result
+    assert all(cell is None or cell["n"] == 1 for cell in a1["cells"])
+    assert c.get(url + "&assessment_id=999999", headers=STAFF).status_code == 404
+
+
 def test_what_if_matches_prd_and_is_never_stored(api):
     c, i = api
     base = c.get("/students/%d/predictions" % i["a"], headers=STAFF).json()

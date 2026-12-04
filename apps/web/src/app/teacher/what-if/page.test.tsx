@@ -19,8 +19,8 @@ const REPORT = {
         {
           name: 'Algebra',
           topics: [
-            { topic_id: 101, name: 'Quadratic Equations', pct: 42, band: 'Needs improvement' },
-            { topic_id: 102, name: 'Polynomials', pct: 76, band: 'Strong' },
+            { id: 101, name: 'Quadratic Equations', pct: 42, band: 'Needs improvement' },
+            { id: 102, name: 'Polynomials', pct: 76, band: 'Strong' },
           ],
         },
       ],
@@ -83,6 +83,18 @@ it('shows topic table with current % after choosing a subject', async () => {
   expect(await screen.findByText('Quadratic Equations')).toBeInTheDocument();
   expect(screen.getByText('Polynomials')).toBeInTheDocument();
   expect(screen.getAllByText('42%').length).toBeGreaterThan(0);
+});
+
+it('gives every topic row its own key and its own input, from the report\'s topic ids', async () => {
+  const err = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  mockApi();
+  view();
+  fireEvent.click(await screen.findByRole('button', { name: /Asha Verma/ }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Mathematics' }));
+  await screen.findByText('Quadratic Equations');
+  expect(err.mock.calls.some((c) => String(c[0]).includes('unique "key"'))).toBe(false);
+  const boxes = screen.getAllByRole('spinbutton');
+  expect(boxes.map((b) => (b as HTMLInputElement).value)).toEqual(['42', '76']);      // each row keeps its own value
 });
 
 it('shows the three scenario buttons', async () => {
