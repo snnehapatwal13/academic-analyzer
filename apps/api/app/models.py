@@ -31,6 +31,14 @@ class School(Base):
     academic_year_start: Mapped[date] = mapped_column(Date)
 
 
+class SchoolSubject(TenantMixin, Base):
+    """A subject the school added to its ready-made list, on top of the built-in ones."""
+    __tablename__ = "school_subject"
+    school_subject_id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+    __table_args__ = (UniqueConstraint("school_id", "name", name="uq_school_subject"),)
+
+
 class AcademicYear(TenantMixin, Base):
     """A school year such as 2026-27. Classes name their year by this label (Class.academic_year); exactly one year per school is current."""
     __tablename__ = "academic_year"

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { api } from '@/lib/api';
+import { classLabel } from '@/lib/classLabel';
 
 interface ClassRow {
   class_id: number;
@@ -138,7 +139,7 @@ function AssessmentForm({ classes, mine, isAdmin, editing, onDone }: { classes: 
           <label className="text-sm font-medium">
             Class
             <select aria-label="Class" disabled={!!editing} value={classId} onChange={(e) => { setClassId(Number(e.target.value)); setSubjectId(null); setMarks({}); setSections([]); }} className={`${input} mt-1 block disabled:opacity-60`}>
-              {classes.map((c) => <option key={c.class_id} value={c.class_id}>Class {c.grade} · {c.academic_year}</option>)}
+              {classes.map((c) => <option key={c.class_id} value={c.class_id}>{classLabel(c, classes)}</option>)}
             </select>
           </label>
           <label className="text-sm font-medium">
@@ -248,7 +249,7 @@ export default function AssessmentsManager({ isAdmin, startCreating = false }: {
           <h2 className="text-sm font-semibold">Assessments{list.data ? ` (${list.data.total})` : ''}</h2>
           <select aria-label="Filter by class" className={input} value={classId} onChange={(e) => { setClassId(e.target.value); reset(); }}>
             <option value="">All classes</option>
-            {(classes.data ?? []).map((c) => <option key={c.class_id} value={c.class_id}>Class {c.grade} · {c.academic_year}</option>)}
+            {(classes.data ?? []).map((c) => <option key={c.class_id} value={c.class_id}>{classLabel(c, classes.data ?? [])}</option>)}
           </select>
           <select aria-label="Filter by status" className={input} value={status} onChange={(e) => { setStatus(e.target.value); reset(); }}>
             <option value="">Any status</option>

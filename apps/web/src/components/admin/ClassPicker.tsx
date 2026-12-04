@@ -60,13 +60,6 @@ export default function ClassPicker({ pick, onChange }: { pick: ClassPick; onCha
           </button>
         ))}
       </div>
-      {pick.years.length > 1 && (
-        <select aria-label="Academic year" value={pick.year} onChange={(e) => { pick.setYear(e.target.value); onChange?.(); }} className={`${input} ml-auto`}>
-          {pick.years.map((y) => (
-            <option key={y.id} value={y.label}>{y.label}{y.is_current ? ' (current)' : ''}</option>
-          ))}
-        </select>
-      )}
     </div>
   );
 }

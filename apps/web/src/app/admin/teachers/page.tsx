@@ -6,6 +6,7 @@ import { useState } from 'react';
 import RoleShell from '@/components/RoleShell';
 import BulkTeachers from '@/components/admin/BulkTeachers';
 import { api } from '@/lib/api';
+import { classLabel } from '@/lib/classLabel';
 
 interface Teacher {
   user_id: number;
@@ -184,7 +185,7 @@ function AddAssignment({ teachers, classes }: { teachers: Teacher[]; classes: Cl
         <label className="text-sm font-medium">
           Class
           <select name="class_id" aria-label="Class" value={classId ?? ''} onChange={(e) => setClassId(Number(e.target.value))} className={`${input} mt-1 block`}>
-            {classes.map((c) => <option key={c.id} value={c.id}>Class {c.grade} · {c.academic_year}</option>)}
+            {classes.map((c) => <option key={c.id} value={c.id}>{classLabel(c, classes)}</option>)}
           </select>
         </label>
         <label className="text-sm font-medium">
@@ -239,7 +240,7 @@ function AssignmentsTable({ teachers, classes }: { teachers: Teacher[]; classes:
         </select>
         <select aria-label="Filter by class" className={input} value={classId} onChange={(e) => { setClassId(e.target.value); reset(); }}>
           <option value="">All classes</option>
-          {classes.map((c) => <option key={c.id} value={c.id}>Class {c.grade} · {c.academic_year}</option>)}
+          {classes.map((c) => <option key={c.id} value={c.id}>{classLabel(c, classes)}</option>)}
         </select>
         <input aria-label="Search assigned teachers" placeholder="Search teacher or subject" value={term} onChange={(e) => { setTerm(e.target.value); reset(); }} className={`${input} ml-auto w-56`} />
       </div>
@@ -254,7 +255,7 @@ function AssignmentsTable({ teachers, classes }: { teachers: Teacher[]; classes:
             {list.data?.items.map((a) => (
               <tr key={a.id} className="border-t border-neutral-100">
                 <td className="py-2 pr-3 font-medium"><span className="flex items-center gap-2.5">{avatar(a.teacher)}{a.teacher}</span></td>
-                <td className="pr-3">Class {a.grade} · {a.academic_year}</td>
+                <td className="pr-3">Class {a.grade}</td>
                 <td className="pr-3">{a.section ?? 'All'}</td>
                 <td className="pr-3"><span className={`rounded px-1.5 py-0.5 text-xs font-semibold ${a.is_class_teacher ? 'bg-blue-100 text-blue-800' : 'bg-neutral-100 text-neutral-700'}`}>{a.is_class_teacher ? 'Class teacher' : 'Subject teacher'}</span></td>
                 <td className="pr-3">{a.is_class_teacher ? '—' : (a.subject ?? 'All')}</td>
@@ -282,7 +283,7 @@ function AssignmentsTable({ teachers, classes }: { teachers: Teacher[]; classes:
 export default function TeachersPage() {
   const [adding, setAdding] = useState<null | 'one' | 'many'>(null);
   const teachers = useQuery<{ teachers: Teacher[]; pending: Pending[] }>({ queryKey: ['teachers', 'list'], queryFn: () => api('GET', '/people/teachers') });
-  const classes = useQuery<{ items: ClassRow[] }>({ queryKey: ['academics', 'classes', 'all'], queryFn: () => api('GET', '/academics/classes?page_size=100') });
+  const classes = useQuery<{ items: ClassRow[] }>({ queryKey: ['academics', 'classes', 'current'], queryFn: () => api('GET', '/academics/classes?page_size=100&year=current') });
   const classList = classes.data?.items ?? [];
   return (
     <RoleShell allow={['school_admin']} title="School admin" wide>
@@ -305,7 +306,7 @@ export default function TeachersPage() {
               {adding === 'many' && <BulkTeachers />}
               <TeachersPanel teachers={teachers.data?.teachers ?? []} pending={teachers.data?.pending ?? []} />
               {classList.length === 0 ? (
-                <div className={card}><p className="text-sm">No classes yet. <Link href="/admin/academics" className="underline">Add a class first</Link>.</p></div>
+                <div className={card}><p className="text-sm">No classes yet. <Link href="/admin/setup/classes" className="underline">Add a class first</Link>.</p></div>
               ) : (
                 <>
                   <AddAssignment teachers={teachers.data?.teachers ?? []} classes={classList} />

@@ -56,8 +56,28 @@ def add_subject(class_id: int, b: SubjectIn, ctx: Ctx = Depends(admin_only), ses
 
 
 @router.get("/common-subjects")
-def common_subjects(ctx: Ctx = Depends(staff_only)):
-    return svc.COMMON_SUBJECTS
+def common_subjects(ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
+    return [x["name"] for x in svc.subject_list(session, ctx.school_id)]
+
+
+class NewSubjectIn(BaseModel):
+    name: str = Field(max_length=100)
+
+
+@router.get("/subject-list")
+def subject_list(ctx: Ctx = Depends(staff_only), session: Session = Depends(get_session)):
+    return svc.subject_list(session, ctx.school_id)
+
+
+@router.post("/subject-list", status_code=201)
+def add_to_list(b: NewSubjectIn, ctx: Ctx = Depends(admin_only), session: Session = Depends(get_session)):
+    r = _guard(lambda: svc.add_school_subject(session, ctx.school_id, b.name))
+    return dict(id=r.school_subject_id, name=r.name, custom=True)
+
+
+@router.delete("/subject-list/{subject_id}", status_code=204)
+def remove_from_list(subject_id: int, ctx: Ctx = Depends(admin_only), session: Session = Depends(get_session)):
+    _guard(lambda: svc.delete_school_subject(session, ctx.school_id, subject_id))
 
 
 class CommonIn(BaseModel):

@@ -29,9 +29,6 @@ interface Subject {
   weights_ok: boolean;
   problem: string | null;
 }
-// Ready-made subjects, offered as suggestions while typing a new subject.
-const COMMON = ['English', 'Mathematics', 'Science', 'Social Science', 'Hindi', 'Computer Science', 'Physics', 'Chemistry', 'Biology', 'History', 'Geography', 'Economics', 'Physical Education', 'Art', 'Environmental Studies', 'General Knowledge'];
-
 const input = 'rounded-lg border border-neutral-300 px-2 py-1 text-sm';
 const small = 'rounded-lg border border-neutral-300 px-2.5 py-1 text-xs font-semibold hover:bg-neutral-100 disabled:opacity-40';
 const card = 'rounded-2xl border border-neutral-200 bg-white p-6';
@@ -66,8 +63,6 @@ function SubjectCard({ subject, showArchived, defaultOpen }: { subject: Subject;
     await api('PUT', `/curriculum/subjects/${subject.id}/weights`, { weights: Object.fromEntries(Object.keys(saved).map((id) => [id, Number(value(Number(id))) / 100])) });
     setDraft({});
   });
-  const editSubject = useChange((v: { name?: string; final_max_marks?: number }) => api('PATCH', `/curriculum/subjects/${subject.id}`, v));
-  const removeSubject = useChange(() => api('DELETE', `/curriculum/subjects/${subject.id}`));
   const addDomain = useChange((subject_id: number) => api('POST', '/domains', { subject_id, name: window.prompt('Domain name') ?? '' }));
   const renameDomain = useChange((v: { id: number; name: string }) => api('PATCH', `/curriculum/domains/${v.id}`, { name: v.name }));
   const removeDomain = useChange((id: number) => api('DELETE', `/domains/${id}`));
@@ -75,7 +70,7 @@ function SubjectCard({ subject, showArchived, defaultOpen }: { subject: Subject;
   const renameTopic = useChange((v: { id: number; name: string }) => api('PATCH', `/curriculum/topics/${v.id}`, { name: v.name }));
   const archive = useChange((v: { id: number; active: boolean }) => api('PATCH', `/curriculum/topics/${v.id}`, { is_active: v.active }));
   const removeTopic = useChange((id: number) => api('DELETE', `/topics/${id}`));
-  const err = save.error ?? editSubject.error ?? removeSubject.error ?? addDomain.error ?? renameDomain.error ?? removeDomain.error ?? addTopic.error ?? renameTopic.error ?? archive.error ?? removeTopic.error;
+  const err = save.error ?? addDomain.error ?? renameDomain.error ?? removeDomain.error ?? addTopic.error ?? renameTopic.error ?? archive.error ?? removeTopic.error;
 
   const ask = (label: string, current = '') => window.prompt(label, current)?.trim() || null;
 
@@ -92,11 +87,6 @@ function SubjectCard({ subject, showArchived, defaultOpen }: { subject: Subject;
           aria-label={`${subject.name} weights total`}
         >
           Weights {Math.round(total * 100) / 100}%{balanced ? ' ✓' : ' — must be 100%'}
-        </span>
-        <span className="ml-auto flex gap-2">
-          <button className={small} onClick={() => { const n = ask('Subject name', subject.name); if (n) editSubject.mutate({ name: n }); }} aria-label={`Rename ${subject.name}`}>Rename</button>
-          <button className={small} onClick={() => { const n = ask('Final exam marks', String(subject.final_max_marks)); if (n) editSubject.mutate({ final_max_marks: Number(n) }); }} aria-label={`Set marks for ${subject.name}`}>Marks</button>
-          <button className={small} onClick={() => window.confirm(`Delete ${subject.name} and its topics?`) && removeSubject.mutate(undefined)} aria-label={`Delete ${subject.name}`}>Delete</button>
         </span>
       </div>
 
@@ -182,26 +172,16 @@ function ClassCurriculum({ classId }: { classId: number }) {
     queryKey: ['curriculum', classId, showArchived],
     queryFn: () => api('GET', `/curriculum/classes/${classId}?include_archived=${showArchived}`),
   });
-  const add = useChange((v: { name: string; final_max_marks: number }) => api('POST', `/curriculum/classes/${classId}/subjects`, v));
-
-  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const f = new FormData(form);
-    add.mutate({ name: String(f.get('name')), final_max_marks: Number(f.get('marks')) }, { onSuccess: () => form.reset() });
-  }
-
   if (data.isError) return <ErrorNote error={data.error} />;
   if (data.isLoading) return <p className="text-sm text-neutral-500">Loading…</p>;
   const subjects = data.data ?? [];
-  const have = new Set(subjects.map((x) => x.name.toLowerCase()));
   const topics = subjects.reduce((n, x) => n + x.topics, 0);
   const off = subjects.filter((x) => !x.weights_ok).length;
   return (
     <div className="space-y-5">
       <section className={card}>
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="text-sm font-semibold">Add a subject</h2>
+          <h2 className="text-sm font-semibold">Topics by subject</h2>
           <span className="text-xs text-neutral-500">
             {subjects.length} subject{subjects.length === 1 ? '' : 's'} · {topics} topic{topics === 1 ? '' : 's'}
             {subjects.length > 0 && (off ? <span className="ml-1 text-amber-700">· {off} need weights fixed</span> : <span className="ml-1 text-green-700">· all weights balanced</span>)}
@@ -210,20 +190,8 @@ function ClassCurriculum({ classId }: { classId: number }) {
             <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} /> Show archived topics
           </label>
         </div>
-        <form onSubmit={onSubmit} className="mt-3 flex flex-wrap items-center gap-2">
-          <input name="name" required list="common-subjects" placeholder="Pick or type a subject" aria-label="New subject name" className={`${input} w-64`} />
-          <datalist id="common-subjects">
-            {COMMON.filter((n) => !have.has(n.toLowerCase())).map((n) => <option key={n} value={n} />)}
-          </datalist>
-          <label className="flex items-center gap-1.5 text-sm text-neutral-600">
-            Final exam marks
-            <input name="marks" type="number" min={1} defaultValue={100} aria-label="Final exam marks" className={`${input} w-20`} />
-          </label>
-          <button className={primary}>Add subject</button>
-        </form>
-        <ErrorNote error={add.error} />
       </section>
-      {subjects.length === 0 && <p className="text-sm text-neutral-500">This class has no subjects yet. Add the first one above.</p>}
+      {subjects.length === 0 && <p className="text-sm text-neutral-500">This class has no subjects yet. <Link href="/admin/setup/class-subjects" className="underline">Choose its subjects first</Link>.</p>}
       {subjects.map((s, i) => (
         <SubjectCard key={s.id} subject={s} showArchived={showArchived} defaultOpen={i === 0} />
       ))}
@@ -231,7 +199,7 @@ function ClassCurriculum({ classId }: { classId: number }) {
   );
 }
 
-export default function CurriculumPage() {
+export default function TopicsPage() {
   const pick = useClassPicker();
   const { classes, items, current, year } = pick;
   return (
@@ -239,15 +207,15 @@ export default function CurriculumPage() {
       {() => (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center gap-3">
-            <Link href="/admin" className="text-sm text-neutral-500 hover:underline">← Back</Link>
+            <Link href="/admin/setup" className="text-sm text-neutral-500 hover:underline">← Master setup</Link>
             <div>
-              <h1 className="text-xl font-semibold">Subjects and topics</h1>
-              <p className="text-xs text-neutral-500">What each class is taught. Topic weights must add up to 100% per subject; marks are tagged to topics to find weak spots.</p>
+              <h1 className="text-xl font-semibold">Subject topics</h1>
+              <p className="text-xs text-neutral-500">The topics inside each subject. Topic weights must add up to 100% per subject; marks are tagged to topics to find weak spots.</p>
             </div>
           </div>
           {classes.isError ? <ErrorNote error={classes.error} /> : classes.data && items.length === 0 ? (
             <div className={card}>
-              <p className="text-sm">No classes are set up for {year || 'this year'} yet. <Link href="/admin/academics" className="underline">Set them up first</Link>.</p>
+              <p className="text-sm">No classes are set up for {year || 'this year'} yet. <Link href="/admin/setup/classes" className="underline">Set them up first</Link>.</p>
             </div>
           ) : (
             <>

@@ -223,7 +223,7 @@ function TargetsTab() {
     placeholderData: (p) => p,
   });
   const set = useChange((v: { id: number; target: number | null }) => api('PUT', `/students/${v.id}/target`, { target: v.target }));
-  if (pick.classes.data && pick.items.length === 0) return <section className={card}><p className="text-sm">No classes are set up for {pick.year || 'this year'} yet. <Link href="/admin/academics" className="underline">Set them up first</Link>.</p></section>;
+  if (pick.classes.data && pick.items.length === 0) return <section className={card}><p className="text-sm">No classes are set up yet. <Link href="/admin/setup/classes" className="underline">Set them up first</Link>.</p></section>;
   return (
     <section className={card}>
       <Head

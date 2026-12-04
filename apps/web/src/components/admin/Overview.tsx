@@ -53,7 +53,7 @@ function Panel({ icon, title, href, children }: { icon: string; title: string; h
 
 /** A live summary of the school: people, classes, risk, requests and the weakest topics. */
 export default function Overview() {
-  const classes = useQuery<{ items: ClassItem[] }>({ queryKey: ['academics', 'classes', 'all'], queryFn: () => api('GET', '/academics/classes?page_size=100') });
+  const classes = useQuery<{ items: ClassItem[] }>({ queryKey: ['academics', 'classes', 'current'], queryFn: () => api('GET', '/academics/classes?page_size=100&year=current') });
   const active = useQuery<{ total: number }>({ queryKey: ['home', 'students'], queryFn: () => api('GET', '/people/students?page_size=1') });
   const gone = useQuery<{ total: number }>({ queryKey: ['home', 'withdrawn'], queryFn: () => api('GET', '/people/students?status=withdrawn&page_size=1') });
   const teachers = useQuery<{ teachers: { assignments: number }[]; pending: unknown[] }>({ queryKey: ['teachers', 'list'], queryFn: () => api('GET', '/people/teachers') });
@@ -91,7 +91,7 @@ export default function Overview() {
         <p className="text-xs text-neutral-500">Teachers only see the classes you assign them.</p>
       </Panel>
 
-      <Panel icon="building" title="Classes & sections" href="/admin/academics">
+      <Panel icon="building" title="Classes & sections" href="/admin/setup/classes">
         <div className="grid grid-cols-3 gap-2">
           <Tile value={classes.data ? cl.length : dash} label="Classes" tone="text-blue-600" />
           <Tile value={classes.data ? cl.reduce((n, c) => n + c.sections.length, 0) : dash} label="Sections" tone="text-violet-600" />

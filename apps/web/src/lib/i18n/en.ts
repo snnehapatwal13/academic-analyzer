@@ -87,7 +87,6 @@ export const en = {
   'nav.admin.requests': 'Requests',
   'nav.admin.jobs': 'Background jobs',
   'nav.admin.settings': 'Settings',
-  'nav.admin.setupOverview': 'Overview',
   'nav.admin.group.setup': 'Master setup',
   'nav.admin.group.people': 'Students & families',
   'shell.search': 'Search modules, menus, features…',

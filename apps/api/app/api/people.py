@@ -99,6 +99,17 @@ def edit_enrolment(enrolment_id: int, b: EnrolmentPatch, ctx: Ctx = Depends(admi
     return dict(enrolment_id=e.enrolment_id, section=e.section, status=e.status)
 
 
+class PromoteIn(BaseModel):
+    from_class_id: int
+    to_class_id: int
+    student_ids: Optional[list[int]] = Field(None, description="only these students; leave out to move the whole class")
+
+
+@router.post("/students/promote")
+def promote(b: PromoteIn, ctx: Ctx = Depends(admin_only), session: Session = Depends(get_session)):
+    return _guard(lambda: svc.promote_students(session, ctx.school_id, b.from_class_id, b.to_class_id, b.student_ids))
+
+
 class ImportIn(BaseModel):
     csv: str = Field(description="the text of the CSV file")
 

@@ -1,5 +1,4 @@
 import { screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { me, renderWithClient, respond } from '@/test-utils';
 import MasterSetupPage from './page';
@@ -22,19 +21,18 @@ it('master setup lists the setup steps with live counts', async () => {
   mockApi();
   renderWithClient(<MasterSetupPage />);
   expect(await screen.findByRole('heading', { name: 'Master setup' })).toBeInTheDocument();
-  for (const t of ['Academic years & classes', 'Subjects & topics', 'Students', 'Teachers', 'Assessments', 'Prediction settings']) {
+  for (const t of ['1. Academic years', '2. Classes & sections', '3. Subjects', '4. Class subjects', '5. Subject topics']) {
     expect(screen.getByRole('heading', { name: t })).toBeInTheDocument();
   }
-  expect(await screen.findByText('60')).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: /Teachers|Students/ })).not.toBeInTheDocument();
 });
 
-it('the sidebar has a Master setup group that starts with Overview', async () => {
+it('the sidebar has one Master setup link with no drop-down', async () => {
   mockApi();
   renderWithClient(<MasterSetupPage />);
-  const group = await screen.findByRole('button', { name: 'Master setup' });
-  if (group.getAttribute('aria-expanded') !== 'true') await userEvent.click(group);
-  expect(screen.getByRole('link', { name: 'Overview' })).toHaveAttribute('href', '/admin/setup');
-  expect(screen.getByRole('link', { name: 'Academics' })).toBeInTheDocument();
+  expect(await screen.findByRole('link', { name: 'Master setup' })).toHaveAttribute('href', '/admin/setup');
+  expect(screen.queryByRole('button', { name: 'Master setup' })).not.toBeInTheDocument();
+  expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(5);
 });
 
 it('home shows only the overview, with no setup or manage tabs', async () => {

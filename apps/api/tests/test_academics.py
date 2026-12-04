@@ -159,3 +159,14 @@ def test_roles_and_school_isolation(env):
     assert other.delete(A + "/classes/%d" % cls["id"], headers=H).status_code == 404
     assert other.post(A + "/classes/%d/sections" % cls["id"], json=dict(name="A"), headers=H).status_code == 404
     assert admin.get(A + "/classes").json()["total"] == 1
+
+
+def test_classes_can_be_listed_for_the_current_year_without_naming_it(env):
+    c = client_as("admin@g.test")
+    c.post(A + "/years", json=dict(label="2026-27"), headers=H)
+    c.post(A + "/years", json=dict(label="2027-28"), headers=H)
+    c.post(A + "/classes", json=dict(grade=9, academic_year="2026-27"), headers=H)
+    c.post(A + "/classes", json=dict(grade=9, academic_year="2027-28"), headers=H)
+    assert [x["academic_year"] for x in c.get(A + "/classes?year=current").json()["items"]] == ["2026-27"]
+    c.patch(A + "/years/%d" % next(y["id"] for y in c.get(A + "/years").json() if y["label"] == "2027-28"), json=dict(is_current=True), headers=H)
+    assert [x["academic_year"] for x in c.get(A + "/classes?year=current").json()["items"]] == ["2027-28"]

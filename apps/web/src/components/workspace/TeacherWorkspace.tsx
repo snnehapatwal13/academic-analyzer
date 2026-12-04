@@ -9,6 +9,7 @@ import Icon from '@/components/Icon';
 import { t } from '@/lib/i18n';
 import { HELP } from './helpContent';
 import { useWorkspace } from './WorkspaceProvider';
+import { classLabel } from '@/lib/classLabel';
 
 export const NAV: { href: string; label: string; hint?: string; icon: string }[] = [
   { href: '/teacher', label: t('nav.teacher.dashboard'), icon: 'home' },
@@ -73,7 +74,7 @@ export default function TeacherWorkspace({ children }: { children: React.ReactNo
           <select aria-label="Class" className="h-8 rounded-md border border-neutral-300 bg-white px-3 pr-8 text-xs" value={ws.classId ?? ''} onChange={(e) => ws.setClassId(Number(e.target.value))}>
             {ws.classes.map((c) => (
               <option key={c.class_id} value={c.class_id}>
-                Class {c.grade} · {c.academic_year}
+                {classLabel(c, ws.classes)}
               </option>
             ))}
           </select>

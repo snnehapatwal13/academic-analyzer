@@ -1,12 +1,11 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import Link from 'next/link';
 import { useState } from 'react';
-import RoleShell from '@/components/RoleShell';
+import { ROMAN } from '@/components/admin/ClassPicker';
 import { api } from '@/lib/api';
 
-interface Year {
+export interface Year {
   id: number;
   label: string;
   start_date: string;
@@ -37,7 +36,7 @@ const card = 'rounded-2xl border border-neutral-200 bg-white p-6';
 const small = 'rounded-lg border border-neutral-300 px-2.5 py-1 text-xs font-semibold hover:bg-neutral-100 disabled:opacity-40';
 const primary = 'rounded-lg bg-neutral-900 px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-40';
 
-function Error({ error }: { error: unknown }) {
+export function Error({ error }: { error: unknown }) {
   return error ? (
     <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
       {(error as globalThis.Error).message}
@@ -51,7 +50,7 @@ function useChange<T, V>(fn: (v: V) => Promise<T>) {
   return useMutation({ mutationFn: fn, onSuccess: () => qc.invalidateQueries({ queryKey: ['academics'] }) });
 }
 
-function YearsPanel({ years }: { years: Year[] }) {
+export function YearsPanel({ years }: { years: Year[] }) {
   const add = useChange((v: { label: string; make_current: boolean }) => api('POST', '/academics/years', v));
   const current = useChange((id: number) => api('PATCH', `/academics/years/${id}`, { is_current: true }));
   const remove = useChange((id: number) => api('DELETE', `/academics/years/${id}`));
@@ -67,7 +66,7 @@ function YearsPanel({ years }: { years: Year[] }) {
   return (
     <section className={card}>
       <h2 className="text-sm font-semibold">Academic years</h2>
-      <p className="mt-1 text-sm text-neutral-600">One year is current. Classes I–XII carry over; only the students move.</p>
+      <p className="mt-1 text-sm text-neutral-600">One year is current. Add the next year when it starts.</p>
       {years.length === 0 ? (
         <p className="mt-3 text-sm text-neutral-500">No academic year yet. Add the first one below.</p>
       ) : (
@@ -115,7 +114,6 @@ function YearsPanel({ years }: { years: Year[] }) {
   );
 }
 
-const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 const GRADES = ROMAN.map((_, i) => i + 1);
 
 function Sections({ cls }: { cls: ClassRow }) {
@@ -156,48 +154,10 @@ function Sections({ cls }: { cls: ClassRow }) {
   );
 }
 
-function Subjects({ cls }: { cls: ClassRow }) {
-  const have = useQuery<{ id: number; name: string }[]>({ queryKey: ['academics', 'subjects', cls.id], queryFn: () => api('GET', `/curriculum/classes/${cls.id}`) });
-  const common = useQuery<string[]>({ queryKey: ['curriculum', 'common'], queryFn: () => api('GET', '/curriculum/common-subjects') });
-  const add = useChange((name: string) => api('POST', `/curriculum/classes/${cls.id}/subjects/common`, { names: [name] }));
-  const taken = new Set((have.data ?? []).map((x) => x.name.toLowerCase()));
-  const options = (Array.isArray(common.data) ? common.data : []).filter((n) => !taken.has(n.toLowerCase()));
-
-  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const name = String(new FormData(form).get('subject') ?? '');
-    if (name) add.mutate(name, { onSuccess: () => form.reset() });
-  }
-
-  return (
-    <div className="bg-neutral-50 px-4 py-3">
-      <p className="text-xs font-semibold uppercase text-neutral-500">Subjects of Class {ROMAN[cls.grade - 1]}</p>
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        {have.data?.length === 0 && <span className="text-sm text-neutral-500">No subjects yet.</span>}
-        {have.data?.map((x) => (
-          <span key={x.id} className="rounded-full border border-neutral-300 bg-white px-3 py-1 text-sm">{x.name}</span>
-        ))}
-        {options.length > 0 && (
-          <form onSubmit={onSubmit} className="flex gap-2">
-            <select name="subject" aria-label={`Add a subject to Class ${ROMAN[cls.grade - 1]}`} defaultValue="" className={input}>
-              <option value="" disabled>Add a subject…</option>
-              {options.map((n) => <option key={n} value={n}>{n}</option>)}
-            </select>
-            <button className={small} disabled={add.isPending}>Add</button>
-          </form>
-        )}
-      </div>
-      <Error error={add.error} />
-    </div>
-  );
-}
-
-/** Classes I–XII are fixed. Only the academic year changes; students move between years. */
-function ClassesPanel({ years }: { years: Year[] }) {
-  const [picked, setPicked] = useState<string | null>(null); // null = follow the current year
-  const year = picked ?? years.find((y) => y.is_current)?.label ?? years[0]?.label ?? '';
-  const [open, setOpen] = useState<{ id: number; what: 'sections' | 'subjects' } | null>(null);
+/** Classes I–XII are fixed; they are set up for the current year. */
+export function ClassesPanel({ years }: { years: Year[] }) {
+  const year = years.find((y) => y.is_current)?.label ?? years[0]?.label ?? '';
+  const [open, setOpen] = useState<number | null>(null);
   const list = useQuery<ClassList>({
     queryKey: ['academics', 'classes', year],
     queryFn: () => api('GET', `/academics/classes?page_size=100&year=${encodeURIComponent(year)}`),
@@ -214,15 +174,6 @@ function ClassesPanel({ years }: { years: Year[] }) {
     <section className={card}>
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="text-sm font-semibold">Classes I–XII</h2>
-        {years.length > 0 && (
-          <select aria-label="Academic year" value={year} onChange={(e) => { setPicked(e.target.value); setOpen(null); }} className={`${input} ml-auto`}>
-            {years.map((y) => (
-              <option key={y.id} value={y.label}>
-                {y.label}{y.is_current ? ' (current)' : ''}
-              </option>
-            ))}
-          </select>
-        )}
       </div>
       <Error error={setup.error} />
 
@@ -236,7 +187,7 @@ function ClassesPanel({ years }: { years: Year[] }) {
         <>
           {missing.length > 0 && (
             <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
-              <span className="text-neutral-600">{missing.length === GRADES.length ? `No classes are set up for ${year} yet.` : `${missing.length} classes are not set up for ${year}.`}</span>
+              <span className="text-neutral-600">{missing.length === GRADES.length ? `No classes are set up yet.` : `${missing.length} classes are not set up yet.`}</span>
               <button className={primary} disabled={setup.isPending} onClick={() => setup.mutate(missing)}>
                 {setup.isPending ? 'Setting up…' : `Set up Class ${missing.length === GRADES.length ? 'I–XII' : missing.map((g) => ROMAN[g - 1]).join(', ')}`}
               </button>
@@ -247,7 +198,6 @@ function ClassesPanel({ years }: { years: Year[] }) {
               <tr>
                 <th className="py-2 pr-4">Class</th>
                 <th className="pr-4">Sections</th>
-                <th className="pr-4">Subjects</th>
                 <th className="pr-4">Students</th>
                 <th><span className="sr-only">Actions</span></th>
               </tr>
@@ -261,30 +211,25 @@ function ClassesPanel({ years }: { years: Year[] }) {
                       <td className="py-2 pr-4 font-medium">Class {ROMAN[g - 1]}</td>
                       <td className="pr-4">—</td>
                       <td className="pr-4">—</td>
-                      <td className="pr-4">—</td>
                       <td />
                     </tr>,
                   ];
                 }
-                const toggle = (what: 'sections' | 'subjects') => setOpen(open?.id === c.id && open.what === what ? null : { id: c.id, what });
+                const toggle = () => setOpen(open === c.id ? null : c.id);
                 return [
                   <tr key={g} className="border-t border-neutral-100">
                     <td className="py-2 pr-4 font-medium">Class {ROMAN[g - 1]}</td>
                     <td className="pr-4">{c.sections.length ? c.sections.join(', ') : '—'}</td>
-                    <td className="pr-4">{c.subjects}</td>
                     <td className="pr-4">{c.students}</td>
                     <td className="flex justify-end gap-2 py-2">
-                      <button className={small} onClick={() => toggle('subjects')} aria-label={`Subjects of Class ${ROMAN[g - 1]} ${c.academic_year}`}>
-                        Subjects
-                      </button>
-                      <button className={small} onClick={() => toggle('sections')} aria-label={`Sections of Class ${ROMAN[g - 1]} ${c.academic_year}`}>
+                      <button className={small} onClick={() => toggle()} aria-label={`Sections of Class ${ROMAN[g - 1]} ${c.academic_year}`}>
                         Sections
                       </button>
                     </td>
                   </tr>,
-                  open?.id === c.id ? (
+                  open === c.id ? (
                     <tr key={`${g}-open`}>
-                      <td colSpan={5}>{open.what === 'sections' ? <Sections cls={c} /> : <Subjects cls={c} />}</td>
+                      <td colSpan={5}><Sections cls={c} /></td>
                     </tr>
                   ) : null,
                 ];
@@ -297,25 +242,3 @@ function ClassesPanel({ years }: { years: Year[] }) {
   );
 }
 
-export default function AcademicsPage() {
-  const years = useQuery<Year[]>({ queryKey: ['academics', 'years'], queryFn: () => api('GET', '/academics/years') });
-  return (
-    <RoleShell allow={['school_admin']} title="School admin" wide>
-      {() => (
-        <div className="space-y-5">
-          <div className="flex items-center gap-3">
-            <Link href="/admin" className="text-sm text-neutral-500 hover:underline">
-              ← Back
-            </Link>
-            <div>
-              <h1 className="text-xl font-semibold">Academic years and classes</h1>
-              <p className="text-xs text-neutral-500">Classes I–XII stay the same every year. Pick the year to set up its sections and subjects.</p>
-            </div>
-          </div>
-          {years.isError ? <Error error={years.error} /> : <YearsPanel years={years.data ?? []} />}
-          <ClassesPanel years={years.data ?? []} />
-        </div>
-      )}
-    </RoleShell>
-  );
-}

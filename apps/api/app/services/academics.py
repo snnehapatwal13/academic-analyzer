@@ -137,7 +137,9 @@ def list_classes(session: Session, school_id: int, year: Optional[str], q: Optio
     stmt = select(Class).where(Class.school_id == school_id)
     if only is not None:                                  # a teacher: only the classes they are assigned to
         stmt = stmt.where(Class.class_id.in_(only)) if only else stmt.where(Class.class_id == -1)
-    if year and year.strip():
+    if year and year.strip().lower() == "current":          # the school's current year, so pages need not name it
+        stmt = stmt.where(Class.academic_year == session.scalar(select(AcademicYear.label).where(AcademicYear.school_id == school_id, AcademicYear.is_current.is_(True))))
+    elif year and year.strip():
         stmt = stmt.where(Class.academic_year.contains(year.strip()))   # partial: typing 2026 finds 2026-27
     if q and q.strip():
         stmt = stmt.where(cast(Class.grade, String).contains(q.strip().lower().replace("class", "").strip()))

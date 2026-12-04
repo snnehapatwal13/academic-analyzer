@@ -31,29 +31,26 @@ const TONE: Record<Tone, { tile: string; num: string }> = {
 
 /** Live numbers for the cards; a number stays a dash until it has loaded. */
 function useCounts() {
-  const classes = useQuery<{ items: unknown[]; total: number }>({ queryKey: ['academics', 'classes', 'all'], queryFn: () => api('GET', '/academics/classes?page_size=100') });
-  const students = useQuery<{ total: number }>({ queryKey: ['home', 'students'], queryFn: () => api('GET', '/people/students?page_size=1') });
-  const teachers = useQuery<{ teachers: unknown[]; pending: unknown[] }>({ queryKey: ['teachers', 'list'], queryFn: () => api('GET', '/people/teachers') });
+  const classes = useQuery<{ items: unknown[]; total: number }>({ queryKey: ['academics', 'classes', 'current'], queryFn: () => api('GET', '/academics/classes?page_size=100&year=current') });
+  const years = useQuery<unknown[]>({ queryKey: ['academics', 'years'], queryFn: () => api('GET', '/academics/years') });
+  const common = useQuery<string[]>({ queryKey: ['curriculum', 'common'], queryFn: () => api('GET', '/curriculum/common-subjects') });
   return {
+    years: Array.isArray(years.data) ? years.data.length : '–',
+    common: Array.isArray(common.data) ? common.data.length : '–',
     classes: classes.data ? classes.data.total ?? classes.data.items.length : '–',
-    students: students.data ? students.data.total : '–',
-    teachers: teachers.data ? teachers.data.teachers.length : '–',
-    pending: teachers.data ? teachers.data.pending.length : '–',
   };
 }
 
 function masters(n: ReturnType<typeof useCounts>): MasterCard[] {
   return [
-    { href: '/admin/academics', icon: 'building', title: 'Academic years & classes', desc: 'The current year, fixed classes I–XII and their sections (A, B, C).', add: { href: '/admin/academics', label: 'Add year' },
+    { href: '/admin/setup/years', icon: 'building', title: '1. Academic years', desc: 'The school years. Add the next year when it starts and make it current.', add: { href: '/admin/setup/years', label: 'Add year' },
+      stats: [{ label: 'Years', value: n.years, tone: 'blue' }] },
+    { href: '/admin/setup/classes', icon: 'building', title: '2. Classes & sections', desc: 'Classes I–XII for a year, and the sections (A, B, C) of each.', add: { href: '/admin/setup/classes', label: 'Set up classes' },
       stats: [{ label: 'Classes', value: n.classes, tone: 'blue' }] },
-    { href: '/admin/curriculum', icon: 'book', title: 'Subjects & topics', desc: 'What is taught. Start from the common subjects, then set topics and exam weights.', add: { href: '/admin/curriculum', label: 'Add subject' },
-      stats: [{ label: 'Ready-made', value: 16, tone: 'green' }] },
-    { href: '/admin/students', icon: 'users', title: 'Students', desc: 'Add students one by one or import a whole class from a CSV file.', add: { href: '/admin/students', label: 'Add / import' },
-      stats: [{ label: 'Active', value: n.students, tone: 'violet' }] },
-    { href: '/admin/teachers', icon: 'users', title: 'Teachers', desc: 'Invite teachers one by one or upload many together, then assign them to classes.', add: { href: '/admin/teachers', label: 'Add / bulk upload' },
-      stats: [{ label: 'Teachers', value: n.teachers, tone: 'green' }, { label: 'Invited', value: n.pending, tone: 'orange' }] },
-    { href: '/admin/assessments', icon: 'edit', title: 'Assessments', desc: 'Plan tests and tag each question to a topic. Marks feed the predictions.', add: { href: '/admin/assessments', label: 'Create test' } },
-    { href: '/admin/settings', icon: 'sliders', title: 'Prediction settings', desc: 'Risk thresholds, pass marks, assessment type weights and student targets.' },
+    { href: '/admin/setup/subjects', icon: 'book', title: '3. Subjects', desc: 'The subject list every class chooses from. Add your own subjects here.', add: { href: '/admin/setup/subjects', label: 'Add subject' },
+      stats: [{ label: 'Ready-made', value: n.common, tone: 'green' }] },
+    { href: '/admin/setup/class-subjects', icon: 'book', title: '4. Class subjects', desc: 'Which subjects each class studies.', add: { href: '/admin/setup/class-subjects', label: 'Add subject' } },
+    { href: '/admin/setup/topics', icon: 'edit', title: '5. Subject topics', desc: 'The topics inside each subject and their exam weights.', add: { href: '/admin/setup/topics', label: 'Add topic' } },
   ];
 }
 
@@ -100,7 +97,7 @@ export default function MasterSetupPage() {
         <div className="space-y-5">
           <div>
             <h1 className="text-xl font-semibold">Master setup</h1>
-            <p className="text-xs text-neutral-500">The basics every school needs, in order. Finish these before teachers enter marks.</p>
+            <p className="text-xs text-neutral-500">Everything a school sets up, in one place. Finish these before teachers enter marks.</p>
           </div>
           <CardGrid cards={masters(counts)} />
         </div>

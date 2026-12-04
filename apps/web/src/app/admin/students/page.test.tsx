@@ -35,7 +35,7 @@ it('lists students with class, section and status', async () => {
   renderWithClient(<StudentsPage />);
   expect(await screen.findByText('Asha Verma')).toBeInTheDocument();
   expect(screen.getByText('Students (2)')).toBeInTheDocument();
-  expect(screen.getAllByText('Class 10 · 2026-27').length).toBeGreaterThan(0);
+  expect(screen.getAllByText('Class 10').length).toBeGreaterThan(0);
 });
 
 it('adds a student and shows the server message when it is refused', async () => {

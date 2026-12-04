@@ -213,3 +213,23 @@ def test_template_roles_and_isolation(env):
     assert other.post(P + "/students", json=dict(class_id=ids[10], admission_no="Z", name="Z"), headers=H).status_code == 404       # another school's class
     r = other.post(P + "/students/import/preview", json=dict(csv="admission_no,name,class\nA1,Same number,10\n"), headers=H).json()
     assert r["counts"]["new"] == 1                                         # the same admission number is allowed in another school
+
+
+def test_promote_students_to_next_year(env):
+    c = client_as("admin@g.test")
+    ids = class_ids(env)
+    with env() as s:
+        nxt = clone_template_to_school(s, 1, "CBSE", grade=10, academic_year="2027-28", school_name="x")
+        s.commit()
+        to_id = s.scalar(select(Class.class_id).where(Class.school_id == 1, Class.grade == 10, Class.academic_year == "2027-28"))
+        s.add(Section(school_id=1, class_id=to_id, name="A"))
+        s.commit()
+    c.post(P + "/students", json=dict(class_id=ids[9], admission_no="A1", name="Asha", section="A"), headers=H)
+    c.post(P + "/students", json=dict(class_id=ids[9], admission_no="A2", name="Bala", section="B"), headers=H)
+    body = dict(from_class_id=ids[9], to_class_id=to_id)
+    assert c.post(P + "/students/promote", json=dict(from_class_id=ids[9], to_class_id=ids[10]), headers=H).status_code == 422   # same year
+    assert c.post(P + "/students/promote", json=body, headers=H).json() == dict(moved=2, skipped=0)
+    assert c.post(P + "/students/promote", json=body, headers=H).json() == dict(moved=0, skipped=2)                          # safe to repeat
+    new = c.get(P + "/students?year=2027-28").json()["items"]
+    assert {r["name"]: r["section"] for r in new} == {"Asha": "A", "Bala": None}            # section kept only where the new class has it
+    assert c.get(P + "/students?year=2026-27&class_id=%d" % ids[9]).json()["total"] == 2     # last year's history stays

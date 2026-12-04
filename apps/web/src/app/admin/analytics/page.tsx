@@ -40,12 +40,11 @@ function RiskBar({ high, medium, low, total }: { high: number; medium: number; l
 
 export default function AnalyticsPage() {
   const q = useQuery<Analytics>({ queryKey: ['admin', 'analytics'], queryFn: () => api('GET', '/school-analytics') });
-  const [pickedYear, setPickedYear] = useState<string | null>(null);
   const [subject, setSubject] = useState('');
 
   const all = q.data?.class_risk ?? [];
   const years = [...new Set(all.map((c) => c.academic_year))].sort();
-  const year = pickedYear ?? years[years.length - 1] ?? '';
+  const year = years[years.length - 1] ?? '';
   const classes = all.filter((c) => !year || c.academic_year === year).sort((a, b) => a.grade - b.grade);
   const sum = (k: 'High' | 'Medium' | 'Low' | 'total') => classes.reduce((n, c) => n + c[k], 0);
   const total = sum('total');
@@ -67,11 +66,6 @@ export default function AnalyticsPage() {
               <h1 className="text-xl font-semibold">School analytics</h1>
               <p className="text-xs text-neutral-500">Where students are at risk and which topics are weakest, to decide where to focus teaching.</p>
             </div>
-            {years.length > 1 && (
-              <select aria-label="Academic year" value={year} onChange={(e) => setPickedYear(e.target.value)} className={`${input} ml-auto`}>
-                {years.map((y) => <option key={y} value={y}>{y}</option>)}
-              </select>
-            )}
           </div>
 
           {q.isError && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{(q.error as Error).message}</p>}

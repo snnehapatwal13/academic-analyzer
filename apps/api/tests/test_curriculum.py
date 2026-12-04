@@ -239,3 +239,21 @@ def test_common_subjects_and_bulk_teachers(env):
     assert p["counts"] == dict(invite=1, error=2) and not p["sent"]
     s = c.post("/api/v1/people/teachers/import/send", json={"csv": csv}, headers=H).json()
     assert s["counts"]["invite"] == 1 and s["sent"]
+
+
+def test_school_can_add_its_own_subject_to_the_ready_made_list(env):
+    c = client_as("admin@g.test")
+    cid = class_id(env)
+    assert "Robotics" not in c.get(C + "/common-subjects").json()
+    r = c.post(C + "/subject-list", json=dict(name="  Robotics "), headers=H)
+    assert r.status_code == 201 and r.json()["name"] == "Robotics"
+    assert "Robotics" in c.get(C + "/common-subjects").json()
+    assert c.post(C + "/subject-list", json=dict(name="robotics"), headers=H).status_code == 409        # no duplicates
+    assert c.post(C + "/subject-list", json=dict(name="Science"), headers=H).status_code == 409         # already built in
+    assert c.post(C + "/subject-list", json=dict(name="  "), headers=H).status_code == 422
+    assert c.post("%s/classes/%d/subjects/common" % (C, cid), json=dict(names=["Robotics"]), headers=H).json()["added"] == ["Robotics"]
+    custom = [x for x in c.get(C + "/subject-list").json() if x["custom"]]
+    assert [x["name"] for x in custom] == ["Robotics"]
+    rid = next(x["id"] for x in custom if x["name"] == "Robotics")
+    assert c.delete("%s/subject-list/%d" % (C, rid), headers=H).status_code == 204
+    assert "Robotics" not in c.get(C + "/common-subjects").json()

@@ -188,6 +188,31 @@ def delete_student(session: Session, school_id: int, student_id: int) -> None:
     session.delete(s)
 
 
+# ------------------------------------------------------------- next year
+def promote_students(session: Session, school_id: int, from_class_id: int, to_class_id: int, student_ids: Optional[List[int]] = None) -> dict:
+    """Enrols a class's active students in a class of another academic year. The old enrolment and all marks stay as history.
+
+    A student already enrolled in the target year is skipped. The section is kept when the new class has one of that name."""
+    src = _own(session, Class, school_id, from_class_id, "Class")
+    dst = _own(session, Class, school_id, to_class_id, "Class")
+    if src.academic_year == dst.academic_year:
+        raise PeopleError(422, "Pick a class from a different academic year. Students move between years, not within one.")
+    stmt = select(Enrolment).where(Enrolment.school_id == school_id, Enrolment.class_id == src.class_id, Enrolment.status == "active")
+    if student_ids is not None:
+        stmt = stmt.where(Enrolment.student_id.in_(student_ids))
+    sections = {x.lower(): x for x in session.scalars(select(Section.name).where(Section.class_id == dst.class_id))}
+    moved = skipped = 0
+    for e in session.scalars(stmt):
+        if _active_enrolment(session, e.student_id, dst.academic_year) is not None:
+            skipped += 1
+            continue
+        session.add(Enrolment(school_id=school_id, student_id=e.student_id, class_id=dst.class_id, section=sections.get((e.section or "").lower()),
+                              roll_no=None, academic_year=dst.academic_year, status="active"))
+        moved += 1
+    session.flush()
+    return dict(moved=moved, skipped=skipped)
+
+
 # --------------------------------------------------------------------- list
 def list_students(session: Session, school_id: int, class_id: Optional[int], section: Optional[str], year: Optional[str], status: str,
                   q: Optional[str], page: int, page_size: int, only: Optional[set] = None) -> dict:

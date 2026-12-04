@@ -13,13 +13,7 @@ import { t } from '@/lib/i18n';
 
 const adminNav = (): NavItem[] => [
   { href: '/admin', label: t('nav.admin.home'), icon: 'home' },
-  { href: '#setup', label: t('nav.admin.group.setup'), icon: 'building', sub: [
-    { href: '/admin/setup', label: t('nav.admin.setupOverview') },
-    { href: '/admin/academics', label: t('nav.admin.academics') },
-    { href: '/admin/curriculum', label: t('nav.admin.curriculum') },
-    { href: '/admin/assessments', label: t('nav.admin.assessments') },
-    { href: '/admin/settings', label: t('nav.admin.settings') },
-  ] },
+  { href: '/admin/setup', label: t('nav.admin.group.setup'), icon: 'building' },
   { href: '#people', label: t('nav.admin.group.people'), icon: 'users', sub: [
     { href: '/admin/students', label: t('nav.admin.students') },
     { href: '/admin/invitations', label: t('nav.admin.invitations') },
@@ -27,7 +21,9 @@ const adminNav = (): NavItem[] => [
   ] },
   { href: '/admin/teachers', label: t('nav.admin.teachers'), icon: 'users' },
   { href: '/admin/users', label: t('nav.admin.users'), icon: 'users' },
+  { href: '/admin/assessments', label: t('nav.admin.assessments'), icon: 'edit' },
   { href: '/admin/analytics', label: t('nav.admin.analytics'), icon: 'chart' },
+  { href: '/admin/settings', label: t('nav.admin.settings'), icon: 'sliders' },
   { href: '/admin/jobs', label: t('nav.admin.jobs'), icon: 'refresh' },
 ];
 const platformNav = (): NavItem[] => [{ href: '/platform', label: t('nav.platform.schools'), icon: 'building' }];

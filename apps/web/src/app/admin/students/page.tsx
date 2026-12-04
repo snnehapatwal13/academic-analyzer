@@ -3,8 +3,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
+import PromoteStudents from '@/components/admin/PromoteStudents';
 import RoleShell from '@/components/RoleShell';
 import { api } from '@/lib/api';
+import { classLabel } from '@/lib/classLabel';
 
 interface ClassRow {
   id: number;
@@ -105,7 +107,7 @@ function AddStudent({ classes }: { classes: ClassRow[] }) {
           <select name="class_id" aria-label="Class for new student" value={classId ?? ''} onChange={(e) => setClassId(Number(e.target.value))} className={`${input} mt-1 block`}>
             {classes.map((c) => (
               <option key={c.id} value={c.id}>
-                Class {c.grade} · {c.academic_year}
+                {classLabel(c, classes)}
               </option>
             ))}
           </select>
@@ -368,7 +370,7 @@ function StudentsTable({ classes }: { classes: ClassRow[] }) {
         <h2 className="text-sm font-semibold">Students{list.data ? ` (${list.data.total})` : ''}</h2>
         <select aria-label="Filter by class" className={input} value={classId ?? ''} onChange={(e) => { setClassId(e.target.value ? Number(e.target.value) : null); setSection(''); reset(); }}>
           <option value="">All classes</option>
-          {classes.map((c) => <option key={c.id} value={c.id}>Class {c.grade} · {c.academic_year}</option>)}
+          {classes.map((c) => <option key={c.id} value={c.id}>{classLabel(c, classes)}</option>)}
         </select>
         {classId && (
           <select aria-label="Filter by section" className={input} value={section} onChange={(e) => { setSection(e.target.value); reset(); }}>
@@ -415,7 +417,7 @@ function StudentsTable({ classes }: { classes: ClassRow[] }) {
                       {r.name}
                     </span>
                   </td>
-                  <td className="pr-3">Class {r.grade} · {r.academic_year}</td>
+                  <td className="pr-3">{classLabel(r)}</td>
                   <td className="pr-3">{r.section ?? '—'}</td>
                   <td className="pr-3">{r.roll_no ?? '—'}</td>
                   <td className="pr-3"><span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${r.status === 'active' ? 'bg-green-50 text-green-700' : 'bg-neutral-100 text-neutral-600'}`}>{r.status}</span></td>
@@ -452,8 +454,8 @@ function StudentsTable({ classes }: { classes: ClassRow[] }) {
 }
 
 export default function StudentsPage() {
-  const [adding, setAdding] = useState<null | 'one' | 'file'>(null);
-  const classes = useQuery<{ items: ClassRow[] }>({ queryKey: ['academics', 'classes', 'all'], queryFn: () => api('GET', '/academics/classes?page_size=100') });
+  const [adding, setAdding] = useState<null | 'one' | 'file' | 'move'>(null);
+  const classes = useQuery<{ items: ClassRow[] }>({ queryKey: ['academics', 'classes', 'current'], queryFn: () => api('GET', '/academics/classes?page_size=100&year=current') });
   const list = classes.data?.items ?? [];
   return (
     <RoleShell allow={['school_admin']} title="School admin" wide>
@@ -466,6 +468,7 @@ export default function StudentsPage() {
               <p className="text-xs text-neutral-500">Add, import, edit or withdraw students, and give a student or parent their login.</p>
             </div>
             <div className="ml-auto flex items-center gap-2">
+              <button type="button" onClick={() => setAdding(adding === 'move' ? null : 'move')} className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-[#222222] hover:bg-neutral-50">Next year</button>
               <button type="button" onClick={() => setAdding(adding === 'file' ? null : 'file')} className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-[#222222] hover:bg-neutral-50">Import file</button>
               <button type="button" onClick={() => setAdding(adding === 'one' ? null : 'one')} className="rounded-lg bg-[var(--theme-primary)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">+ Add student</button>
             </div>
@@ -476,11 +479,12 @@ export default function StudentsPage() {
             <Link href="/admin/requests" className="-mb-px border-b-2 border-transparent px-3 py-2 text-sm font-medium text-neutral-600 hover:text-[var(--theme-primary)]">Requests</Link>
           </nav>
           {classes.isError ? <ErrorNote error={classes.error} /> : classes.isLoading ? <p className="text-sm text-neutral-500">Loading…</p> : list.length === 0 ? (
-            <div className={card}><p className="text-sm">No classes yet. <Link href="/admin/academics" className="underline">Add a class first</Link>, then come back to add students.</p></div>
+            <div className={card}><p className="text-sm">No classes yet. <Link href="/admin/setup/classes" className="underline">Add a class first</Link>, then come back to add students.</p></div>
           ) : (
             <>
               {adding === 'one' && <AddStudent classes={list} />}
               {adding === 'file' && <ImportWizard />}
+              {adding === 'move' && <PromoteStudents />}
               <StudentsTable classes={list} />
             </>
           )}

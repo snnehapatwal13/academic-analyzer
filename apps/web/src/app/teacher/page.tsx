@@ -81,7 +81,7 @@ export default function TeacherDashboard() {
       <div className="flex flex-wrap items-start gap-3">
         <div>
           <h1 className="text-xl font-semibold">
-            Class {d.class.grade} · {d.class.academic_year}
+            Class {d.class.grade}
             {d.section ? ` · Section ${d.section}` : ''}
           </h1>
           <p className="text-sm text-neutral-500">{s.last_recompute ? `Predictions last updated ${new Date(s.last_recompute).toLocaleString()}` : 'No predictions yet'}</p>

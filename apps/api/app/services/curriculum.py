@@ -14,7 +14,7 @@ from typing import Dict, List, Optional
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import Assessment, Class, Domain, Score, StudentRequest, Subject, TeacherAssignment, Topic
+from app.models import Assessment, Class, Domain, SchoolSubject, Score, StudentRequest, Subject, TeacherAssignment, Topic
 from app.services.setup import _bump, _own, SetupError
 
 TOLERANCE = 0.0005                      # 0.05 of a percentage point
@@ -188,11 +188,39 @@ COMMON_SUBJECTS = ["English", "Mathematics", "Science", "Social Science", "Hindi
                    "Physical Education", "Art", "Environmental Studies", "General Knowledge"]
 
 
+def subject_list(session: Session, school_id: int) -> List[dict]:
+    """The ready-made subjects for a school: the built-in ones, then the school's own additions."""
+    mine = list(session.scalars(select(SchoolSubject).where(SchoolSubject.school_id == school_id).order_by(SchoolSubject.name)))
+    return [dict(name=n, custom=False, id=None) for n in COMMON_SUBJECTS] + [dict(name=x.name, custom=True, id=x.school_subject_id) for x in mine]
+
+
+def add_school_subject(session: Session, school_id: int, name: str) -> SchoolSubject:
+    name = " ".join((name or "").split())
+    if not name:
+        _fail(422, "Type the subject's name.")
+    if len(name) > 100:
+        _fail(422, "The subject's name is too long (100 characters at most).")
+    if name.lower() in {x["name"].lower() for x in subject_list(session, school_id)}:
+        _fail(409, "%s is already in the list." % name)
+    row = SchoolSubject(school_id=school_id, name=name)
+    session.add(row)
+    session.flush()
+    return row
+
+
+def delete_school_subject(session: Session, school_id: int, subject_id: int) -> None:
+    row = session.get(SchoolSubject, subject_id)
+    if row is None or row.school_id != school_id:
+        _fail(404, "Subject not found.")
+    session.delete(row)
+
+
 def add_common_subjects(session: Session, school_id: int, class_id: int, names: Optional[List[str]] = None) -> dict:
     """Adds the ready-made subjects a class does not have yet; existing ones are left alone."""
+    allowed = [x["name"] for x in subject_list(session, school_id)]
     added, skipped = [], []
     for n in (names if names else COMMON_SUBJECTS):
-        if n not in COMMON_SUBJECTS:
+        if n not in allowed:
             _fail(422, "%s is not one of the ready-made subjects." % n)
         try:
             add_subject(session, school_id, class_id, n, 100)
