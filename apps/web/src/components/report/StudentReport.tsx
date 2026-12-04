@@ -10,6 +10,7 @@ import { api } from '@/lib/api';
 import RangeTrack from './RangeTrack';
 import StudentInsight from './StudentInsight';
 import type { Domain, Report, SubjectReport, Topic } from './types';
+import { classLabel } from '@/lib/classLabel';
 
 const card = 'rounded-2xl border border-neutral-200 bg-white p-5';
 const small = 'rounded-lg border border-neutral-300 px-2.5 py-1 text-xs font-semibold hover:bg-neutral-100';
@@ -395,7 +396,7 @@ export default function StudentReport({ studentId, canManage = false }: { studen
       <div>
         <h1 className="text-2xl font-semibold">{r.student.name}</h1>
         <p className="mt-1 flex flex-wrap gap-x-2 gap-y-1 text-sm font-medium text-neutral-800" aria-label="Class and roll number">
-          {r.student.grade != null && <span className="rounded-md bg-neutral-100 px-2 py-0.5">Class {r.student.grade}{r.student.section ? ` – ${r.student.section}` : ''}</span>}
+          {r.student.grade != null && <span className="rounded-md bg-neutral-100 px-2 py-0.5">{classLabel({ grade: r.student.grade })}{r.student.section ? ` – ${r.student.section}` : ''}</span>}
           {r.student.grade == null && r.student.section && <span className="rounded-md bg-neutral-100 px-2 py-0.5">Section {r.student.section}</span>}
           {r.student.roll_no && <span className="rounded-md bg-neutral-100 px-2 py-0.5">Roll no {r.student.roll_no}</span>}
           {r.student.admission_no && <span className="rounded-md bg-neutral-100 px-2 py-0.5">Admission no {r.student.admission_no}</span>}

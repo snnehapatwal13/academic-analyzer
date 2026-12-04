@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import MarksCorrection from './MarksCorrection';
 import MarksImport from './MarksImport';
+import { classLabel } from '@/lib/classLabel';
 
 interface Sheet {
   assessment: { id: number; title: string; subject: string; type: string; grade: number; date: string; max_marks: number; sections: string[] | null; status: string; for_student?: string | null };
@@ -206,7 +207,7 @@ export default function MarksGrid({ assessmentId }: { assessmentId: number }) {
       <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
         <p className="text-sm text-neutral-600">
           {a.for_student && <strong className="mr-2 text-[#222222]">For {a.for_student}</strong>}
-          {a.subject} · {a.type} · Class {a.grade}{a.sections ? ` (${a.sections.join(', ')})` : ''} · {a.date} · out of {a.max_marks}
+          {a.subject} · {a.type} · {classLabel(a)}{a.sections ? ` (${a.sections.join(', ')})` : ''} · {a.date} · out of {a.max_marks}
         </p>
         <p role="status" aria-label="Save status" className={`ml-auto text-sm font-medium ${status.kind === 'error' ? 'text-red-700' : status.kind === 'saved' ? 'text-green-700' : 'text-neutral-500'}`}>
           {status.kind === 'saving' && 'Saving…'}

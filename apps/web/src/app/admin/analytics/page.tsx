@@ -6,12 +6,13 @@ import { useState } from 'react';
 import RoleShell from '@/components/RoleShell';
 import { ROMAN } from '@/components/admin/ClassPicker';
 import { api } from '@/lib/api';
+import { classLabel } from '@/lib/classLabel';
 
 const input = 'rounded-lg border border-neutral-300 px-2 py-1 text-sm';
 const card = 'rounded-2xl border border-neutral-200 bg-white p-6';
 
 interface ClassRisk { class_id: number; grade: number; academic_year: string; High: number; Medium: number; Low: number; total: number }
-interface WeakTopic { topic_id: number; topic: string; subject: string; avg_pct: number; n: number }
+interface WeakTopic { topic_id: number; topic: string; subject: string; avg_pct: number; n: number; grade?: number }
 interface Analytics { class_risk: ClassRisk[]; weak_topics: WeakTopic[] }
 
 const share = (n: number, of: number) => (of ? Math.round((n / of) * 100) : 0);
@@ -76,7 +77,7 @@ export default function AnalyticsPage() {
               <Tile label="Students with a prediction" value={String(total)} note={`${classes.filter((c) => c.total > 0).length} of ${classes.length} classes`} />
               <Tile label="At high risk" value={total ? `${share(high, total)}%` : '—'} note={total ? `${high} of ${total} students` : 'No predictions yet'} alert={share(high, total) >= 25} />
               <Tile label="Class needing most attention" value={worstClass ? `Class ${ROMAN[worstClass.grade - 1]}` : '—'} note={worstClass ? `${worstClass.High} of ${worstClass.total} at high risk` : 'No one at high risk'} />
-              <Tile label="Weakest topic" value={weakest ? `${weakest.avg_pct}%` : '—'} note={weakest ? `${weakest.topic} · ${weakest.subject}` : 'Not enough marks yet'} />
+              <Tile label="Weakest topic" value={weakest ? `${weakest.avg_pct}%` : '—'} note={weakest ? `${weakest.topic} · ${weakest.subject}${weakest.grade ? ` · ${classLabel({ grade: weakest.grade })}` : ''}` : 'Not enough marks yet'} />
             </div>
           )}
 
@@ -134,13 +135,14 @@ export default function AnalyticsPage() {
               ) : (
                 <table className="mt-4 w-full text-left text-sm">
                   <thead className="text-xs uppercase text-neutral-500">
-                    <tr><th className="py-2 pr-4">Topic</th><th className="pr-4">Subject</th><th className="pr-4">Average</th><th>Students</th></tr>
+                    <tr><th className="py-2 pr-4">Topic</th><th className="pr-4">Subject</th><th className="pr-4">Class</th><th className="pr-4">Average</th><th>Students</th></tr>
                   </thead>
                   <tbody>
                     {shown.map((t, i) => (
                       <tr key={t.topic_id} className="border-t border-neutral-100">
                         <td className="py-2 pr-4 font-medium"><span className="mr-2 text-xs text-neutral-400">{i + 1}</span>{t.topic}</td>
                         <td className="pr-4 text-neutral-600">{t.subject}</td>
+                        <td className="pr-4 text-neutral-600">{t.grade ? classLabel({ grade: t.grade }) : '—'}</td>
                         <td className="pr-4">
                           <span className="flex items-center gap-2">
                             <span className="h-2 w-28 overflow-hidden rounded-full bg-neutral-100"><span className={`block h-full ${tone(t.avg_pct)}`} style={{ width: `${Math.min(100, Math.max(0, t.avg_pct))}%` }} /></span>

@@ -6,6 +6,7 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 import { RISK_BADGE } from '@/components/workspace/risk';
 import { useWorkspace } from '@/components/workspace/WorkspaceProvider';
 import { api } from '@/lib/api';
+import { classLabel } from '@/lib/classLabel';
 
 interface Dashboard {
   class: { id: number; grade: number; academic_year: string };
@@ -81,7 +82,7 @@ export default function TeacherDashboard() {
       <div className="flex flex-wrap items-start gap-3">
         <div>
           <h1 className="text-xl font-semibold">
-            Class {d.class.grade}
+            {classLabel(d.class)}
             {d.section ? ` · Section ${d.section}` : ''}
           </h1>
           <p className="text-sm text-neutral-500">{s.last_recompute ? `Predictions last updated ${new Date(s.last_recompute).toLocaleString()}` : 'No predictions yet'}</p>

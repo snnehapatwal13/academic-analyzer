@@ -272,7 +272,7 @@ export default function AssessmentsManager({ isAdmin, startCreating = false }: {
                     {a.title}
                     {a.for_student && <span className="ml-2 rounded bg-blue-100 px-1.5 py-0.5 text-xs font-semibold text-blue-800">for {a.for_student}</span>}
                   </td>
-                  <td className="pr-3">Class {a.grade}{a.sections ? ` · ${a.sections.join(', ')}` : ''}</td>
+                  <td className="pr-3">{classLabel(a)}{a.sections ? ` · ${a.sections.join(', ')}` : ''}</td>
                   <td className="pr-3">{a.subject}</td>
                   <td className="pr-3">{a.type}</td>
                   <td className="pr-3">{a.date}</td>

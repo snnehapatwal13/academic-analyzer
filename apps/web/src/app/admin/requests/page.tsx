@@ -16,7 +16,6 @@ export default function AdminRequests() {
               <p className="text-xs text-neutral-500">Requests for help from students and parents. Approve or decline them.</p>
             </div>
           </div>
-          <p className="text-sm text-neutral-600">Requests for help or a short topic test from students and parents across the school.</p>
           <RequestsInbox />
         </div>
       )}

@@ -113,7 +113,6 @@ export const en = {
   'theme.color.lightblue': 'Violet',
   'shell.skip': 'Skip to content',
   'shell.header': 'Site header',
-  'shell.academicYear': 'Academic year',
   'shell.loadingLabel': 'Loading',
   'shell.backToSchools': 'Back to all schools',
   'shell.switchSchool': 'Switch school',

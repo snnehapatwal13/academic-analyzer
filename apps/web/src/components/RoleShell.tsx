@@ -1,6 +1,5 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Me, ROLE_HOME, ROLE_LABEL, Role, useMe, useSession } from '@/lib/auth';
@@ -8,7 +7,6 @@ import AppFrame, { NavItem, SidebarCtx } from '@/components/AppFrame';
 import Icon from '@/components/Icon';
 import NotificationBell from '@/components/NotificationBell';
 import ThemePicker from '@/components/ThemePicker';
-import { api } from '@/lib/api';
 import { t } from '@/lib/i18n';
 
 const adminNav = (): NavItem[] => [
@@ -62,19 +60,6 @@ function NavSearch({ items }: { items: NavItem[] }) {
         </ul>
       )}
     </div>
-  );
-}
-
-/** The school's current academic year, shown at the top right of every staff page. */
-function AcademicYearBadge() {
-  const years = useQuery<{ label: string; is_current: boolean }[]>({ queryKey: ['academics', 'years'], queryFn: () => api('GET', '/academics/years'), retry: false });
-  const cur = Array.isArray(years.data) ? years.data.find((y) => y.is_current) ?? years.data[0] : undefined;
-  if (!cur) return null;
-  return (
-    <span className="hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-neutral-200 bg-white px-3 py-1 text-xs text-neutral-500 sm:inline-flex" title={t('shell.academicYear')}>
-      {t('shell.academicYear')}
-      <strong className="font-semibold text-[var(--theme-primary)]">{cur.label}</strong>
-    </span>
   );
 }
 
@@ -169,7 +154,6 @@ export default function RoleShell({ allow, title, wide = false, frame = true, ch
                 {t('shell.backToSchools')}
               </button>
             )}
-            {(data.role === 'school_admin' || data.role === 'teacher') && data.school_id !== null && <AcademicYearBadge />}
             <div id="header-slot" className="flex items-center gap-2" />
             {data.school_id !== null && <NotificationBell />}
             <ThemePicker />

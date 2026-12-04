@@ -62,7 +62,7 @@ const view = () =>
 it('shows the class, the cards and when predictions were last updated', async () => {
   mockApi();
   view();
-  expect(await screen.findByRole('heading', { name: /Class 10/ })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: /Class X/ })).toBeInTheDocument();
   expect(screen.getByText(/Predictions last updated/)).toBeInTheDocument();
   const cards = screen.getByText('Students').closest('div')!.parentElement!;
   expect(cards).toHaveTextContent('12');

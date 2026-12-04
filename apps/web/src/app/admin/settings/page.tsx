@@ -58,7 +58,7 @@ interface Thresholds {
   defaults: Record<string, number>;
 }
 const GROUPS: [string, string[]][] = [
-  ['Performance bands (% of a topic or subject)', ['bands.strong', 'bands.average', 'bands.needs_improvement']],
+  ['Performance bands', ['bands.strong', 'bands.average', 'bands.needs_improvement']],
   ['Targets and risk', ['priority.target', 'risk.low_min', 'risk.medium_min', 'risk.pass_mark']],
   ['Recommendations', ['recommendation.max_active_topics', 'recommendation.cycle_days', 'recommendation.exit_pct', 'recommendation.coverage_trigger']],
 ];

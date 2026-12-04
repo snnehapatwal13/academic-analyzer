@@ -173,19 +173,20 @@ def school_analytics(ctx: Ctx = Depends(admin_only), session: Session = Depends(
     # weakest topics: average pct from PerformanceRecord at topic level, min 3 students assessed
     topic_rows = session.execute(
         select(PerformanceRecord.level_ref, Topic.name, Subject.name,
-               func.avg(PerformanceRecord.pct), func.count())
+               func.avg(PerformanceRecord.pct), func.count(), Class.grade)
         .join(Topic, Topic.topic_id == PerformanceRecord.level_ref)
         .join(Domain, Domain.domain_id == Topic.domain_id)
         .join(Subject, Subject.subject_id == Domain.subject_id)
+        .join(Class, Class.class_id == Subject.class_id)
         .where(PerformanceRecord.school_id == sid, PerformanceRecord.level == "topic")
-        .group_by(PerformanceRecord.level_ref, Topic.name, Subject.name)
+        .group_by(PerformanceRecord.level_ref, Topic.name, Subject.name, Class.grade)
         .having(func.count() >= 3)
         .order_by(func.avg(PerformanceRecord.pct))
         .limit(15)
     ).all()
 
     weak_topics = [
-        dict(topic_id=row[0], topic=row[1], subject=row[2], avg_pct=round(row[3], 1), n=row[4])
+        dict(topic_id=row[0], topic=row[1], subject=row[2], avg_pct=round(row[3], 1), n=row[4], grade=row[5])
         for row in topic_rows
     ]
 

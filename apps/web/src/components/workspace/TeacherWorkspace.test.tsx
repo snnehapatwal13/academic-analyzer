@@ -42,7 +42,7 @@ const view = () =>
 it('offers the teacher their classes and picks the first', async () => {
   mockApi([{ class_id: 5, section: null }, { class_id: 6, section: null }]);
   view();
-  expect(await screen.findByRole('option', { name: 'Class 9' })).toBeInTheDocument();
+  expect(await screen.findByRole('option', { name: 'Class IX' })).toBeInTheDocument();
   expect(screen.getByLabelText('Class')).toHaveValue('5');
   expect(screen.getByTestId('probe')).toHaveTextContent('5|');
 });

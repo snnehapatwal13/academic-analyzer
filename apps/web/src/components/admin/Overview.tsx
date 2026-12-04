@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
 import { api } from '@/lib/api';
+import { classLabel } from '@/lib/classLabel';
 
 interface ClassItem { id: number; grade: number; sections: string[]; subjects: number; students: number }
 interface Analytics {
@@ -98,7 +99,7 @@ export default function Overview() {
           <Tile value={classes.data ? cl.reduce((n, c) => n + c.subjects, 0) : dash} label="Subjects" tone="text-green-600" />
         </div>
         {cl.slice(0, 3).map((c) => (
-          <Bar key={c.id} label={`Class ${c.grade} · ${c.sections.length} section${c.sections.length === 1 ? '' : 's'} · students`} value={c.students} total={Math.max(1, ...cl.map((x) => x.students))} color="bg-blue-300" />
+          <Bar key={c.id} label={`${classLabel(c)} · ${c.sections.length} section${c.sections.length === 1 ? '' : 's'} · students`} value={c.students} total={Math.max(1, ...cl.map((x) => x.students))} color="bg-blue-300" />
         ))}
       </Panel>
 

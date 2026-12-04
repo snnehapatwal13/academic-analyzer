@@ -255,7 +255,7 @@ function AssignmentsTable({ teachers, classes }: { teachers: Teacher[]; classes:
             {list.data?.items.map((a) => (
               <tr key={a.id} className="border-t border-neutral-100">
                 <td className="py-2 pr-3 font-medium"><span className="flex items-center gap-2.5">{avatar(a.teacher)}{a.teacher}</span></td>
-                <td className="pr-3">Class {a.grade}</td>
+                <td className="pr-3">{classLabel(a)}</td>
                 <td className="pr-3">{a.section ?? 'All'}</td>
                 <td className="pr-3"><span className={`rounded px-1.5 py-0.5 text-xs font-semibold ${a.is_class_teacher ? 'bg-blue-100 text-blue-800' : 'bg-neutral-100 text-neutral-700'}`}>{a.is_class_teacher ? 'Class teacher' : 'Subject teacher'}</span></td>
                 <td className="pr-3">{a.is_class_teacher ? '—' : (a.subject ?? 'All')}</td>
